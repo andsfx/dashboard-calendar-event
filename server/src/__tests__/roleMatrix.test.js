@@ -122,6 +122,19 @@ describe('staff — tidak dibatasi allowlist', () => {
       expect(canPerformAdminAction(role, 'deleteEvent'), role).toBe(true);
     }
   });
+
+  it('default-allow staff adalah kontrak eksplisit (tiket #38) — perubahan harus sadar', () => {
+    // canPerformAdminAction TIDAK membatasi staff: batas tulis mereka ada di
+    // requireRole per-route. Kunci perilaku ini supaya perubahan future (mis.
+    // memperluas STAFF_ROLES atau ADMIN_READ_ROLES) sadar bahwa itu memberi
+    // akses tulis penuh — lihat komentar kontrak di auth.js.
+    for (const role of ['superadmin', 'admin', 'eo_tenant', 'tenant_relation']) {
+      expect(canPerformAdminAction(role, 'aksi-tulis-yang-belum-ada'), role).toBe(true);
+    }
+    // Dan batas baca-saja tetap allowlist (aksi tak dikenal → tolak).
+    expect(canPerformAdminAction('demo', 'aksi-tulis-yang-belum-ada')).toBe(false);
+    expect(canPerformAdminAction('viewer', 'aksi-tulis-yang-belum-ada')).toBe(false);
+  });
 });
 
 describe('daftar role ekspor/global', () => {

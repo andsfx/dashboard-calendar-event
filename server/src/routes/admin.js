@@ -596,11 +596,24 @@ async function switchAction(action, req) {
 
     case 'deleteDraft': {
       if (!body.id) return { success: false, error: 'Draft belum terpilih. Pilih dulu draftnya lalu ulangi aksinya.' };
+      // ATOMIK: guard ada di WHERE, bukan SELECT-then-UPDATE — tanpa itu
+      // publishDraft yang menang balapan di antara keduanya bisa membuat
+      // draft yang baru terbit tetap terhapus (review tiket #38). rowCount 0
+      // berarti salah satu: id tak ada, sudah dihapus, ATAU baru terbit;
+      // SELECT diagnostik hanya dijalankan pada kegagalan untuk pesan jujur.
       const { rowCount } = await db.query(
-        `UPDATE draft_events SET progress = 'cancel', deleted = true, deleted_at = NOW() WHERE id = $1`,
+        `UPDATE draft_events SET progress = 'cancel', deleted = true, deleted_at = NOW()
+          WHERE id = $1 AND published IS NOT TRUE AND deleted IS NOT TRUE`,
         [body.id],
       );
-      if (!rowCount) return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
+      if (!rowCount) {
+        const { rows: current } = await db.query(
+          'SELECT published FROM draft_events WHERE id = $1 LIMIT 1',
+          [body.id],
+        );
+        if (current[0]?.published) return { status: 400, error: 'Draft ini sudah diterbitkan — event-nya masih tayang. Draft terbit disimpan sebagai riwayat dan tidak bisa dihapus.' };
+        return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
+      }
       logActivity(auth.user, 'delete_draft', 'draft', body.id, null, req);
       return { success: true };
     }

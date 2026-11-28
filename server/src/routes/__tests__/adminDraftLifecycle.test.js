@@ -398,3 +398,66 @@ describe('tautan Draft → Community Registration (organization_id)', () => {
     expect(update.params).toEqual(['reg_1', 'evt_old']);
   });
 });
+
+describe('deleteDraft — draft terbit tidak boleh dihapus (tiket #38, guard ATOMIK)', () => {
+  it('UPDATE membawa guard WHERE published IS NOT TRUE AND deleted IS NOT TRUE', async () => {
+    dbState.rows = [{ published: true, deleted: false }];
+    await callAction('deleteDraft', { id: 'drf_1' });
+    const update = dbState.queries.find(({ sql }) => String(sql).includes("UPDATE draft_events SET progress = 'cancel'"));
+    expect(update).toBeTruthy();
+    expect(update.sql).toContain('published IS NOT TRUE');
+    expect(update.sql).toContain('deleted IS NOT TRUE');
+  });
+
+  it('rowCount 0 + baris published → 400 "sudah diterbitkan" (balapan publish menang → tetap aman)', async () => {
+    // Simulasi race: guard WHERE menolak UPDATE karena baris TERBIT — mock
+    // mengembalikan rowCount 0 (rows kosong) lalu SELECT diagnostik menemukan
+    // published=true. Jalur serial-only tidak menguji ini.
+    dbState.responses = [
+      { match: "UPDATE draft_events SET progress = 'cancel'", rows: [] },
+      { match: 'SELECT published FROM draft_events', rows: [{ published: true }] },
+    ];
+    const { status, body } = await callAction('deleteDraft', { id: 'drf_1' });
+
+    expect(status).toBe(400);
+    expect(body.success).toBe(false);
+    expect(body.error).toContain('sudah diterbitkan');
+  });
+
+  it('draft belum terbit (rowCount 1) tetap terhapus dan tercatat', async () => {
+    dbState.responses = [
+      { match: "UPDATE draft_events SET progress = 'cancel'", rows: [{ id: 'drf_1' }] },
+    ];
+    const { status, body } = await callAction('deleteDraft', { id: 'drf_1' });
+
+    expect(status).toBe(200);
+    expect(body.success).toBe(true);
+  });
+
+  it('rowCount 0 + baris tidak ada → 400 "tidak ada atau sudah dihapus"', async () => {
+    dbState.responses = [
+      { match: "UPDATE draft_events SET progress = 'cancel'", rows: [] },
+      { match: 'SELECT published FROM draft_events', rows: [] },
+    ];
+    const { status, body } = await callAction('deleteDraft', { id: 'drf_hilang' });
+
+    expect(status).toBe(400);
+    expect(body.error).toContain('tidak ada atau sudah dihapus');
+  });
+});
+
+describe('deleteDraft — guard tahan NULL (flag legacy nullable di schema.sql:246-248)', () => {
+  it('published NULL / deleted NULL tetap dianggap belum terbit (IS NOT TRUE, bukan = false)', async () => {
+    // Guard di WHERE dibaca dari SQL, bukan dari data mock — NULL-proof-ness
+    // adalah properti teks query. Karena itu asersi diarahkan ke SQL-nya.
+    dbState.rows = [{ published: null, deleted: null }];
+    const { status, body } = await callAction('deleteDraft', { id: 'drf_1' });
+    // Mock rowCount mengikuti rows.length = 1 → sukses; asersi inti ada di tes SQL di bawah.
+    expect(status).toBe(200);
+    expect(body.success).toBe(true);
+    const update = dbState.queries.find(({ sql }) => String(sql).includes("UPDATE draft_events SET progress = 'cancel'"));
+    expect(update.sql).toContain('published IS NOT TRUE');
+    expect(update.sql).toContain('deleted IS NOT TRUE');
+    expect(update.sql).not.toContain('published = false');
+  });
+});

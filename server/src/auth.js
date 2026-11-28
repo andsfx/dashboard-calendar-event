@@ -124,11 +124,26 @@ export const VIEWER_READ_ACTIONS = new Set([
 /** Alias lama — perilaku identik dengan {@link DEMO_READ_ACTIONS}. */
 export const READ_ONLY_ACTIONS = DEMO_READ_ACTIONS;
 
-/** Boleh tidak role ini menjalankan aksi admin tersebut? (role baca-saja = baca saja) */
+/**
+ * Boleh tidak role ini menjalankan aksi admin tersebut?
+ *
+ * Kontrak (dikunci di roleMatrix.test.js — ubah keduanya bersamaan):
+ *   - role baca-saja (`demo`/`viewer`) = ALLOWLIST: aksi di luar daftar
+ *     ditolak, jadi aksi tulis baru otomatis tertutup untuk mereka.
+ *   - role lain (superadmin/admin/eo_tenant/tenant_relation) = default-ALLOW
+ *     di lapisan ini — mereka tidak dibatasi allowlist apa pun. Batas tulis
+ *     mereka ditegakkan di ROUTE oleh `requireRole` (dan guard per-aksi
+ *     seperti scope eo_tenant), BUKAN di sini.
+ *
+ * Konsekuensi yang disengaja: menambahkan role baru ke `ADMIN_READ_ROLES`
+ * (`auth.js:65`) atau memperluas `STAFF_ROLES` memberinya akses tulis penuh
+ * pada SEMUA aksi admin yang tak di-guard ulang. Jangan menaikkan role baca-
+ * saja ke daftar staff tanpa mengaudit setiap route `requireRole(...)`.
+ */
 export function canPerformAdminAction(role, action) {
   if (role === DEMO_ROLE) return DEMO_READ_ACTIONS.has(action);
   if (role === VIEWER_ROLE) return VIEWER_READ_ACTIONS.has(action);
-  return true; // staff diatur requireRole
+  return true; // default-allow staff: batas tulis ditegakkan requireRole per-route
 }
 
 /**

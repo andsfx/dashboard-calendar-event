@@ -150,6 +150,9 @@ describe('rowCount di aksi draft', () => {
   });
 
   it('deleteDraft: rowCount ada → sukses dan tercatat logActivity', async () => {
+    // deleteDraft sejak tiket #38 membaca baris dulu (SELECT published/deleted)
+    // untuk menolak draft terbit; mock mengembalikan baris unpublished.
+    dbState.rows = [{ published: false, deleted: false }];
     dbState.rowCount = 1;
     const { status, body } = await callAction('deleteDraft', { id: 'drf_1' });
     expect(status).toBe(200);
