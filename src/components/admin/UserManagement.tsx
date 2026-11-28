@@ -5,25 +5,14 @@ import {
   Crown, BarChart3,
 } from 'lucide-react';
 import { useConfirmDialog } from '../modals/useConfirmDialog';
-import { apiGet, apiPost } from '../../lib/rest';
+import { apiPost } from '../../lib/rest';
+import { fetchAdminUsers, setAdminUserActive, deactivateAdminUser, type AdminUser } from '../../utils/api/usersApi';
 import { ROLE_DISPLAY_NAMES } from '../../utils/roleDisplay';
 import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 import { NativeSelect } from '../shadcn/native-select';
 import { UserEditModal } from './UserEditModal';
 import { Empty, EmptyDescription, EmptyTitle } from '../shadcn/empty';
-
-interface UserRecord {
-  id: string;
-  email: string;
-  display_name: string;
-  role: string;
-  is_active: boolean;
-  eo_organization: string;
-  assigned_events: string[];
-  last_login_at: string | null;
-  created_at: string;
-}
 
 const ROLE_LABELS: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   superadmin: { label: ROLE_DISPLAY_NAMES.superadmin, color: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)] border border-[var(--wf-rule)]', icon: <Crown className="h-3 w-3" /> },
@@ -42,7 +31,7 @@ interface UserManagementProps {
 }
 
 export function UserManagement({ readOnly = false, currentUserId }: UserManagementProps = {}) {
-  const [users, setUsers] = useState<UserRecord[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
   const [error, setError] = useState('');
@@ -51,13 +40,12 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
-  const [editingUser, setEditingUser] = useState<UserRecord | null>(null);
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      // GET /api/v1/users → { success, data: { users } } (superadmin).
-      const data = await apiGet<{ users: UserRecord[] }>('/users');
-      setUsers(data.users);
+      // GET /api/v1/users → mapper usersApi (snake_case → AdminUser camelCase).
+      setUsers(await fetchAdminUsers());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat data');
     } finally {
@@ -73,16 +61,18 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
     const ok = await confirm({
       title: currentActive ? 'Nonaktifkan user ini?' : 'Aktifkan user ini?',
       message: currentActive ? 'User tidak akan bisa login sampai diaktifkan kembali.' : 'User akan bisa login kembali.',
-      subject: target?.display_name || target?.email,
+      subject: target?.displayName || target?.email,
       confirmLabel: currentActive ? 'Nonaktifkan' : 'Aktifkan',
     });
     if (!ok) return;
-    const result = await apiPost<{ success: boolean; error?: string }>('/users-update', {
-      user_id: userId,
-      is_active: !currentActive,
-    });
-    if (result.success) fetchUsers();
-    else setError(result.error || 'Gagal memperbarui status user');
+    try {
+      await setAdminUserActive(userId, !currentActive);
+      fetchUsers();
+    } catch (err) {
+      // Sebelumnya body `success:false` diabaikan diam-diam untuk kegagalan
+      // jaringan (apiPost melempar) — operator tidak tahu status belum berubah.
+      setError(err instanceof Error ? err.message : 'Gagal memperbarui status user');
+    }
   }, [confirm, fetchUsers, users]);
   const handleDelete = useCallback(async (userId: string) => {
     const ok = await confirm({
@@ -91,10 +81,12 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
       confirmLabel: 'Nonaktifkan',
     });
     if (!ok) return;
-    const result = await apiPost<{ success: boolean; error?: string }>('/users-delete', {
-      user_id: userId,
-    });
-    if (result.success) fetchUsers();
+    try {
+      await deactivateAdminUser(userId);
+      fetchUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal menonaktifkan user');
+    }
   }, [confirm, fetchUsers]);
 
 
@@ -220,7 +212,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
             const roleInfo = ROLE_LABELS[u.role] || { label: u.role, color: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)] border border-[var(--wf-rule)]', icon: <Shield className="h-3 w-3" /> };
             // Label aksesibel harus unik: display_name boleh sama (dua user
             // bernama "demo"), email tidak — jadi email disertakan.
-            const userLabel = u.display_name ? `${u.display_name} (${u.email})` : u.email;
+            const userLabel = u.displayName ? `${u.displayName} (${u.email})` : u.email;
             return (
               <div key={u.id} className="flex items-center gap-3 px-4 py-3">
                 {/* Avatar */}
@@ -233,11 +225,11 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
                       tanpa wrap keduanya memakan seluruh baris dan nama user
                       ter-squeeze sampai ~14px di layar 375px (hanya "…"). */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-medium text-[var(--wf-ink)]">{u.display_name}</p>
+                    <p className="truncate text-sm font-medium text-[var(--wf-ink)]">{u.displayName}</p>
                     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${roleInfo.color}`}>
                       {roleInfo.icon} {roleInfo.label}
                     </span>
-                    {!u.is_active && (
+                    {!u.isActive && (
                       <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-800 dark:bg-red-900/30 dark:text-red-400">Nonaktif</span>
                     )}
                   </div>
@@ -263,13 +255,13 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      onClick={() => handleToggleActive(u.id, u.is_active)}
-                      title={u.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                      aria-label={`${u.is_active ? 'Nonaktifkan' : 'Aktifkan'} ${userLabel}`}
-                      aria-pressed={u.is_active}
+                      onClick={() => handleToggleActive(u.id, u.isActive)}
+                      title={u.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                      aria-label={`${u.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${userLabel}`}
+                      aria-pressed={u.isActive}
                       className="active:translate-y-0"
                     >
-                      {u.is_active ? <ToggleRight className="size-5" /> : <ToggleLeft className="size-5" />}
+                      {u.isActive ? <ToggleRight className="size-5" /> : <ToggleLeft className="size-5" />}
                     </Button>
                     <Button
                       variant="ghost"

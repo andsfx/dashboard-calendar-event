@@ -170,6 +170,7 @@ export default function App() {
     deleteDraft,
     publishDraft,
     restoreDraft,
+    getMutationError,
   } = useDraftEvents(isDashboardRoute && canSeeInternalSchedule && ['/', '/drafts', '/insights'].includes(dashboardPath));
 
   const toggleDark = useCallback(() => {
@@ -258,6 +259,7 @@ export default function App() {
     deleteDraft,
     publishDraft,
     restoreDraft,
+    getMutationError,
     canViewRegistrations: permissions.canViewRegistrations,
     dashboardPath,
     isDashboardRoute: location.pathname.startsWith('/dashboard'),
@@ -645,6 +647,7 @@ export default function App() {
           </>) : (
             <AdminLoginPage
               onEmailLogin={auth.login}
+              sessionError={auth.sessionError}
             />
           )}
         </Suspense>

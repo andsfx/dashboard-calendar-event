@@ -160,9 +160,14 @@ describe('domainApi', () => {
       expect(await domainApi.fetchSiteSettings('nope')).toBeNull();
     });
 
-    it('returns null on query error (catch-all)', async () => {
+    it('throws on 5xx — kegagalan server bukan "key belum ada" (toast perlu tahu)', async () => {
       mockFetchRoutes({ '/api/v1/settings/x': { status: 500, body: { success: false, error: 'timeout' } } });
-      expect(await domainApi.fetchSiteSettings('x')).toBeNull();
+      await expect(domainApi.fetchSiteSettings('x')).rejects.toMatchObject({ code: '500' });
+    });
+
+    it('throws on network failure — bukan null', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+      await expect(domainApi.fetchSiteSettings('x')).rejects.toMatchObject({ code: 'NETWORK' });
     });
   });
 

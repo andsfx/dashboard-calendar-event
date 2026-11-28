@@ -873,25 +873,6 @@ export interface TenantSurveyMonthlyTrend {
   sales_gt_50: number;
 }
 
-/** Per-event combined summary (tenant self-assessment + visitor ratings) */
-export interface TenantSurveyEventSummary {
-  event_id: string;
-  tenant_name: string;
-  tenant_organization: string;
-  tenant_survey_status: TenantSurveyStatus | 'none';
-  venue_rating: number | null;
-  management_rating: number | null;
-  event_organization_rating: number | null;
-  booth_facility_rating: number | null;
-  overall_rating: number | null;
-  feedback_comment: string;
-  improvement_suggestion: string;
-  tenant_survey_created_at: string | null;
-  total_visitor_responses: number;
-  visitor_mall_overall: number | null;
-  visitor_eo_overall: number | null;
-}
-
 /** Result of checking if a tenant already submitted for an event */
 export interface DuplicateCheckResult {
   alreadySubmitted: boolean;

@@ -4,7 +4,6 @@ import {
   TenantSurveyFormData,
   TenantSurveyAnalytics,
   TenantSurveyMonthlyTrend,
-  TenantSurveyEventSummary,
   DuplicateCheckResult,
 } from '../types';
 import {
@@ -17,7 +16,6 @@ import {
   deleteTenantSurvey,
   fetchTenantSurveyAnalytics,
   fetchTenantSurveyMonthlyTrend,
-  fetchTenantSurveyEventSummary,
   checkTenantSurveyDuplicate,
   fetchPublicTenantSurveyResults,
   fetchPublicTenantSurveyMonthlyTrend,
@@ -207,36 +205,6 @@ export function useTenantSurveyAnalytics(eventId?: string | null, opts?: { enabl
   }, [refreshAnalytics, enabled]);
 
   return { analytics, isLoading, error, refreshAnalytics };
-}
-
-/**
- * useTenantSurveyEventSummary — fetches combined visitor + tenant summary for one event.
- */
-export function useTenantSurveyEventSummary(eventId: string | null) {
-  const [summary, setSummary] = useState<TenantSurveyEventSummary | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const refreshSummary = useCallback(async () => {
-    if (!eventId) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await fetchTenantSurveyEventSummary(eventId);
-      setSummary(data);
-    } catch (err) {
-      console.error('Fetch event summary error:', err);
-      setError('Gagal memuat ringkasan event.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [eventId]);
-
-  useEffect(() => {
-    refreshSummary();
-  }, [refreshSummary]);
-
-  return { summary, isLoading, error, refreshSummary };
 }
 
 /**

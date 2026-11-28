@@ -12,7 +12,7 @@ import {
   useTenantSurveyAnalytics,
   useTenantSurveyDuplicate,
 } from '../../hooks/useTenantSurveys';
-import { apiGet, apiPost, apiUrl } from '../../lib/rest';
+import { apiBlob, apiGet, apiPost } from '../../lib/rest';
 import { isV3Survey } from '../../utils/surveyUtils';
 import TenantSurveyForm, {
   TenantSurveySuccess,
@@ -380,18 +380,12 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
     if (!canExportCsv) return;
     setActionError(null);
     try {
-      // GET /api/v1/tenant/export — CSV blob; cookie via credentials include.
-      const res = await fetch(apiUrl(`/tenant/export?event_id=${encodeURIComponent(eventId)}`), {
-        credentials: 'include',
-      });
-      if (!res.ok) {
-        setActionError('Gagal mengunduh CSV. Coba lagi, atau periksa koneksi internet.');
-        return;
-      }
-      const blob = await res.blob();
+      // GET /api/v1/tenant/export — CSV blob via rest.ts: 401 terpusat dan
+      // content-type dicek (fetch mentah mengunduh JSON error sebagai .csv).
+      const blob = await apiBlob(`/tenant/export?event_id=${encodeURIComponent(eventId)}`);
       downloadBlob(blob, `tenant-survey-${eventId}-${new Date().toISOString().slice(0, 10)}.csv`);
-    } catch {
-      setActionError('Gagal mengunduh CSV. Coba lagi, atau periksa koneksi internet.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Gagal mengunduh CSV. Coba lagi, atau periksa koneksi internet.');
     }
   }, [canExportCsv]);
 

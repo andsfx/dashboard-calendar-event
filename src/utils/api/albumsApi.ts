@@ -32,6 +32,38 @@ export async function fetchEventPhotos(): Promise<EventPhoto[]> {
   }));
 }
 
+/**
+ * Foto satu event + album yang menaut event itu — pemakaian
+ * EventPhotoGallery. Sebelumnya komponen memanggil `apiGet('/albums')`
+ * langsung dan memetakan snake_case sendiri (duplikat mapper + tipe
+ * `DbAlbumRow`/`DbPhotoRow` lokal). Mapper tinggal di sini, satu tempat.
+ */
+export async function fetchEventGallery(eventId: string): Promise<{
+  photos: Array<EventPhoto & { eventId: string }>;
+  linkedAlbum: PhotoAlbum | null;
+}> {
+  const { albums, photos } = await apiGet<DbAlbumsResponse>('/albums');
+  // Filter eventId client-side (backend /albums kirim semua album + foto).
+  const eventPhotos = (photos || [])
+    .filter(p => p.event_id === eventId)
+    .map(p => ({
+      id: p.id, url: p.url, caption: p.caption || '',
+      eventDate: p.event_date || '', sortOrder: p.sort_order || 0,
+      albumId: p.album_id || '', eventId: p.event_id,
+    }));
+  const albumRows = (albums || []).filter(a => a.event_id === eventId);
+  const row = albumRows[0];
+  return {
+    photos: eventPhotos,
+    linkedAlbum: row ? {
+      id: row.id, name: row.name, slug: row.slug,
+      description: row.description || '', eventDate: row.event_date || '',
+      coverPhotoUrl: row.cover_photo_url || '', sortOrder: row.sort_order || 0,
+      eventId: row.event_id || '', lokasi: row.lokasi || '', themeId: row.theme_id || '',
+    } : null,
+  };
+}
+
 export async function deleteEventPhoto(id: string, url: string): Promise<void> {
   const result = await adminAction<{ success: boolean; error?: string }>('deleteEventPhoto', { id, url });
   if (!result.success) throw new ApiError(result.error || 'Gagal menghapus foto');

@@ -13,7 +13,6 @@ vi.mock('../../utils/domainApi', () => ({
   reviewTenantSurvey: vi.fn(),
   deleteTenantSurvey: vi.fn(),
   fetchTenantSurveyAnalytics: vi.fn(),
-  fetchTenantSurveyEventSummary: vi.fn(),
   checkTenantSurveyDuplicate: vi.fn(),
 }));
 

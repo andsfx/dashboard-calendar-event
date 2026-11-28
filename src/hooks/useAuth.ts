@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { AuthUser, AuthState, LoginResult } from '../types/auth';
-import { apiGet, apiPost, setUnauthorizedHandler } from '../lib/rest';
+import { apiGet, apiPost, setUnauthorizedHandler, ApiError } from '../lib/rest';
 
 /**
  * useAuth — manages authentication state (Opsi B: REST + cookie HttpOnly).
@@ -36,6 +36,7 @@ interface AuthLoginResponse {
 
 export function useAuth() {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // ─── Session check on mount ─────────────────────────────────────
@@ -55,9 +56,15 @@ export function useAuth() {
 
         // REST /auth/me: user aktif atau null (tanpa session legacy).
         setUser(data.user || null);
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setUser(null);
+          // 401 = tanpa sesi (normal → form login biasa). Kegagalan jaringan
+          // atau 5xx perlu disampaikan: operator melihat form login tanpa tahu
+          // bahwa yang bermasalah adalah server/koneksi.
+          if (!(err instanceof ApiError && err.code === '401')) {
+            setSessionError(err instanceof Error ? err.message : 'Sesi tidak bisa diperiksa.');
+          }
         }
       } finally {
         if (!cancelled) {
@@ -148,6 +155,7 @@ export function useAuth() {
 
   return {
     ...state,
+    sessionError,
     login,
     logout,
     logoutError,

@@ -8,14 +8,11 @@ import {
   ChevronLeft, ChevronRight,
   MessageSquare, Calendar, AlertCircle, Search, ExternalLink,
 } from 'lucide-react';
-import { apiGet, apiPost } from '../../lib/rest';
+import { apiBlob, apiGet, apiPost } from '../../lib/rest';
 import type { SurveyStatus } from '../../utils/api/surveysApi';
 import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 import { NativeSelect } from '../shadcn/native-select';
-
-// Base REST untuk download blob CSV (fetch native — apiGet meng-unwrap JSON).
-const API_V1 = ((import.meta.env.VITE_API_URL as string | undefined) || '').replace(/\/+$/, '') + '/api/v1';
 
 interface SurveyStats {
   total_responses: number;
@@ -149,18 +146,12 @@ export function SurveyDashboard({ events, readOnly = false, canExport = false }:
   const handleExport = useCallback(async (eventId: string) => {
     setActionError('');
     try {
-      // GET /api/v1/survey/export?event_id= — CSV blob (cookie auth).
-      const res = await fetch(`${API_V1}/survey/export?event_id=${encodeURIComponent(eventId)}`, {
-        credentials: 'include',
-      });
-      if (!res.ok) {
-        setActionError('Gagal mengunduh CSV. Coba lagi, atau periksa koneksi internet.');
-        return;
-      }
-      const blob = await res.blob();
+      // GET /api/v1/survey/export?event_id= — CSV blob via rest.ts:
+      // cookie Bearer + 401 terpusat + cek content-type (bukan fetch mentah).
+      const blob = await apiBlob(`/survey/export?event_id=${encodeURIComponent(eventId)}`);
       downloadBlob(blob, `survey-${eventId}-${new Date().toISOString().slice(0, 10)}.csv`);
-    } catch {
-      setActionError('Gagal mengunduh CSV. Coba lagi, atau periksa koneksi internet.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Gagal mengunduh CSV. Coba lagi, atau periksa koneksi internet.');
     }
   }, []);
 

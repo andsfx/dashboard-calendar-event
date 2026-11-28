@@ -1,53 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Upload, Trash2, Loader2, X, ImagePlus, Link2, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
-import { apiGet } from '../../lib/rest';
 import {
+  fetchEventGallery,
   uploadToR2,
   createEventPhotoRecord,
   deleteEventPhoto,
   linkAlbumToEvent,
   fetchAlbums,
 } from '../../utils/domainApi';
-import type { PhotoAlbum } from '../../types';
+import type { EventPhoto, PhotoAlbum } from '../../types';
 import { Button } from '../shadcn/button';
 import { Label } from '../shadcn/label';
 import { useConfirmDialog } from '../modals/useConfirmDialog';
 import { useBackgroundInert } from '../media/overlayLayer';
-
-interface EventPhoto {
-  id: string;
-  url: string;
-  caption: string;
-  event_id: string;
-  sort_order: number;
-  created_at: string;
-}
-
-// Row mentah snake_case dari /albums (GET publik {success,data:{albums,photos}}).
-interface DbAlbumRow {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  event_date: string;
-  cover_photo_url: string;
-  sort_order: number;
-  event_id: string;
-  lokasi: string;
-  theme_id: string;
-}
-
-interface DbPhotoRow {
-  id: string;
-  url: string;
-  caption: string;
-  event_date: string;
-  sort_order: number;
-  album_id: string | null;
-  event_id: string;
-  created_at: string;
-}
 
 interface EventPhotoGalleryProps {
   eventId: string;
@@ -85,42 +51,15 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
   const [showLinkForm, setShowLinkForm] = useState(false);
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
 
-  // Reads stay public REST (GET /albums — RLS must allow public read)
+  // Muat via albumsApi.fetchEventGallery — mapper snake_case tinggal di
+  // modul API, bukan di komponen (dulunya duplikat tipe Db* di sini).
   const fetchPhotos = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const { albums, photos } = await apiGet<{ albums: DbAlbumRow[]; photos: DbPhotoRow[] }>('/albums');
-      // Filter eventId client-side (backend /albums kirim semua album + foto).
-      const eventPhotos = (photos || [])
-        .filter(p => p.event_id === eventId)
-        .map(p => ({
-          id: p.id,
-          url: p.url,
-          caption: p.caption || '',
-          event_id: p.event_id,
-          sort_order: p.sort_order || 0,
-          created_at: p.created_at || '',
-        }));
-      setPhotos(eventPhotos);
-      const albumRows = (albums || []).filter(a => a.event_id === eventId);
-      const row = albumRows.length > 0 ? albumRows[0] : undefined;
-      setLinkedAlbum(
-        row
-          ? {
-              id: row.id,
-              name: row.name,
-              slug: row.slug,
-              description: row.description || '',
-              eventDate: row.event_date || '',
-              coverPhotoUrl: row.cover_photo_url || '',
-              sortOrder: row.sort_order || 0,
-              eventId: row.event_id || '',
-              lokasi: row.lokasi || '',
-              themeId: row.theme_id || '',
-            }
-          : null
-      );
+      const { photos, linkedAlbum } = await fetchEventGallery(eventId);
+      setPhotos(photos);
+      setLinkedAlbum(linkedAlbum);
     } catch {
       setLoadError('Foto tidak bisa dimuat. Periksa koneksi lalu coba lagi.');
     }

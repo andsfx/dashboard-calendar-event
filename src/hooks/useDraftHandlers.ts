@@ -14,6 +14,8 @@ export type DraftHandlersDeps = {
   deleteDraft: (id: string) => Promise<boolean>;
   publishDraft: (id: string) => Promise<boolean>;
   restoreDraft: (id: string) => Promise<boolean>;
+  /** Pesan terakhir dari kegagalan mutasi draft (dari useDraftEvents). */
+  getMutationError: () => string | null;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   refreshEvents: () => Promise<void> | void;
 };
@@ -35,7 +37,7 @@ export interface DraftHandlersResult {
 }
 
 export function useDraftHandlers(deps: DraftHandlersDeps): DraftHandlersResult {
-  const { showToast, draftEventsLength, addDraft, updateDraft, deleteDraft, publishDraft, restoreDraft, confirm, refreshEvents } = deps;
+  const { showToast, draftEventsLength, addDraft, updateDraft, deleteDraft, publishDraft, restoreDraft, getMutationError, confirm, refreshEvents } = deps;
 
   const [showDraftModal, setShowDraftModal] = useState(false);
   const [showDraftHistory, setShowDraftHistory] = useState(false);
@@ -57,7 +59,7 @@ export function useDraftHandlers(deps: DraftHandlersDeps): DraftHandlersResult {
     if (isUpdate && editingDraft) {
       success = await updateDraft({ ...editingDraft, ...data } as DraftEventItem);
       if (success) showToast('success', 'Draf diperbarui', `"${data.acara}" berhasil diperbarui.`);
-      else showToast('error', 'Gagal memperbarui draf', 'Perubahan draf belum tersimpan.');
+      else showToast('error', 'Gagal memperbarui draf', getMutationError() || 'Perubahan draf belum tersimpan.');
     } else {
       const newDraft: DraftEventItem = {
         ...data as DraftEventItem, id: createId(), rowIndex: draftEventsLength + 1,
@@ -66,11 +68,12 @@ export function useDraftHandlers(deps: DraftHandlersDeps): DraftHandlersResult {
       };
       success = await addDraft(newDraft);
       if (success) showToast('success', 'Draf ditambahkan', `"${data.acara}" masuk ke antrean draf.`);
-      else showToast('error', 'Gagal menambahkan draf', 'Draf event belum tersimpan.');
+      else showToast('error', 'Gagal menambahkan draf', getMutationError() || 'Draf event belum tersimpan.');
     }
     if (success) { setShowDraftModal(false); setEditingDraft(null); }
     return success;
-  }, [editingDraft, draftEventsLength, addDraft, updateDraft, showToast]);
+  }, [editingDraft, draftEventsLength, addDraft, updateDraft, getMutationError, showToast]);
+
   const handleDeleteDraft = useCallback(async (draft: DraftEventItem) => {
     const ok = await confirm({
       title: 'Hapus draf event?',
@@ -80,8 +83,8 @@ export function useDraftHandlers(deps: DraftHandlersDeps): DraftHandlersResult {
     if (!ok) return;
     const success = await deleteDraft(draft.id);
     if (success) showToast('success', 'Draf dipindahkan ke riwayat', `"${draft.acara}" ditandai sebagai dihapus.`);
-    else showToast('error', 'Gagal menghapus draf', 'Draf event belum terhapus.');
-  }, [confirm, deleteDraft, showToast]);
+    else showToast('error', 'Gagal menghapus draf', getMutationError() || 'Draf event belum terhapus.');
+  }, [confirm, deleteDraft, getMutationError, showToast]);
 
   const handlePublishDraft = useCallback(async (draft: DraftEventItem) => {
     if (draft.published) { showToast('warning', 'Sudah diterbitkan', 'Draf ini sudah diterbitkan.'); return; }
@@ -104,9 +107,9 @@ export function useDraftHandlers(deps: DraftHandlersDeps): DraftHandlersResult {
       await refreshEvents();
       showToast('success', 'Draf diterbitkan', `"${draft.acara}" sudah jadi event di jadwal resmi.`);
     } else {
-      showToast('error', 'Gagal menerbitkan draf', 'Draf belum berhasil diterbitkan ke jadwal event.');
+      showToast('error', 'Gagal menerbitkan draf', getMutationError() || 'Draf belum berhasil diterbitkan ke jadwal event.');
     }
-  }, [confirm, publishDraft, refreshEvents, showToast]);
+  }, [confirm, publishDraft, refreshEvents, getMutationError, showToast]);
 
   const handleDraftProgressChange = useCallback(async (draft: DraftEventItem, progress: DraftEventItem['progress']) => {
     const success = await updateDraft({ ...draft, progress });
@@ -127,8 +130,8 @@ export function useDraftHandlers(deps: DraftHandlersDeps): DraftHandlersResult {
     if (!ok) return;
     const success = await restoreDraft(draft.id);
     if (success) showToast('success', 'Draf dipulihkan', `"${draft.acara}" kembali ke antrean aktif.`);
-    else showToast('error', 'Gagal memulihkan draf', 'Draf event belum berhasil dipulihkan.');
-  }, [confirm, restoreDraft, showToast]);
+    else showToast('error', 'Gagal memulihkan draf', getMutationError() || 'Draf event belum berhasil dipulihkan.');
+  }, [confirm, restoreDraft, getMutationError, showToast]);
 
   return {
     showDraftModal, setShowDraftModal,

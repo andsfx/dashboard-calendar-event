@@ -4,7 +4,7 @@ import type {
   CommunityRegistration, TenantEventSurvey, TenantSurveyFormData,
   LetterDocument, GeneratedLetter, LetterDocType,
   TenantSurveyAnalytics, TenantSurveyEventAnalytics,
-  TenantSurveyMonthlyTrend, TenantSurveyEventSummary,
+  TenantSurveyMonthlyTrend,
   CommunityDirectoryOrganization, OrganizationType,
 } from '../../types';
 import { normalizeLetterData, readDocType } from '../../lib/letterDocType';
@@ -465,12 +465,6 @@ export async function fetchPublicTenantSurveyMonthlyTrend(eventId?: string): Pro
   } catch (err) {
     throw rewrapApiError(err, 'Gagal memuat tren bulanan');
   }
-}
-
-export async function fetchTenantSurveyEventSummary(eventId: string): Promise<TenantSurveyEventSummary | null> {
-  const data = await apiGet<Record<string, unknown>>(`/tenant/summary?event_id=${encodeURIComponent(eventId)}`);
-  if (!data || data.tenant_survey_status === 'none') return null;
-  return data as unknown as TenantSurveyEventSummary;
 }
 
 // ─── Public Tenant Survey ────────────────────────────────────────

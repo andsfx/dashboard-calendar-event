@@ -16,12 +16,24 @@ const restState = vi.hoisted(() => ({
   handler: null as ((info: { method: 'GET' | 'POST'; path: string }) => void) | null,
 }));
 
+// Kelas nyata diperlukan agar `err instanceof ApiError` di useAuth tidak
+// meledak saat apiGet menolak (dipakai tes sessionError di bawah).
+const MockApiError = vi.hoisted(() => class ApiError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.code = code;
+  }
+});
+
 vi.mock('../../lib/rest', () => ({
   apiGet: vi.fn(),
   apiPost: vi.fn(),
   setUnauthorizedHandler: vi.fn((handler: typeof restState.handler) => {
     restState.handler = handler;
   }),
+  ApiError: MockApiError,
 }));
 
 const adminUser: AuthUser = {
@@ -90,5 +102,26 @@ describe('useAuth — sesi kedaluwarsa', () => {
 
     expect(result.current.user).toBeNull();
     expect(result.current.isAuthenticated).toBe(false);
+  });
+
+  it('kegagalan jaringan /auth/me mengisi sessionError — form login memberi tahu', async () => {
+    const { rest, useAuth } = await loadAuth();
+    vi.mocked(rest.apiGet).mockRejectedValueOnce(
+      new MockApiError('Koneksi ke server terputus. Periksa internet kamu, lalu coba lagi.', 'NETWORK'),
+    );
+
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.sessionError).toContain('Koneksi ke server terputus');
+    expect(result.current.user).toBeNull();
+  });
+
+  it('401 /auth/me TIDAK mengisi sessionError (tanpa sesi = keadaan normal)', async () => {
+    const { rest, useAuth } = await loadAuth();
+    vi.mocked(rest.apiGet).mockRejectedValueOnce(new MockApiError('Sesi berakhir', '401'));
+
+    const { result } = renderHook(() => useAuth());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.sessionError).toBeNull();
   });
 });

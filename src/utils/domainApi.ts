@@ -32,6 +32,7 @@ export {
 
 export {
   fetchEventPhotos,
+  fetchEventGallery,
   deleteEventPhoto,
   createEventPhotoRecord,
   linkAlbumToEvent,
@@ -85,7 +86,6 @@ export {
   fetchTenantSurveyEventAnalytics,
   fetchTenantSurveyMonthlyTrend,
   fetchPublicTenantSurveyMonthlyTrend,
-  fetchTenantSurveyEventSummary,
   fetchPublicTenantSurveyEvent,
   fetchPublicTenantSurveyEvents,
   fetchTenantDetail,

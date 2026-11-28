@@ -10,7 +10,7 @@ import { NativeSelect } from '../shadcn/native-select';
 export interface EditableUser {
   id: string;
   email: string;
-  display_name: string;
+  displayName: string;
   role: string;
 }
 
@@ -54,7 +54,7 @@ export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }:
   useEffect(() => {
     if (!isOpen || !user) return;
     setEmail(user.email);
-    setDisplayName(user.display_name);
+    setDisplayName(user.displayName);
     setRole(user.role);
     setPassword('');
     setError('');
@@ -78,7 +78,7 @@ export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }:
     // Kirim hanya yang berubah — server menolak payload kosong.
     const body: Record<string, string> = { user_id: user.id };
     if (nextEmail !== user.email.toLowerCase()) body.email = nextEmail;
-    if (displayName.trim() !== user.display_name) body.display_name = displayName.trim();
+    if (displayName.trim() !== user.displayName) body.display_name = displayName.trim();
     if (role !== user.role) body.role = role;
     if (password) body.password = password;
 
@@ -112,7 +112,7 @@ export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }:
         <div className="flex items-start justify-between p-5 pb-3">
           <div>
             <h3 id="user-edit-title" className="text-base font-bold text-[var(--wf-ink)]">Edit Pengguna</h3>
-            <p className="mt-0.5 text-xs text-[var(--wf-ink-muted)]">{user.display_name || user.email}</p>
+            <p className="mt-0.5 text-xs text-[var(--wf-ink-muted)]">{user.displayName || user.email}</p>
           </div>
           <Button
             variant="ghost"

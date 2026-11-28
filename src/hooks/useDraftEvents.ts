@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DraftEventItem } from '../types';
 import {
   fetchDraftEvents,
@@ -14,6 +14,15 @@ export function useDraftEvents(enabled = false) {
   const [draftEvents, setDraftEvents] = useState<DraftEventItem[]>([]);
   const [isLoading, setIsLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
+  // Ref mendampingi state: handler UI memanggil getMutationError() tepat
+  // setelah `await mutate()` gagal, saat closure render lama masih memegang
+  // nilai sebelum kegagalan. Ref selalu berisi pesan terbaru.
+  const mutationErrorRef = useRef<string | null>(null);
+  const reportMutationError = useCallback((message: string) => {
+    mutationErrorRef.current = message;
+    setMutationError(message);
+  }, []);
 
   const refreshDrafts = useCallback(async (opts?: { silent?: boolean }) => {
     if (!enabled) {
@@ -22,6 +31,8 @@ export function useDraftEvents(enabled = false) {
     }
     if (!opts?.silent) setIsLoading(true);
     setError(null);
+    mutationErrorRef.current = null;
+    setMutationError(null);
     try {
       const drafts = await fetchDraftEvents();
       setDraftEvents(drafts);
@@ -82,6 +93,7 @@ export function useDraftEvents(enabled = false) {
       return true;
     } catch (err) {
       console.error('Error adding draft:', err);
+      reportMutationError(err instanceof Error ? err.message : 'Gagal menambahkan draf.');
       setDraftEvents(prev => prev.filter(item => item.id !== tempId));
       return false;
     }
@@ -102,6 +114,7 @@ export function useDraftEvents(enabled = false) {
       return true;
     } catch (err) {
       console.error('Error updating draft:', err);
+      reportMutationError(err instanceof Error ? err.message : 'Gagal memperbarui draf.');
       if (previous) {
         setDraftEvents(prev => prev.map(item => item.id === draft.id ? previous : item));
       }
@@ -131,6 +144,7 @@ export function useDraftEvents(enabled = false) {
       return true;
     } catch (err) {
       console.error('Error deleting draft:', err);
+      reportMutationError(err instanceof Error ? err.message : 'Gagal menghapus draf.');
       setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
       return false;
     }
@@ -155,6 +169,7 @@ export function useDraftEvents(enabled = false) {
       return true;
     } catch (err) {
       console.error('Error publishing draft:', err);
+      reportMutationError(err instanceof Error ? err.message : 'Gagal menerbitkan draf.');
       return false;
     }
   }, [draftEvents]);
@@ -180,6 +195,7 @@ export function useDraftEvents(enabled = false) {
       return true;
     } catch (err) {
       console.error('Error restoring draft:', err);
+      reportMutationError(err instanceof Error ? err.message : 'Gagal memulihkan draf.');
       setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
       return false;
     }
@@ -191,6 +207,10 @@ export function useDraftEvents(enabled = false) {
     draftHistory,
     isLoading,
     error,
+    mutationError,
+    // Handler UI membaca pesan terakhir SETELAH await gagal — ref tidak
+    // mungkin di sini (state), jadi sediakan accessor terkini via closure.
+    getMutationError: () => mutationErrorRef.current,
     refreshDrafts,
     addDraft,
     updateDraft,

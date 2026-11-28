@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { ToastMessage, PhotoAlbum, EventArea } from '../types';
 import { fetchSiteSettings, updateSiteSettings, fetchAlbums, fetchEventAreas } from '../utils/domainApi';
 import { imgUrl } from '../utils/imageOptim';
@@ -8,6 +8,12 @@ type ShowToast = (type: ToastMessage['type'], title: string, message: string) =>
 export type SiteSettingsHandlersDeps = {
   showToast: ShowToast;
   logout: () => Promise<{ ok: boolean; error?: string } | void> | void;
+  /**
+   * Toast muat-gagal hanya untuk dashboard admin. Hook ini dipasang tanpa syarat
+   * (App → useDashboardHandlers), jadi efeknya ikut jalan di halaman publik;
+   * pengunjung landing tidak boleh menerima toast error pengaturan admin.
+   */
+  showLoadErrors?: boolean;
 };
 
 export interface SiteSettingsHandlersResult {
@@ -76,7 +82,16 @@ function cacheHeroUrl(url: string): void {
   }
 }
 export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSettingsHandlersResult {
-  const { showToast, logout } = deps;
+  const { showToast, logout, showLoadErrors = false } = deps;
+  // Satu kegagalan muat = satu toast. Tiga pemanggilan (instagram, hero, album)
+  // gagal bersamaan biasanya karena akar yang sama (server/jaringan), jadi
+  // dilaporkan sekali, bukan tiga toast berderet.
+  const loadErrorReportedRef = useRef(false);
+  const reportLoadError = useCallback(() => {
+    if (!showLoadErrors || loadErrorReportedRef.current) return;
+    loadErrorReportedRef.current = true;
+    showToast('error', 'Gagal memuat pengaturan', 'Sebagian konten gagal dimuat karena koneksi atau server. Muat ulang halaman untuk mencoba lagi.');
+  }, [showLoadErrors, showToast]);
 
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showInstagramSettings, setShowInstagramSettings] = useState(false);
@@ -100,7 +115,11 @@ export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSet
   useEffect(() => {
     fetchSiteSettings<string[]>('instagram_posts').then(posts => {
       if (posts && Array.isArray(posts)) setInstagramPosts(posts);
-    }).catch(() => {});
+    }).catch(() => {
+      // 404 (key belum ada) sudah jadi null di fetchSiteSettings; yang sampai
+      // ke sini adalah jaringan/5xx/401 — permukaan berhak tahu.
+      reportLoadError();
+    });
 
     // Repeat-visit fast path: hangatkan dari cache sembari menunggu setting.
     const cached = readCachedHeroUrl();
@@ -113,10 +132,14 @@ export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSet
         prewarmHero(url);
         cacheHeroUrl(url);
       }
-    }).catch(() => {});
-    fetchAlbums().then(setLandingAlbums).catch(() => {});
+    }).catch(() => {
+      reportLoadError();
+    });
+    fetchAlbums().then(setLandingAlbums).catch(() => {
+      reportLoadError();
+    });
     refreshEventAreas();
-  }, [refreshEventAreas]);
+  }, [refreshEventAreas, reportLoadError]);
 
   const handleSaveInstagramPosts = useCallback(async (posts: string[]) => {
     try {

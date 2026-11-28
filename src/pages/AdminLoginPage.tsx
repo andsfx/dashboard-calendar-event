@@ -10,9 +10,11 @@ import mallLogo from '../assets/brand/LOGOMETMAL2016-01.svg';
 
 interface Props {
   onEmailLogin: (email: string, password: string) => Promise<LoginResult>;
+  /** Pesan kegagalan pemeriksaan sesi awal (jaringan/5xx) — bukan 401 biasa. */
+  sessionError?: string | null;
 }
 
-export function AdminLoginPage({ onEmailLogin }: Props) {
+export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -88,6 +90,11 @@ export function AdminLoginPage({ onEmailLogin }: Props) {
 
           {/* Body */}
           <div className="p-6">
+            {sessionError && (
+              <div role="alert" className="mb-4 rounded-xl border border-[var(--wf-danger)]/40 bg-[var(--wf-danger)]/10 px-4 py-3 text-xs text-[var(--wf-ink)]">
+                {sessionError}
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label htmlFor="admin-login-email" className="mb-1.5 block text-xs font-semibold text-[var(--wf-ink-muted)]">

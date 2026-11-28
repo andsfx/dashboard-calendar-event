@@ -22,6 +22,8 @@ export type DashboardHandlersDeps = {
   updateEvent: (event: EventItem, lifecycle?: 'draft' | 'published') => Promise<boolean>;
   setEventVisibility: (event: EventItem, hidden: boolean) => Promise<boolean>;
   deleteEvent: (id: string) => Promise<boolean>;
+  /** Pesan terakhir kegagalan mutasi draft (dari useDraftEvents). */
+  getMutationError: () => string | null;
   addRecurringEvents: (events: EventItem[]) => Promise<boolean>;
   deleteRecurringSeries: (groupId: string) => Promise<boolean>;
   addTheme: (theme: AnnualTheme) => Promise<boolean>;
@@ -50,7 +52,7 @@ export function useDashboardHandlers(deps: DashboardHandlersDeps) {
     addTheme, updateTheme, deleteTheme,
     refreshEvents,
     draftEvents, addDraft, updateDraft, deleteDraft,
-    publishDraft, restoreDraft,
+    publishDraft, restoreDraft, getMutationError,
     confirm,
     canViewRegistrations, dashboardPath, isDashboardRoute, draftError,
   } = deps;
@@ -66,9 +68,8 @@ export function useDashboardHandlers(deps: DashboardHandlersDeps) {
 
   const draft: DraftHandlersResult = useDraftHandlers({
     showToast,
+    addDraft, updateDraft, deleteDraft, publishDraft, restoreDraft, getMutationError,
     draftEventsLength: draftEvents.length,
-    addDraft, updateDraft, deleteDraft,
-    publishDraft, restoreDraft,
     refreshEvents,
     confirm,
   });
@@ -90,6 +91,9 @@ export function useDashboardHandlers(deps: DashboardHandlersDeps) {
   const site: SiteSettingsHandlersResult = useSiteSettingsHandlers({
     showToast,
     logout,
+    // Hanya dashboard: hook ini hidup juga di halaman publik, dan pengunjung
+    // landing tidak boleh menerima toast error pengaturan admin.
+    showLoadErrors: isDashboardRoute,
   });
 
   useEffect(() => {

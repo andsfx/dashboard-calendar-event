@@ -233,8 +233,10 @@ export async function fetchSiteSettings<T = unknown>(key: string): Promise<T | n
   try {
     return await apiGet<T>(`/settings/${encodeURIComponent(key)}`);
   } catch (err) {
-    // Legacy: key tak ada / error → null (bukan throw).
-    if (err instanceof ApiError) return null;
+    // HANYA 404 yang berarti "key belum ada" → null (legacy: halaman render
+    // tanpa setting). NETWORK/5xx/401 harus dilempar supaya toast di
+    // useSiteSettingsHandlers bisa memberi tahu operator, bukan diam saja.
+    if (err instanceof ApiError && err.code === '404') return null;
     throw err;
   }
 }

@@ -95,6 +95,9 @@ const ANONYMOUS_ENDPOINTS = [
   '/survey/submit',
   '/survey/summary',
   '/survey/check',
+  // GET /survey/status — halaman detail event publik memakainya tanpa sesi
+  // (surveysApi.fetchSurveyStatus). 401 di sini bukan sinyal sesi berakhir.
+  '/survey/status',
   '/tenant/submit',
   '/tenant/check',
   '/tenant/event-info',
@@ -210,8 +213,15 @@ async function request<T>(
     }
     const fields = parseErrorFields(rawBody);
     if (response.status === 401) notifyUnauthorized(method, path);
+    // Pesan 5xx dibedakan dari kegagalan jaringan: "Koneksi terputus" untuk
+    // server error menyesatkan — server hidup, yang gagal permintaannya, dan
+    // penyebabnya di sisi server bukan internet pengguna. Terlihat nyata saat
+    // /tenant/results-roster 500 di env lokal.
     const fallback =
-      options.errorMessageFallback?.(response.status) ?? `Permintaan belum bisa diproses (kode ${response.status}). Coba lagi beberapa saat.`;
+      options.errorMessageFallback?.(response.status)
+      ?? (response.status >= 500
+        ? 'Server sedang bermasalah saat memproses permintaan. Coba lagi beberapa saat.'
+        : `Permintaan belum bisa diproses (kode ${response.status}). Coba lagi beberapa saat.`);
     throw new ApiError(fields.message ?? fallback, fields.code ?? String(response.status), fields.payload);
   }
 
@@ -254,6 +264,65 @@ export async function apiPost<T>(
   options: RestOptions<T> = {},
 ): Promise<T> {
   return request<T>('POST', path, body, options);
+}
+
+/**
+ * GET unduhan biner (CSV, PDF) lewat jalur REST yang sama dengan JSON:
+ * cookie `credentials:'include'`, token Bearer, dan penanganan 401 terpusat
+ * (`notifyUnauthorized`). Tanpa ini, pemanggil memakai `fetch` mentah — 401
+ * tidak memicu reset sesi dan file yang terunduh berisi JSON error.
+ *
+ * Cek `content-type`: blob JSON yang tersimpan sebagai .csv menyesatkan.
+ */
+export async function apiBlob(path: string): Promise<Blob> {
+  const headers: Record<string, string> = {};
+  const token = getAccessToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_V1_BASE}${path}`, {
+      method: 'GET',
+      headers,
+      credentials: 'include',
+    });
+  } catch (err) {
+    throw new ApiError(
+      'Koneksi ke server terputus. Periksa internet kamu, lalu coba lagi.',
+      'NETWORK',
+      { detail: err instanceof Error ? err.message : String(err) },
+    );
+  }
+
+  if (!response.ok) {
+    let rawBody: unknown;
+    try { rawBody = await response.json(); } catch { rawBody = undefined; }
+    const fields = parseErrorFields(rawBody);
+    if (response.status === 401) notifyUnauthorized('GET', path);
+    throw new ApiError(
+      fields.message ?? `Gagal mengunduh berkas (kode ${response.status}). Coba lagi beberapa saat.`,
+      fields.code ?? String(response.status),
+      fields.payload,
+    );
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  const blob = await response.blob();
+  // Allow-list positif: kedua endpoint CSV produksi menetapkan
+  // `text/csv; charset=utf-8`. Tanpa ini, halaman error HTML dari proxy (HTTP
+  // 200) ikut tersimpan sebagai berkas .csv yang rusak.
+  const ALLOWED_DOWNLOAD_TYPES = ['text/csv', 'application/pdf', 'application/octet-stream'];
+  if (!ALLOWED_DOWNLOAD_TYPES.some(t => contentType.includes(t))) {
+    let parsed: unknown = null;
+    try { parsed = JSON.parse(await blob.text()); } catch { parsed = null; }
+    const fields = parseErrorFields(parsed);
+    throw new ApiError(
+      fields.message ?? 'Server mengirim halaman atau berkas yang tidak diharapkan saat mengunduh. Coba lagi beberapa saat.',
+      fields.code ?? 'UNEXPECTED_BODY',
+      fields.payload,
+    );
+  }
+  return blob;
 }
 
 /**
