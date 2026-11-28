@@ -43,15 +43,56 @@ const createEventDataSchema = z.object({
   poster_url: z.string().nullable().optional(),
 }).passthrough();
 
+/**
+ * Patch tipe skalar untuk schema passthrough (`updateEvent`/`updateDraft`/
+ * `createDraft`). Tanpa ini, salah tipe (mis. `priority: 3` atau
+ * `categories: "x"`) lolos zod dan baru tertangkap Postgres sebagai SQLSTATE
+ * generik. Field tak dikenal tetap lewat (passthrough) — whitelist kolom di
+ * routes/admin.js tetap penjaga terakhir.
+ */
+const scalarPatch = {
+  date_str: z.string().optional(),
+  date_end: z.string().nullable().optional(),
+  day: z.string().optional(),
+  tanggal: z.string().optional(),
+  jam: z.string().optional(),
+  lokasi: z.string().optional(),
+  area_id: z.string().nullable().optional(),
+  acara: z.string().optional(),
+  eo: z.string().optional(),
+  pic: z.string().optional(),
+  phone: z.string().optional(),
+  keterangan: z.string().optional(),
+  month: z.string().optional(),
+  category: z.string().optional(),
+  categories: z.array(z.string()).optional(),
+  priority: prioritySchema.optional(),
+  event_model: eventModelSchema.optional(),
+  event_nominal: z.string().optional(),
+  event_model_notes: z.string().optional(),
+  is_multi_day: z.boolean().optional(),
+  day_time_slots: z.array(dayTimeSlotSchema).nullable().optional(),
+  event_type: eventTypeSchema.optional(),
+  recurrence_group_id: z.string().optional(),
+  is_recurring: z.boolean().optional(),
+  poster_url: z.string().nullable().optional(),
+};
+
+const eventPatchSchema = z.object(scalarPatch).passthrough();
+const draftPatchSchema = z.object({
+  ...scalarPatch,
+  organization_id: z.string().nullable().optional(),
+}).passthrough();
+
 const ACTION_SCHEMAS = {
   listEvents: z.object({ action: z.literal('listEvents') }),
   createEvent: z.object({ action: z.literal('createEvent'), data: createEventDataSchema }),
-  updateEvent: z.object({ action: z.literal('updateEvent'), id: z.string().min(1), data: z.object({}).passthrough() }),
+  updateEvent: z.object({ action: z.literal('updateEvent'), id: z.string().min(1), data: eventPatchSchema }),
   deleteEvent: z.object({ action: z.literal('deleteEvent'), id: z.string().min(1) }),
   batchCreateEvents: z.object({ action: z.literal('batchCreateEvents'), data: z.array(createEventDataSchema).min(1) }),
   deleteRecurringSeries: z.object({ action: z.literal('deleteRecurringSeries'), groupId: z.string().min(1) }),
-  createDraft: z.object({ action: z.literal('createDraft'), data: z.object({}).passthrough() }),
-  updateDraft: z.object({ action: z.literal('updateDraft'), id: z.string().min(1), data: z.object({}).passthrough() }),
+  createDraft: z.object({ action: z.literal('createDraft'), data: draftPatchSchema }),
+  updateDraft: z.object({ action: z.literal('updateDraft'), id: z.string().min(1), data: draftPatchSchema }),
   deleteDraft: z.object({ action: z.literal('deleteDraft'), id: z.string().min(1) }),
   publishDraft: z.object({ action: z.literal('publishDraft'), id: z.string().min(1) }),
   restoreDraft: z.object({ action: z.literal('restoreDraft'), id: z.string().min(1) }),

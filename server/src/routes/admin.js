@@ -21,6 +21,7 @@ import { db } from '../db.js';
 import { requireRole, logActivity, DEMO_ROLE, ADMIN_READ_ROLES, canPerformAdminAction, maskEmail, maskName, maskPhone, maskPiiDeep } from '../auth.js';
 import { validateAction } from '../lib/schemas.js';
 import { isAiEnabled, generateInsightNarrative } from '../lib/ai.js';
+import { mapPgInputError } from '../lib/pgErrors.js';
 import { toTextArray, toJsonb } from '../lib/pgValues.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
 import { safeDate } from '../lib/eventWindow.js';
@@ -97,33 +98,16 @@ router.post('/:action', requireRole(ADMIN_READ_ROLES), async (req, res, next) =>
       });
     }
     // SQLSTATE dari INPUT pengguna → 400 dengan pesan yang bisa ditindaklanjuti.
-    // Sebelumnya 22P02/22008/23503 jatuh ke 500 "Terjadi kesalahan server",
-    // padahal user bisa memperbaiki sendiri isiannya.
-    const inputError = PG_INPUT_ERRORS.get(String(err?.code));
+    // Peta bersama dengan routes/tenant.js — lihat lib/pgErrors.js.
+    const inputError = mapPgInputError(err);
     if (inputError) {
-      return res.status(400).json({ success: false, error: inputError });
+      return res.status(inputError.status).json({ success: false, error: inputError.error });
     }
     console.error(`[admin/${action}]`, err);
     // Pesan internal (termasuk teks Postgres) tidak dikirim ke klien.
     res.status(500).json({ success: false, error: 'Server sedang bermasalah saat memproses permintaan. Coba lagi, atau hubungi admin bila berlanjut.' });
   }
 });
-
-/**
- * SQLSTATE yang berasal dari nilai kiriman klien, bukan kegagalan server.
- * Pesannya sengaja GENERIK: teks mentah Postgres bisa memuat nama kolom/nilai
- * baris lain, jadi tidak pernah diteruskan ke respons.
- *
- *   22007 tanggal/jam tidak valid       22008 datetime field overflow
- *   22P02  literal tidak valid (enum, angka, array)
- *   23503 foreign key tidak ada / masih dipakai
- */
-const PG_INPUT_ERRORS = new Map([
-  ['22007', 'Tanggal atau jam belum sesuai format. Isi tanggal dengan format YYYY-MM-DD.'],
-  ['22008', 'Tanggal yang diisi terlalu jauh dari rentang yang didukung sistem. Gunakan tanggal kalender yang wajar (mis. 2026-07-12).'],
-  ['22P02', 'Ada isian yang tidak cocok dengan pilihan yang tersedia (mis. kategori atau status). Periksa kolom yang ditandai, lalu coba lagi dengan isian kamu.'],
-  ['23503', 'Data yang dirujuk tidak ada, misal event atau tenant sudah dihapus. Muat ulang halaman lalu pilih ulang datanya.'],
-]);
 
 // ─── Kolom yang boleh di-insert/update via payload passthrough (hindari
 // overwrite PK/timestamp; mirror whitelist updateEvent/updateTheme). ───────
@@ -287,7 +271,7 @@ async function switchAction(action, req) {
           data.category ?? 'Umum', toTextArray(data.categories ?? []), data.priority ?? 'medium',
           data.event_model ?? '', data.event_nominal ?? '', data.event_model_notes ?? '',
           data.source_draft_id ?? '', data.is_multi_day ?? false,
-          data.day_time_slots ? JSON.stringify(data.day_time_slots) : null,
+          toJsonb(data.day_time_slots),
           data.event_type ?? 'single', data.recurrence_group_id ?? '', data.is_recurring ?? false,
           data.poster_url ?? null, data.organization_id ?? null,
         ],
@@ -376,7 +360,7 @@ async function switchAction(action, req) {
         const value = (key === 'categories')
           ? toTextArray(data[key])
           : key === 'day_time_slots'
-            ? (data[key] === null || data[key] === undefined ? null : JSON.stringify(data[key]))
+            ? toJsonb(data[key])
             : (data[key] ?? null);
         values.push(value);
         sets.push(`${key} = $${values.length}`);
@@ -451,7 +435,7 @@ async function switchAction(action, req) {
                 data.category ?? 'Umum', toTextArray(data.categories ?? []), data.priority ?? 'medium',
                 data.event_model ?? '', data.event_nominal ?? '', data.event_model_notes ?? '',
                 data.source_draft_id ?? '', data.is_multi_day ?? false,
-                data.day_time_slots ? JSON.stringify(data.day_time_slots) : null,
+                toJsonb(data.day_time_slots),
                 data.event_type ?? 'single', data.recurrence_group_id ?? '', data.is_recurring ?? false,
                 data.poster_url ?? null, data.organization_id ?? null,
               ],
@@ -593,7 +577,7 @@ async function switchAction(action, req) {
               draft.month, draft.category, toTextArray(draft.categories || []), draft.priority,
               draft.event_model, draft.event_nominal, draft.event_model_notes, draftId,
               draft.organization_id || null,
-              draft.is_multi_day, draft.day_time_slots ? JSON.stringify(draft.day_time_slots) : null,
+              draft.is_multi_day, toJsonb(draft.day_time_slots),
               draft.event_type, draft.recurrence_group_id, draft.is_recurring,
             ],
           );
@@ -612,20 +596,22 @@ async function switchAction(action, req) {
 
     case 'deleteDraft': {
       if (!body.id) return { success: false, error: 'Draft belum terpilih. Pilih dulu draftnya lalu ulangi aksinya.' };
-      await db.query(
+      const { rowCount } = await db.query(
         `UPDATE draft_events SET progress = 'cancel', deleted = true, deleted_at = NOW() WHERE id = $1`,
         [body.id],
       );
+      if (!rowCount) return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
       logActivity(auth.user, 'delete_draft', 'draft', body.id, null, req);
       return { success: true };
     }
 
     case 'restoreDraft': {
       if (!body.id) return { success: false, error: 'Draft belum terpilih. Pilih dulu draftnya lalu ulangi aksinya.' };
-      await db.query(
+      const { rowCount } = await db.query(
         `UPDATE draft_events SET progress = 'draft', deleted = false, deleted_at = NULL WHERE id = $1`,
         [body.id],
       );
+      if (!rowCount) return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
       logActivity(auth.user, 'restore_draft', 'draft', body.id, null, req);
       return { success: true };
     }
@@ -711,7 +697,8 @@ async function switchAction(action, req) {
       }
       if (sets.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
       values.push(body.id);
-      await db.query(`UPDATE draft_events SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      const { rowCount } = await db.query(`UPDATE draft_events SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      if (!rowCount) return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
       // Hanya kolom yang benar-benar masuk SET — flag lifecycle no-op dari SPA
       // lama tidak ikut tercatat sebagai "perubahan".
       logActivity(auth.user, 'update_draft', 'draft', body.id, {

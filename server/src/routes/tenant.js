@@ -28,6 +28,7 @@
  */
 import { Router } from 'express';
 import { db } from '../db.js';
+import { mapPgInputError } from '../lib/pgErrors.js';
 import {
   requireRole,
   logActivity,
@@ -44,31 +45,6 @@ import { csvEscape } from '../lib/csv.js';
 
 const router = Router();
 
-/**
- * SQLSTATE yang berasal dari nilai kiriman klien → status + pesan Indonesia.
- * Sebelumnya hanya 23505 yang dipetakan; 22P02/22008/23503 jatuh ke 500
- * "Terjadi kesalahan server" padahal user bisa memperbaiki sendiri isiannya.
- *
- * Pesan sengaja generik: teks mentah Postgres bisa memuat nama kolom/nilai
- * baris lain, jadi tidak pernah diteruskan ke respons. Peta ini kembar dengan
- * `PG_INPUT_ERRORS` di routes/admin.js — ubah keduanya bersamaan.
- */
-const PG_INPUT_ERRORS = new Map([
-  ['22007', 'Tanggal atau jam belum sesuai format. Isi tanggal dengan format YYYY-MM-DD.'],
-  ['22008', 'Tanggal yang diisi terlalu jauh dari rentang yang didukung sistem. Gunakan tanggal kalender yang wajar (mis. 2026-07-12).'],
-  ['22P02', 'Ada isian yang tidak cocok dengan pilihan yang tersedia (mis. kategori atau status). Periksa kolom yang ditandai, lalu coba lagi dengan isian kamu.'],
-  ['23503', 'Data yang dirujuk tidak ada, misal event atau tenant sudah dihapus. Muat ulang halaman lalu pilih ulang datanya.'],
-  // CHECK kolom (rating 1..5, lift -100..1000, kind, voucher_*). Validasi
-  // handler seharusnya menangkapnya lebih dulu; ini jaring terakhir agar
-  // pelanggaran tidak jatuh ke 500 generik.
-  ['23514', 'Ada isian yang tidak sesuai ketentuan data (mis. rating di luar 1-5). Periksa kolom yang ditandai, lalu coba lagi.'],
-]);
-
-/** @returns {{status:number,error:string}|null} null = bukan error input klien */
-function mapPgInputError(err) {
-  const error = PG_INPUT_ERRORS.get(String(err?.code));
-  return error ? { status: 400, error } : null;
-}
 
 // ─── Konfigurasi ───────────────────────────────────────────────────
 const MID_API_KEY = process.env.MID_API_KEY || '';
@@ -993,7 +969,11 @@ router.post('/update', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
     }
     for (const f of textFields) {
       if (body[f] !== undefined) {
-        const val = body[f] === null ? null : sanitize(String(body[f]) || '', 3000);
+        // Enum Postgres: nilai asing ("F&B") harus dinormalkan seperti /create,
+        // bukan diteruskan mentah → 22P02 → 400 opak.
+        const val = f === 'business_category'
+          ? businessCategory(body[f])
+          : body[f] === null ? null : sanitize(String(body[f]) || '', 3000);
         values.push(val);
         sets.push(`${f} = $${values.length}`);
       }
