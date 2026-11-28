@@ -150,9 +150,21 @@ describe('POST /auth/login tidak membocorkan keberadaan akun', () => {
     const { status } = await login('admin@example.com', PASSWORD);
     expect(status).toBe(200);
 
-    // Query login harus benar-benar mengambil kolom token_version.
     const { db } = await import('../../db.js');
     const selectCall = db.query.mock.calls.find(([sql]) => /FROM users/i.test(sql));
     expect(selectCall?.[0]).toMatch(/token_version/);
+  });
+
+  it('log login menyimpan nama kolom, BUKAN email pengguna (tiket #37)', async () => {
+    const { db } = await import('../../db.js');
+    db.query.mockClear();
+    const { status } = await login('admin@example.com', PASSWORD);
+    expect(status).toBe(200);
+
+    const insert = db.query.mock.calls.find(([sql]) => /INSERT INTO activity_logs/i.test(sql));
+    expect(insert).toBeTruthy();
+    const details = JSON.parse(insert[1][5]);
+    expect(JSON.stringify(details)).not.toContain('admin@example.com');
+    expect(details.fields).toEqual(['last_login_at']);
   });
 });

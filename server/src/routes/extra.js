@@ -712,7 +712,9 @@ router.post('/users-invite', requireRole(['superadmin']), async (req, res, next)
        RETURNING id`,
       [email, displayName, role, eoOrganization, req.auth.user.id],
     );
-    logActivity(req.auth.user, 'invite', 'user', rows[0]?.id || '', { email, role }, req);
+    // Nama kolom saja — email target TIDAK masuk details (PII). Identitas
+    // target ada di resource_id (users.id); pola sama dengan users-update.
+    logActivity(req.auth.user, 'invite', 'user', rows[0]?.id || '', { role }, req);
     return res.json({
       success: true,
       user_id: rows[0]?.id || '',
@@ -752,7 +754,7 @@ router.post('/users-create', requireRole(['superadmin']), async (req, res, next)
        RETURNING id`,
       [email, displayName, role, hash, eoOrganization, req.auth.user.id],
     );
-    logActivity(req.auth.user, 'create', 'user', rows[0]?.id || '', { email, role }, req);
+    logActivity(req.auth.user, 'create', 'user', rows[0]?.id || '', { role }, req);
     return res.json({ success: true, user_id: rows[0]?.id || '' });
   } catch (err) {
     return next(err);
@@ -979,7 +981,11 @@ router.get('/activity-log', requireRole(DEMO_READ_ROLES), async (req, res, next)
 // ═══════════════════════════════════════════════════════════════════
 
 // ─── GET /instagram — publik: cache site_settings ──────────────────
-router.get('/instagram', async (_req, res, next) => {
+router.get('/instagram', (req, res, next) => {
+  // Publik tanpa auth — batasi agar cache DB tidak jadi target dump berulang.
+  if (!enforceRateLimit(req, res, 'instagram-read', 60, 60_000)) return;
+  next();
+}, async (_req, res, next) => {
   try {
     const { rows } = await db.query(
       "SELECT value FROM site_settings WHERE key = 'instagram_cache' LIMIT 1",
@@ -1008,7 +1014,13 @@ const R2 = new S3Client({
   },
 });
 
-router.post('/instagram-sync', requireRole(['superadmin', 'admin']), async (req, res) => {
+router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, next) => {
+  // Ketat: setiap hit memicu run-sync Apify berbayar. Sesi admin mengurangi
+  // risiko, tapi akun yang kompromi tidak boleh bisa membakar kuota Apify
+  // tanpa henti — 10 sync per 15 menit cukup untuk pembaruan rutin.
+  if (!enforceRateLimit(req, res, 'instagram-sync', 10, 15 * 60 * 1000)) return;
+  next();
+}, async (req, res) => {
   const { urls } = req.body || {};
   if (!urls || !Array.isArray(urls) || urls.length === 0) {
     return res.status(400).json({ success: false, error: 'Daftar tautan Instagram belum diisi. Masukkan minimal satu tautan lalu sinkronkan.' });

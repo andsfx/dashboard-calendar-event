@@ -80,7 +80,9 @@ router.post('/login', async (req, res, next) => {
     ]);
     setAuthCookies(res, accessToken, refreshToken);
 
-    logActivity(publicUser(userRow), 'login', 'user', userRow.id, { email: userRow.email }, req);
+    // Nama kolom saja — email TIDAK masuk details (PII; kebijakan sama dengan
+    // users-update di extra.js). Identitas sudah ada di kolom user_email.
+    logActivity(publicUser(userRow), 'login', 'user', userRow.id, { fields: ['last_login_at'] }, req);
 
     return res.json({ success: true, user: publicUser(userRow) });
   } catch (err) {

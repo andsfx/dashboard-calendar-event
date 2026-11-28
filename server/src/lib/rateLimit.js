@@ -1,25 +1,91 @@
-/**
- * In-memory sliding-window rate limit — port persis api/_lib/rateLimit.js.
- * Di VPS tunggal proses ini persist (bukan serverless), jadi bucket tidak
- * di-reset cold-start; tetap membatasi burst per IP.
- *
- * Catatan: cukup untuk single-instance. Bila nanti multi-instance, ganti
- * dengan shared store (Redis) — endpoint route tidak berubah.
- */
+import { isIP } from 'node:net';
+
 
 const buckets = new Map();
 
+// ─── Client IP — hanya percaya X-Real-IP dari proxy tepercaya ─────
+//
+// X-Real-IP diteruskan nginx hasil real_ip (kiriman Caddy yang sudah
+// dimurnikan dari Cloudflare). Header itu HANYA boleh dipercaya bila
+// permintaan benar-benar datang dari proxy tepercaya: bila suatu saat api
+// ter-expose publik atau proxy baru lupa menimpa header, klien bisa mengirim
+// X-Real-IP palsu untuk memecah bucket rate-limit per-IP (satu penyerang =
+// banyak bucket, throttle lolos) dan mengotori kolom ip_address log.
+//
+// Daftar tepercaya: env TRUSTED_PROXY_CIDRS (dipisah koma), default
+// loopback + subnet compose docker (172.19.0.0/16) — selaras `trust proxy`
+// di index.js dan set_real_ip_from di nginx.conf. Entri tidak valid
+// diabaikan (config salah tidak boleh membuat semua header dipercaya).
+let trustedCidrs = null;
+let trustedCidrsEnv = '';
+function trustedProxyCidrs() {
+  const raw = process.env.TRUSTED_PROXY_CIDRS || '127.0.0.1/32, ::1/128, 172.19.0.0/16';
+  if (trustedCidrs && trustedCidrsEnv === raw) return trustedCidrs;
+  trustedCidrsEnv = raw;
+  trustedCidrs = [];
+  for (const part of raw.split(',')) {
+    const entry = part.trim();
+    if (!entry) continue;
+    const slash = entry.indexOf('/');
+    const base = slash === -1 ? entry : entry.slice(0, slash);
+    const version = isIP(base);
+    if (version === 0) continue; // bukan IP literal → buang
+    // Prefix wajib divalidasi SEBELUM disimpan: Number('abc') = NaN dan
+    // (x << NaN) = x, yang akan mencocokkan semua IP sebagai proxy tepercaya.
+    if (slash !== -1) {
+      const prefix = entry.slice(slash + 1);
+      if (!/^\d+$/.test(prefix)) continue;
+      const max = version === 4 ? 32 : 128;
+      if (Number(prefix) < 0 || Number(prefix) > max) continue;
+    }
+    trustedCidrs.push(entry);
+  }
+  return trustedCidrs;
+}
+
+/** IPv4 biasa dan IPv6 ter-pemetaan (::ffff:a.b.c.d) → 32-bit angka, atau null. */
+function ipv4ToNumber(ip) {
+  const m = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/i.exec(ip);
+  if (!m) return null;
+  const [a, b, c, d] = m.slice(1).map(Number);
+  if (a > 255 || b > 255 || c > 255 || d > 255) return null;
+  return ((a << 24) >>> 0) + (b << 16) + (c << 8) + d;
+}
+
+/** Bandingkan IP dengan entri CIDR v4/v6; v6 non-mapped dibandingkan presisi. */
+function ipInCidr(ip, cidr) {
+  const slash = cidr.indexOf('/');
+  const base = slash === -1 ? cidr : cidr.slice(0, slash);
+  const bits = slash === -1 ? null : Number(cidr.slice(slash + 1));
+  const baseV4 = ipv4ToNumber(base);
+  const ipV4 = ipv4ToNumber(ip);
+  if (baseV4 !== null && ipV4 !== null) {
+    const prefix = bits === null ? 32 : bits;
+    if (prefix <= 0) return true;
+    if (prefix > 32) return false;
+    const mask = prefix === 32 ? 0xffffffff : (0xffffffff << (32 - prefix)) >>> 0;
+    return (baseV4 & mask) === (ipV4 & mask);
+  }
+  // v6: prefix penuh saja yang dicocokkan (daftar tepercaya ini tak butuh
+  // subnet v6 parsial; ::1/128 dsb. cukup).
+  if (bits !== null && bits !== 128 && isIP(base) === 6) return false;
+  return base.toLowerCase() === ip.toLowerCase();
+}
+
 export function clientIp(req) {
-  // Anti-spoof (audit 2026-09-09): nginx teruskan $remote_addr yang SUDAH
-  // dimurnikan real_ip via X-Real-IP. XFF mentah diabaikan — kiriman klien
-  // bisa berisi "1.2.3.4" palsu di indeks 0. Fallback req.ip (trust proxy
-  // hop tepercaya) lalu socket. Satu helper untuk rate-limit + kolom IP.
   // Null-safe: logActivity memanggil dengan req opsional (req || {}).
-  const real = String(req?.headers?.['x-real-ip'] || '').trim();
-  if (real) return real;
-  const fwd = String(req?.ip || '').trim();
-  if (fwd && fwd !== 'unknown') return fwd;
-  return req?.socket?.remoteAddress || 'unknown';
+  const socket = req?.socket?.remoteAddress || '';
+  const hop = String(req?.ip || '').trim();
+  const remote = (hop && hop !== 'unknown' ? hop : socket).trim();
+  if (remote) {
+    const real = String(req?.headers?.['x-real-ip'] || '').trim();
+    // X-Real-IP dipakai hanya bila hop langsung adalah proxy tepercaya.
+    if (real && isIP(real) !== 0 && trustedProxyCidrs().some((c) => ipInCidr(remote, c))) {
+      return real;
+    }
+    if (hop && hop !== 'unknown') return hop;
+  }
+  return socket || 'unknown';
 }
 
 /**

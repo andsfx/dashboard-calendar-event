@@ -8,12 +8,23 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dbState = { rows: [] };
+vi.stubEnv('JWT_SECRET', 'test-secret-untuk-uji-log-0123456789');
+vi.mock('bcryptjs', () => ({
+  default: {
+    compare: vi.fn(async (plain, hash) => plain === 'rahasia' && hash === 'HASH-UJI'),
+    hash: vi.fn(async () => 'HASH-UJI'),
+  },
+}));
+
+const dbState = { rows: [], queries: [] };
 
 vi.mock('../../db.js', () => ({
   db: {
-    query: vi.fn(async (sql) => {
+    query: vi.fn(async (sql, params) => {
+      dbState.queries.push({ sql, params: params || [] });
       if (String(sql).includes('COUNT(*)')) return { rows: [{ total: dbState.rows.length }], rowCount: 1 };
+      // SELECT users-existing در route users-* باید خالی باشد تا 409 نخورد.
+      if (/FROM users/i.test(String(sql))) return { rows: [], rowCount: 0 };
       return { rows: dbState.rows, rowCount: dbState.rows.length };
     }),
   },
@@ -45,8 +56,14 @@ const LOG_ROW = {
   created_at: '2026-10-31T00:00:00.000Z',
 };
 
+let router;
+async function loadRouter() {
+  const mod = await import('../extra.js');
+  router = mod.default;
+  return router;
+}
 async function callActivityLog(role) {
-  const { default: router } = await import('../extra.js');
+  await loadRouter();
   const req = {
     method: 'GET',
     url: '/activity-log',
@@ -89,6 +106,7 @@ async function callActivityLog(role) {
 
 beforeEach(() => {
   dbState.rows = [structuredClone(LOG_ROW)];
+  dbState.queries.length = 0;
 });
 
 describe('GET /activity-log — masking PII untuk role demo', () => {
@@ -118,3 +136,56 @@ describe('GET /activity-log — masking PII untuk role demo', () => {
     expect(row.ip_address).toBe('203.0.113.9');
   });
 });
+
+describe('logActivity — details tidak menyimpan email (tiket #37)', () => {
+  it('POST /users-invite dan /users-create mencatat role saja, tanpa email', async () => {
+    await loadRouter();
+    for (const path of ['/users-invite', '/users-create']) {
+      const layer = router.stack.find(
+        (l) => l.route && l.route.path === path && l.route.methods.post,
+      );
+      if (!layer) throw new Error(`route ${path} tidak ditemukan`);
+
+      dbState.rows = [{ id: 'u_baru' }];
+      dbState.queries.length = 0;
+
+      const req = {
+        method: 'POST', url: path,
+        body: path === '/users-create'
+          ? { email: 'baru@example.com', password: 'rahasia123', role: 'viewer' }
+          : { email: 'baru@example.com', role: 'viewer' },
+        headers: {}, ip: '127.0.0.1', socket: { remoteAddress: '127.0.0.1' },
+        auth: { user: { id: 'u_admin', email: 'admin@example.com', role: 'superadmin' } },
+      };
+      let settle;
+      const finished = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+      const res = {
+        statusCode: 200, _body: null,
+        status(c) { this.statusCode = c; return this; },
+        json(p) { this._body = p; settle.resolve(); return this; },
+        cookie() { return this; },
+        clearCookie() { return this; },
+        setHeader() { return this; },
+        getHeader() { return undefined; },
+      };
+      const chain = layer.route.stack.map((s) => s.handle);
+      let i = 0;
+      const step = (err) => {
+        if (err) return settle.reject(err);
+        const fn = chain[i++];
+        if (!fn) return settle.resolve();
+        const out = fn(req, res, step);
+        if (out && typeof out.then === 'function') out.then(() => {}, settle.reject);
+      };
+      step();
+      await finished;
+
+      const insert = dbState.queries.find((q) => q.sql.includes('INSERT INTO activity_logs'));
+      expect(insert, path).toBeTruthy();
+      const details = JSON.parse(insert.params[5]);
+      expect(JSON.stringify(details), path).not.toContain('baru@example.com');
+      expect(details.role, path).toBe('viewer');
+    }
+  });
+});
+
