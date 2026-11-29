@@ -13,9 +13,9 @@ import { normalizeLetterData, readDocType } from '../../lib/letterDocType';
 
 export interface SurveyStatus {
   /** Ajakan "Isi survei kepuasan" ditampilkan di halaman event. */
-  is_active: boolean;
+  isActive: boolean;
   /** Event sudah punya baris konfigurasi (pernah diaktifkan/dinonaktifkan admin). */
-  has_config: boolean;
+  hasConfig: boolean;
 }
 
 /**
@@ -24,7 +24,13 @@ export interface SurveyStatus {
  * Sengaja TIDAK dipakai sebagai gate submit: tautan lama tetap bisa diisi.
  */
 export async function fetchSurveyStatus(eventId: string): Promise<SurveyStatus> {
-  return apiGet<SurveyStatus>(`/survey/status?event_id=${encodeURIComponent(eventId)}`);
+  const raw = await apiGet<{ is_active?: boolean; has_config?: boolean }>(
+    `/survey/status?event_id=${encodeURIComponent(eventId)}`,
+  );
+  return {
+    isActive: raw?.is_active === true,
+    hasConfig: raw?.has_config === true,
+  };
 }
 
 /**
@@ -37,7 +43,7 @@ export async function fetchSurveyStatus(eventId: string): Promise<SurveyStatus> 
  */
 export function isSurveyPromoted(status: SurveyStatus | null | undefined): boolean {
   if (!status) return true;
-  return status.has_config ? status.is_active : true;
+  return status.hasConfig ? status.isActive : true;
 }
 
 // ─── Community Registrations ────────────────────────────────────

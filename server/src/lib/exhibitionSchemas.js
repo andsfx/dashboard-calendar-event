@@ -37,7 +37,10 @@ export const COLLABORATION_STATUSES = [
 export const SLOT_STATUSES = ['open', 'limited', 'full', 'closed'];
 
 const slugValue = z.string().trim().max(120, 'Alamat halaman maksimal 120 karakter')
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Alamat halaman hanya boleh huruf kecil, angka, dan tanda hubung');
+  .refine(
+    (value) => value === '' || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value),
+    'Alamat halaman hanya boleh huruf kecil, angka, dan tanda hubung',
+  );
 
 const benefitSchema = z.object({
   title: z.string().trim().min(1, 'Judul poin wajib diisi').max(120),
@@ -74,7 +77,11 @@ export const exhibitionDataSchema = z.object({
   status: z.enum(PROGRAM_STATUSES).optional().default('draft'),
   isFeatured: z.boolean().optional().default(false),
   acceptingApplications: z.boolean().optional().default(false),
-  defaultOrganizationType: z.enum(ORGANIZATION_TYPES).optional().default('komunitas'),
+  defaultOrganizationType: z.enum(ORGANIZATION_TYPES).optional().default('komunitas')
+    // DB `exhibitions.default_organization_type` hanya menerima enam nilai
+    // kanonik; alias lama ('brand'/'eo') dipetakan sebelum INSERT/UPDATE agar
+    // tidak berakhir 23514.
+    .transform((value) => (value === 'brand' ? 'umkm_brand' : value === 'eo' ? 'event_organizer' : value)),
   formConfig: formConfigSchema.optional().default({}),
 }).refine((v) => v.dateEnd >= v.dateStart, {
   message: 'Tanggal selesai tidak boleh sebelum tanggal mulai',
@@ -152,7 +159,9 @@ export const EXHIBITION_ACTION_SCHEMAS = {
   updateExhibitionLead: z.object({
     action: z.literal('updateExhibitionLead'),
     id: z.string().min(1),
-    status: z.enum(COLLABORATION_STATUSES),
+    // Opsional: patch yang hanya mengubah catatan/agenda tidak boleh memaksa
+    // (atau menimpa) status kurasi.
+    status: z.enum(COLLABORATION_STATUSES).optional(),
     internalNotes: z.string().max(2000).optional(),
     publicActivityTitle: z.string().trim().max(200).optional(),
     publicActivitySummary: z.string().trim().max(500).optional(),

@@ -40,11 +40,14 @@ export function useThemeHandlers(deps: ThemeHandlersDeps): ThemeHandlersResult {
   }, []);
 
   const handleSaveTheme = useCallback(async (theme: AnnualTheme) => {
-    const success = theme.sheetRow ? await updateTheme(theme) : await addTheme(theme);
+    // `sheetRow` tidak pernah dipetakan dari API (annual_themes membaca `id`),
+    // jadi percabangan lama selalu jatuh ke addTheme → edit tema membuat duplikat.
+    const isExisting = Boolean(theme.id);
+    const success = isExisting ? await updateTheme(theme) : await addTheme(theme);
     if (success) {
       setShowThemeModal(false);
       setEditingTheme(null);
-      showToast('success', theme.sheetRow ? 'Tema diperbarui' : 'Tema ditambahkan', 'Perubahan tema tahunan sudah tersimpan.');
+      showToast('success', isExisting ? 'Tema diperbarui' : 'Tema ditambahkan', 'Perubahan tema tahunan sudah tersimpan.');
       return true;
     }
     showToast('error', 'Gagal menyimpan tema', 'Perubahan tema tahunan belum berhasil disimpan.');

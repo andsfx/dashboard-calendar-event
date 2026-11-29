@@ -290,7 +290,11 @@ export function buildLetterPdf(letter: LetterRequestItem, logoDataUrl = PDF_LOGO
     doc.text(letter.menyetujuiOrg, rightX, y, { maxWidth: CONTENT_W / 2 - 16 });
   }
 
-  drawIdentityFooter(doc, logoDataUrl);
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    drawIdentityFooter(doc, logoDataUrl);
+  }
   return doc;
 }
 

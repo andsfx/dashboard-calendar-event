@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, SunMedium, X } from 'lucide-react';
 import mallLogo from '../../assets/brand/LOGOMETMAL2016-01.svg';
@@ -63,6 +63,8 @@ export function PublicSiteHeader({
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const panelFirstLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   // Header bertahan antar rute: panel dan dropdown tidak boleh tertinggal terbuka.
   useEffect(() => {
@@ -77,12 +79,32 @@ export function PublicSiteHeader({
     panelFirstLinkRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      setMobileOpen(false);
+      closeMobile();
       menuButtonRef.current?.focus();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen]);
+  }, [mobileOpen, closeMobile]);
+
+  // Klik di luar header atau Tab keluar dari header menutup panel.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const root = panelRef.current?.parentElement ?? null;
+    const onPointerDown = (event: PointerEvent) => {
+      if (root?.contains(event.target as Node)) return;
+      closeMobile();
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (event.relatedTarget instanceof Node && root?.contains(event.relatedTarget)) return;
+      closeMobile();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, [mobileOpen, closeMobile]);
 
   const hasSectionLinks = sectionLinks !== undefined && sectionLinks.length > 0;
   // `/daftar` bukan rute beranak, jadi perbandingannya exact.
@@ -156,7 +178,7 @@ export function PublicSiteHeader({
             size="icon-lg"
             onClick={onToggleDark}
             aria-label={isDark ? 'Mode terang' : 'Mode gelap'}
-            className={`h-11! w-11! shrink-0 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] text-[var(--wf-ink-muted)] shadow-sm transition hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]! dark:hover:bg-[var(--wf-board-2)]! active:translate-y-0! focus-visible:border-[var(--wf-rule-control)] ${focusRing}`}
+            className={`h-11! w-11! shrink-0 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] text-[var(--wf-ink-muted)] shadow-sm transition hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]! active:translate-y-0! focus-visible:border-[var(--wf-rule-control)] ${focusRing}`}
           >
             {isDark ? (
               <SunMedium className="size-4" aria-hidden="true" />
@@ -180,7 +202,7 @@ export function PublicSiteHeader({
             aria-expanded={mobileOpen}
             aria-controls="public-site-nav"
             aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
-            className={`h-auto! min-h-11 shrink-0 gap-1.5 rounded-full border border-[var(--wf-rule)] px-3 py-2 text-[13px] font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]! dark:hover:bg-[var(--wf-board-2)]! aria-expanded:bg-transparent aria-expanded:text-[var(--wf-ink-muted)]! active:translate-y-0! focus-visible:border-[var(--wf-rule-control)] lg:hidden ${focusRing}`}
+            className={`h-auto! min-h-11 shrink-0 gap-1.5 rounded-full border border-[var(--wf-rule)] px-3 py-2 text-[13px] font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]! aria-expanded:bg-transparent aria-expanded:text-[var(--wf-ink-muted)]! active:translate-y-0! focus-visible:border-[var(--wf-rule-control)] lg:hidden ${focusRing}`}
           >
             {mobileOpen ? (
               <X className="size-4" aria-hidden="true" />
@@ -193,7 +215,7 @@ export function PublicSiteHeader({
       </div>
 
       {mobileOpen && (
-        <div className="mx-auto max-w-7xl px-4 pb-3 sm:px-6 lg:hidden">
+        <div ref={panelRef} className="mx-auto max-w-7xl px-4 pb-3 sm:px-6 lg:hidden">
           <nav
             id="public-site-nav"
             aria-label="Navigasi menu"

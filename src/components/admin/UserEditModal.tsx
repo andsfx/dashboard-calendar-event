@@ -96,6 +96,7 @@ export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }:
       // apiPost melempar ApiError pada 4xx/5xx — pesan server (mis. "Email
       // sudah terdaftar", "Tidak bisa mengubah role sendiri") ditampilkan apa adanya.
       setError(err instanceof ApiError ? err.message : 'Gagal menyimpan perubahan.');
+    } finally {
       setIsSubmitting(false);
     }
   };

@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { STORAGE_KEYS } from '../constants';
-
+// Sama dengan kunci yang dipakai `App.tsx` (`theme`): dua kunci berbeda
+// membuat preferensi gelap hilang saat pengguna berpindah hook.
+const THEME_KEY = 'theme';
 export function useDarkMode(): [boolean, () => void] {
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(STORAGE_KEYS.DARK_MODE);
+      const saved = localStorage.getItem(THEME_KEY);
       if (saved !== null) return saved === 'true';
       return window.matchMedia('(prefers-color-scheme: dark)').matches;
     }
@@ -18,7 +19,7 @@ export function useDarkMode(): [boolean, () => void] {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem(STORAGE_KEYS.DARK_MODE, String(isDark));
+    localStorage.setItem(THEME_KEY, String(isDark));
   }, [isDark]);
 
   const toggle = () => setIsDark(prev => !prev);

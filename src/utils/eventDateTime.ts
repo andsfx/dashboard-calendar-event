@@ -15,6 +15,14 @@ export function parseIsoDateLocal(dateStr: string): Date | null {
   const [, y, m, d] = match;
   const date = new Date(Number(y), Number(m) - 1, Number(d));
   if (Number.isNaN(date.getTime())) return null;
+  // Tolak rollover (mis. 2026-02-30 → 2 Maret): ketiga komponen harus sama.
+  if (
+    date.getFullYear() !== Number(y) ||
+    date.getMonth() !== Number(m) - 1 ||
+    date.getDate() !== Number(d)
+  ) {
+    return null;
+  }
   return date;
 }
 

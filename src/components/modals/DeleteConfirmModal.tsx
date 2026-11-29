@@ -26,8 +26,13 @@ export function DeleteConfirmModal({ isOpen, event, onClose, onConfirm }: Props)
 
   const handleConfirm = async () => {
     setIsSubmitting(true);
-    const success = await onConfirm();
-    if (!success) setIsSubmitting(false);
+    try {
+      await onConfirm();
+    } catch {
+      // Kegagalan sudah dilaporkan pemanggil lewat toast; modal tetap terbuka.
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

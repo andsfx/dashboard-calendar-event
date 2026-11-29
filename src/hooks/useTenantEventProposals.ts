@@ -18,15 +18,17 @@ export function useTenantEventProposals(enabled: boolean) {
   /** Galat muat daftar saja; `error` tetap dipakai untuk umpan balik mutasi. */
   const [loadError, setLoadError] = useState('');
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<boolean> => {
     setIsLoading(true);
     setLoadError('');
     try {
       setProposals(await fetchTenantEventProposals());
       setError('');
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat pengajuan kolaborasi tenant');
       setLoadError(err instanceof Error ? err.message : 'Gagal memuat pengajuan kolaborasi tenant');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -40,12 +42,13 @@ export function useTenantEventProposals(enabled: boolean) {
   const runMutation = useCallback(async (mutate: () => Promise<void>): Promise<boolean> => {
     try {
       await mutate();
-      await reload();
-      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan');
       return false;
     }
+    // Mutasi berhasil tapi reload gagal → pemanggil harus tahu agar draft
+    // lokal tidak dibuang sementara layar masih menampilkan data lama.
+    return reload();
   }, [reload]);
 
   const reviewProposal = useCallback(

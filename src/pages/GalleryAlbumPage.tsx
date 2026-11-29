@@ -30,9 +30,15 @@ export function GalleryAlbumPage({ isDark, onToggleDark }: Props) {
     title: album ? `${album.name} - Galeri Metropolitan Mall Bekasi` : 'Galeri foto - Metropolitan Mall Bekasi',
     description: album?.description || 'Galeri foto momen dan kegiatan event di Metropolitan Mall Bekasi.',
   });
-
   useEffect(() => {
-    if (!slug) return;
+    setLightboxIndex(null);
+    if (!slug) {
+      // Parameter kosong: jangan biarkan skeleton berjalan selamanya.
+      setAlbum(null);
+      setPhotos([]);
+      setIsLoading(false);
+      return;
+    }
     let cancelled = false;
     setIsLoading(true);
     setFetchError(false);
@@ -154,7 +160,8 @@ export function GalleryAlbumPage({ isDark, onToggleDark }: Props) {
 
         {/* Album detail */}
         {!isLoading && album && (
-          <RevealSection as="div" refreshKey={`${album.id}:${photos.length}`}>
+          <div>
+            <RevealSection as="div" refreshKey={`${album.id}:${photos.length}`}>
             {/* Album header */}
             <div className="mb-8">
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -184,6 +191,7 @@ export function GalleryAlbumPage({ isDark, onToggleDark }: Props) {
                 </p>
               )}
             </div>
+            </RevealSection>
 
             {/* Photo grid */}
             {photos.length === 0 ? (
@@ -210,7 +218,7 @@ export function GalleryAlbumPage({ isDark, onToggleDark }: Props) {
                         alt={photo.caption}
                         className="h-full w-full object-cover"
                         loading="lazy"
-                        onError={(e) => { (e.target as HTMLImageElement).src = photo.url; }}
+                        onError={(e) => { const img = e.currentTarget; img.onerror = null; img.src = photo.url; }}
                       />
                       {/* Scrim on hover only; caption sits below the image (9.F) */}
                       <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/25" aria-hidden="true" />
@@ -223,7 +231,7 @@ export function GalleryAlbumPage({ isDark, onToggleDark }: Props) {
                 ))}
               </div>
             )}
-          </RevealSection>
+          </div>
         )}
       </main>
 

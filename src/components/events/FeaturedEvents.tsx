@@ -53,7 +53,7 @@ function CountdownBadge({ dateStr }: { dateStr: string }) {
 
   return (
     <span className="flex items-center gap-1 rounded-full bg-[var(--wf-action)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--wf-action)]">
-      <Timer className="h-3 w-3" /> {diff}
+      <Timer className="h-3 w-3" aria-hidden="true" /> {diff}
     </span>
   );
 }
@@ -94,14 +94,9 @@ export function FeaturedEvents({ events, title, accent, icon, onDetail }: Props)
         {featured.map(ev => {
           const titleName = displayTitle(ev);
           return (
-            <div
+            <article
               key={ev.id}
-              onClick={() => onDetail?.(ev)}
-              role={onDetail ? 'button' : undefined}
-              tabIndex={onDetail ? 0 : undefined}
-              aria-label={onDetail ? `Lihat detail: ${titleName}` : undefined}
-              onKeyDown={onDetail ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDetail(ev); } } : undefined}
-              className={`relative overflow-hidden rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4 transition-colors hover:border-[var(--wf-rule-strong)] sm:p-5 ${onDetail ? 'cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wf-board)] focus-visible:outline-none' : ''} ${accentStyle.border}`}
+              className={`relative overflow-hidden rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4 transition-colors hover:border-[var(--wf-rule-strong)] sm:p-5 ${accentStyle.border}`}
             >
               <div className="mb-2.5 flex items-start justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
@@ -110,24 +105,37 @@ export function FeaturedEvents({ events, title, accent, icon, onDetail }: Props)
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {ev.status === 'ongoing' && (
                     <span className="flex items-center gap-1 text-xs font-semibold text-[var(--wf-live)]">
-                      <Zap className="h-3 w-3 animate-pulse" /> Live
+                      <Zap className="h-3 w-3 animate-pulse" aria-hidden="true" /> Berlangsung
                     </span>
                   )}
                   {ev.status === 'upcoming' && <CountdownBadge dateStr={ev.dateStr} />}
                 </div>
               </div>
 
-              <h3 className="mb-3 font-bold text-[var(--wf-ink)] leading-snug line-clamp-2">{titleName}</h3>
+              <h3 className="mb-3 font-bold text-[var(--wf-ink)] leading-snug line-clamp-2">
+                {onDetail ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onDetail(ev)}
+                    className="h-auto! w-full justify-start! rounded-sm p-0! text-left font-bold text-[var(--wf-ink)] hover:bg-transparent! hover:text-[var(--wf-ink)]! active:translate-y-0! focus-visible:ring-0 ui-focus-ring after:absolute after:inset-0 after:content-['']"
+                  >
+                    {titleName}
+                  </Button>
+                ) : (
+                  titleName
+                )}
+              </h3>
 
               <div className="space-y-1.5 text-xs text-[var(--wf-ink-muted)]">
                 <div className="flex items-center gap-1.5">
-                  <Clock className="h-3 w-3 shrink-0" />
+                  <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="line-clamp-1">{ev.tanggal}</span>
                   {ev.jam && <span className="text-[var(--wf-ink-muted)]">- {ev.jam}</span>}
                 </div>
                 {ev.lokasi && (
                   <div className="flex items-center gap-1.5">
-                    <MapPin className="h-3 w-3 shrink-0" />
+                    <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span className="line-clamp-1">{ev.lokasi}</span>
                   </div>
                 )}
@@ -137,7 +145,7 @@ export function FeaturedEvents({ events, title, accent, icon, onDetail }: Props)
               {showKeterangan(ev) && (
                 <p className="mt-3 line-clamp-2 text-xs text-[var(--wf-ink-muted)] border-t border-[var(--wf-rule)] pt-2">{ev.keterangan}</p>
               )}
-            </div>
+            </article>
           );
         })}
       </div>

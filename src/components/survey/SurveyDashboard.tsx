@@ -117,11 +117,11 @@ export function SurveyDashboard({ events, readOnly = false, canExport = false }:
               `/survey/config?event_id=${encodeURIComponent(id)}`,
             );
             return [id, {
-              is_active: cfg?.is_active === true,
+              isActive: cfg?.is_active === true,
               // Rollout server lama belum mengirim has_config → pertahankan
               // perilaku lama (anggap sudah diatur) agar event nonaktif tidak
               // tiba-tiba tampil lagi.
-              has_config: typeof cfg?.has_config === 'boolean' ? cfg.has_config : true,
+              hasConfig: typeof cfg?.has_config === 'boolean' ? cfg.has_config : true,
             }] as const;
           } catch {
             return null;
@@ -180,7 +180,7 @@ export function SurveyDashboard({ events, readOnly = false, canExport = false }:
       if (json.success) {
         setActiveConfigs(prev => ({
           ...prev,
-          [eventId]: { is_active: !currentActive, has_config: true },
+          [eventId]: { isActive: !currentActive, hasConfig: true },
         }));
       } else {
         setActionError(json.error || 'Gagal mengubah status survei.');
@@ -557,7 +557,7 @@ function EventManagementSection({ events, copiedId, onCopyLink, onExport, onTogg
     return surveyableEvents.filter((ev) => {
       if (q && !ev.acara.toLowerCase().includes(q)) return false;
       const status = activeConfigs[ev.id];
-      const isActive = status ? (status.has_config ? status.is_active : true) : true;
+      const isActive = status ? (status.hasConfig ? status.isActive : true) : true;
       if (statusFilter === 'active' && !isActive) return false;
       if (statusFilter === 'inactive' && isActive) return false;
       return true;
@@ -616,15 +616,15 @@ function EventManagementSection({ events, copiedId, onCopyLink, onExport, onTogg
           // (perilaku lama). Sakelar baru mengubah status setelah admin
           // menyentuhnya.
           const config = activeConfigs[ev.id];
-          const isActive = config ? (config.has_config ? config.is_active : true) : true;
+          const isActive = config ? (config.hasConfig ? config.isActive : true) : true;
           const isCopied = copiedId === ev.id;
           const isToggling = configLoading === ev.id;
-          const statusLabel = !config || !config.has_config
+          const statusLabel = !config || !config.hasConfig
             ? 'Belum diatur · ajakan tampil (default)'
-            : config.is_active
+            : config.isActive
               ? 'Aktif · ajakan tampil di halaman event'
               : 'Nonaktif · ajakan disembunyikan';
-          const statusTone = config?.has_config && config.is_active
+          const statusTone = config?.hasConfig && config.isActive
             ? 'text-[var(--wf-live)]'
             : 'text-[var(--wf-ink-muted)]';
           return (

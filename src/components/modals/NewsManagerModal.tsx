@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { X, Plus, Trash2, Image as ImageIcon, Upload, Save, Newspaper, ChevronLeft, Pencil, AlertCircle, RefreshCw, Eye, EyeOff, Bold, Italic, Heading2, Heading3, List, ListOrdered, Link2, Quote } from 'lucide-react';
+import { X, Plus, Trash2, Upload, Save, Newspaper, ChevronLeft, Pencil, AlertCircle, RefreshCw, Eye, EyeOff, Bold, Italic, Heading2, Heading3, List, ListOrdered, Link2, Quote } from 'lucide-react';
 import { NewsArticle } from '../../types';
 import { fetchAllNewsArticles, createNewsArticle, updateNewsArticle, deleteNewsArticle, uploadToR2 } from '../../utils/domainApi';
 import { adminThumbUrl } from '../../utils/imageOptim';
@@ -90,11 +90,24 @@ export function NewsManagerModal({ readOnly = false }: Props) {
   }, []);
 
   useEffect(() => {
-    loadArticles();
+    let cancelled = false;
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const data = await fetchAllNewsArticles();
+        if (!cancelled) setArticles(data);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat berita');
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+    void load();
     setView('list');
     setEditing(null);
     setError('');
-  }, [loadArticles]);
+    return () => { cancelled = true; };
+  }, []);
 
   const clearForm = () => {
     setTitle('');
@@ -103,6 +116,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
     setAuthor('');
     setCoverImageUrl('');
     if (fileInputRef.current) fileInputRef.current.value = '';
+    setShowPreview(false);
   };
 
   const startCreate = () => {
@@ -110,6 +124,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
     setEditing(null);
     setView('edit');
     setError('');
+    setShowPreview(false);
   };
 
   const startEdit = (article: NewsArticle) => {
@@ -121,6 +136,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
     setCoverImageUrl(article.coverImageUrl);
     setView('edit');
     setError('');
+    setShowPreview(false);
   };
 
   const handleCoverSelect = async (file?: File) => {
@@ -260,10 +276,10 @@ export function NewsManagerModal({ readOnly = false }: Props) {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p>{error}</p>
-                <Button variant="ghost" type="button" onClick={loadArticles} className="mt-2 underline underline-offset-2">
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Coba lagi
-                </Button>
+                  {view === 'list' && <Button variant="ghost" type="button" onClick={loadArticles} className="mt-2 underline underline-offset-2">
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Coba lagi
+                  </Button>}
               </div>
             </div>
           )}
@@ -318,7 +334,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
                             alt={article.title}
                             className="h-full w-full object-cover"
                             loading="lazy"
-                            onError={(e) => { (e.target as HTMLImageElement).src = article.coverImageUrl; }}
+                            onError={(e) => { (e.target as HTMLImageElement).onerror = null; (e.target as HTMLImageElement).src = article.coverImageUrl; }}
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">
@@ -450,17 +466,17 @@ export function NewsManagerModal({ readOnly = false }: Props) {
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center gap-1 rounded-t-xl border border-b-0 border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-2 py-1.5">
-                      <Button type="button" variant="ghost" size="icon" aria-label="Judul 2" title="Judul 2" onClick={() => prefixLines('## ', 'Judul')} className="h-8 w-8 active:translate-y-0"><Heading2 className="h-4 w-4" /></Button>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Judul 3" title="Judul 3" onClick={() => prefixLines('### ', 'Subjudul')} className="h-8 w-8 active:translate-y-0"><Heading3 className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Judul 2" title="Judul 2" onClick={() => prefixLines('## ', 'Judul')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><Heading2 className="h-4 w-4" aria-hidden="true" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Judul 3" title="Judul 3" onClick={() => prefixLines('### ', 'Subjudul')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><Heading3 className="h-4 w-4" aria-hidden="true" /></Button>
                       <span className="mx-1 h-5 w-px bg-[var(--wf-rule)]" aria-hidden="true" />
-                      <Button type="button" variant="ghost" size="icon" aria-label="Tebal" title="Tebal" onClick={() => wrapSelection('**', '**', 'tebal')} className="h-8 w-8 active:translate-y-0"><Bold className="h-4 w-4" /></Button>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Miring" title="Miring" onClick={() => wrapSelection('*', '*', 'miring')} className="h-8 w-8 active:translate-y-0"><Italic className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Tebal" title="Tebal" onClick={() => wrapSelection('**', '**', 'tebal')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><Bold className="h-4 w-4" aria-hidden="true" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Miring" title="Miring" onClick={() => wrapSelection('*', '*', 'miring')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><Italic className="h-4 w-4" aria-hidden="true" /></Button>
                       <span className="mx-1 h-5 w-px bg-[var(--wf-rule)]" aria-hidden="true" />
-                      <Button type="button" variant="ghost" size="icon" aria-label="Daftar" title="Daftar" onClick={() => prefixLines('- ', 'item')} className="h-8 w-8 active:translate-y-0"><List className="h-4 w-4" /></Button>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Daftar bernomor" title="Daftar bernomor" onClick={() => prefixLines((i) => `${i + 1}. `, 'item')} className="h-8 w-8 active:translate-y-0"><ListOrdered className="h-4 w-4" /></Button>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Kutipan" title="Kutipan" onClick={() => prefixLines('> ', 'kutipan')} className="h-8 w-8 active:translate-y-0"><Quote className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Daftar" title="Daftar" onClick={() => prefixLines('- ', 'item')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><List className="h-4 w-4" aria-hidden="true" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Daftar bernomor" title="Daftar bernomor" onClick={() => prefixLines((i) => `${i + 1}. `, 'item')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><ListOrdered className="h-4 w-4" aria-hidden="true" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Kutipan" title="Kutipan" onClick={() => prefixLines('> ', 'kutipan')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><Quote className="h-4 w-4" aria-hidden="true" /></Button>
                       <span className="mx-1 h-5 w-px bg-[var(--wf-rule)]" aria-hidden="true" />
-                      <Button type="button" variant="ghost" size="icon" aria-label="Tautan" title="Tautan" onClick={() => wrapSelection('[', '](https://)', 'teks tautan')} className="h-8 w-8 active:translate-y-0"><Link2 className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Tautan" title="Tautan" onClick={() => wrapSelection('[', '](https://)', 'teks tautan')} className="h-11 w-11 sm:h-9 sm:w-9 active:translate-y-0"><Link2 className="h-4 w-4" aria-hidden="true" /></Button>
                     </div>
                     <Textarea
                       ref={contentRef}

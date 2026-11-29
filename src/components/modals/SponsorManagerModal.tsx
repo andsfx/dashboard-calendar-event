@@ -43,14 +43,13 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [updatingLeadId, setUpdatingLeadId] = useState<string | null>(null);
   const [uploadingEventId, setUploadingEventId] = useState<string | null>(null);
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
-
   const loadData = useCallback(async () => {
     setIsLoading(true);
     setError('');
-    setSuccess('');
     try {
       const [evts, lds] = await Promise.all([fetchSponsorEventsWithProposals(), fetchAllSponsorLeads()]);
       setEvents(evts);
@@ -63,11 +62,24 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     setTab('proposals');
     setError('');
     setSuccess('');
-    loadData();
-  }, [loadData]);
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const [evts, lds] = await Promise.all([fetchSponsorEventsWithProposals(), fetchAllSponsorLeads()]);
+        if (!cancelled) { setEvents(evts); setLeads(lds); }
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat data sponsorship');
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, []);
 
   const handleProposalSelect = async (eventId: string, file?: File) => {
     if (!file) return;
@@ -116,12 +128,15 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
   const handleStatusChange = async (lead: SponsorLead, status: SponsorLeadStatus) => {
     setError('');
     setSuccess('');
+    setUpdatingLeadId(lead.id);
     try {
       await updateSponsorLeadStatus(lead.id, status);
       setSuccess(`Status lead "${lead.companyName}" menjadi ${STATUS_LABELS[status]}.`);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengubah status lead');
+    } finally {
+      setUpdatingLeadId(null);
     }
   };
 
@@ -192,7 +207,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
               </TabsTrigger>
             </TabsList>
 
-            {/* Error message — tetap di dalam Tabs agar tampil di panel mana pun */}
+            {success && <div role="status" className="rounded-xl border border-[var(--wf-live)]/30 bg-[var(--wf-live)]/10 px-4 py-2.5 text-sm font-semibold text-[var(--wf-live)]">{success}</div>}
             {error && (
               <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-600/20 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -266,7 +281,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
                           variant="destructive"
                           type="button"
                           onClick={() => handleDeleteProposal(item)}
-                          className="!min-w-0 px-0"
+                          className="min-w-0! px-2.5"
                         >
                           Hapus
                         </Button>
@@ -287,7 +302,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
                     />)}
                     {!readOnly && (<Button
                       type="button"
-                      onClick={() => document.getElementById(`proposal-file-${item.event.id}`)?.click()}
+                      onClick={() => fileInputRefs.current[item.event.id]?.click()}
                       disabled={isUploading}
                       className="px-3.5 py-1.5 text-xs"
                     >
@@ -375,6 +390,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
                             value={lead.status}
                             onChange={(e) => handleStatusChange(lead, e.target.value as SponsorLeadStatus)}
                             aria-label={`Status lead ${lead.companyName}`}
+                            disabled={updatingLeadId === lead.id}
                           >
                             {statusOptions.map((s) => (
                               <NativeSelectOption key={s} value={s}>
@@ -386,7 +402,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
                             variant="destructive"
                             type="button"
                             onClick={() => handleDeleteLead(lead)}
-                            className="!min-w-0 px-0 text-xs"
+                            className="min-w-0! px-2.5 text-xs"
                           >
                             <Trash2 className="h-3 w-3" /> Hapus
                           </Button>

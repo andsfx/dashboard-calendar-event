@@ -118,8 +118,8 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
         </Link>
 
         {/* Page title */}
-        <RevealSection as="div" className="mb-10" refreshKey={albums.length}>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <RevealSection as="div" refreshKey={albums.length}>
             <div>
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                 Galeri event
@@ -128,19 +128,19 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
                 Dokumentasi event di Metropolitan Mall Bekasi
               </p>
             </div>
-            {albums.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setShowExportModal(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-lg shadow-brand-primary-600/20 transition hover:bg-[var(--wf-accent)]! h-auto border-0 rounded-full! active:translate-y-0! hover:text-[var(--wf-accent-ink)]!"
-              >
-                <FileDown className="size-4" />
-                Ekspor PDF
-              </Button>
-            )}
-          </div>
-        </RevealSection>
+          </RevealSection>
+          {albums.length > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setShowExportModal(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-lg shadow-brand-primary-600/20 transition hover:bg-[var(--wf-accent-hover)]! h-auto border-0 active:translate-y-0!"
+            >
+              <FileDown className="size-4" />
+              Ekspor PDF
+            </Button>
+          )}
+        </div>
 
         {/* Loading skeleton */}
         {isLoading && (
@@ -200,13 +200,14 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
         {!isLoading && albums.length > 0 && (
           <div className="space-y-12">
             {groupedByTheme.map(({ theme, albums: groupAlbums }) => (
-              <RevealSection key={theme?.id || 'other'} refreshKey={`${groupAlbums.length}:${groupAlbums[0]?.id ?? ''}`}>
+              <div key={theme?.id || 'other'}>
+                <RevealSection as="div" refreshKey={`${groupAlbums.length}:${groupAlbums[0]?.id ?? ''}`}>
                 {/* Theme header */}
                 <div
                   className="mb-6 rounded-xl border-l-4 px-5 py-4"
                   style={{
-                    borderLeftColor: theme?.color || '#64748b',
-                    backgroundColor: `${theme?.color || '#64748b'}08`,
+                    borderLeftColor: theme?.color || 'var(--wf-rule-strong)',
+                    backgroundColor: theme ? `${theme.color}08` : 'color-mix(in_srgb, var(--wf-rule-strong) 8%, transparent)',
                   }}
                 >
                   <h2 className="text-xl font-bold text-[var(--wf-ink)]">
@@ -220,6 +221,7 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
                     {' · '}{groupAlbums.length} album
                   </p>
                 </div>
+                </RevealSection>
 
                 {/* Album grid */}
                 <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
@@ -238,10 +240,10 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
                             alt={album.name}
                             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                             loading="lazy"
-                            onError={(e) => { (e.target as HTMLImageElement).src = album.coverPhotoUrl; }}
+                            onError={(e) => { const img = e.currentTarget; img.onerror = null; img.src = album.coverPhotoUrl; }}
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-primary-100 to-brand-primary-200 dark:from-brand-primary-900/40 dark:to-slate-700">
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-primary-100 to-brand-primary-200 dark:from-brand-primary-900/40 dark:to-[var(--wf-board-2)]">
                             <Camera className="h-10 w-10 text-[var(--wf-accent)]" />
                           </div>
                         )}
@@ -277,7 +279,7 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
                     </Link>
                   ))}
                 </div>
-              </RevealSection>
+              </div>
             ))}
           </div>
         )}

@@ -826,6 +826,9 @@ router.get('/get', requireRole(LIST_READ_ROLES_WITH_DEMO), async (req, res, next
 
 // ─── POST /create ──────────────────────────────────────────────────
 router.post('/create', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, res, next) => {
+  // Staff longgar, akun EO eksternal lebih ketat (satu akun bisa dibagikan).
+  const maxCreate = req.auth?.user?.role === 'eo_tenant' ? 20 : 60;
+  if (!enforceRateLimit(req, res, 'tenant-survey-create', maxCreate, 60_000)) return;
   const body = req.body || {};
   const { user } = req.auth;
 
@@ -902,6 +905,8 @@ router.post('/create', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
 
 // ─── POST /update — draft milik sendiri (staff bisa semua) ─────────
 router.post('/update', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, res, next) => {
+  const maxUpdate = req.auth?.user?.role === 'eo_tenant' ? 30 : 90;
+  if (!enforceRateLimit(req, res, 'tenant-survey-update', maxUpdate, 60_000)) return;
   const body = req.body || {};
   const id = sanitize(body.id || '', 100);
   if (!id) return res.status(400).json({ success: false, error: 'Data belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' });
@@ -1015,6 +1020,7 @@ router.post('/update', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
 
 // ─── POST /review — staff ──────────────────────────────────────────
 router.post('/review', requireRole(STAFF_ROLES), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'tenant-survey-review', 30, 60_000)) return;
   const body = req.body || {};
   const id = sanitize(body.id || '', 100);
   const reviewNotes = sanitize(body.review_notes || '', 2000);
@@ -1038,6 +1044,7 @@ router.post('/review', requireRole(STAFF_ROLES), async (req, res, next) => {
 
 // ─── POST /delete — staff hard-delete ──────────────────────────────
 router.post('/delete', requireRole(STAFF_ROLES), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'tenant-survey-delete', 30, 60_000)) return;
   const body = req.body || {};
   const id = sanitize(body.id || '', 100);
   if (!id) return res.status(400).json({ success: false, error: 'Data belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' });
@@ -1165,6 +1172,12 @@ router.get('/summary', requireRole(ANALYTICS_READ_ROLES_WITH_DEMO), async (req, 
   const eventId = String(req.query?.event_id || '').trim();
   if (!eventId) return res.status(400).json({ success: false, error: 'Event survey belum terpilih. Buka ulang halaman dari dashboard.' });
 
+  // Selaras dengan /list & /get: tenant_relation tidak boleh membaca baris
+  // draft (survey belum dikirim). Staff/demo tetap melihat seluruh baris.
+  const statusFilter = req.auth?.user?.role === 'tenant_relation'
+    ? " AND tes.status IN ('submitted', 'reviewed')"
+    : '';
+
   try {
     const { rows } = await db.query(
       `SELECT
@@ -1202,7 +1215,7 @@ router.get('/summary', requireRole(ANALYTICS_READ_ROLES_WITH_DEMO), async (req, 
          FROM survey_responses
          WHERE survey_responses.event_id = tes.event_id
        ) sr ON true
-       WHERE tes.event_id = $1
+       WHERE tes.event_id = $1${statusFilter}
        ORDER BY tes.created_at DESC
        LIMIT 1`,
       [eventId],
@@ -1218,6 +1231,7 @@ router.get('/summary', requireRole(ANALYTICS_READ_ROLES_WITH_DEMO), async (req, 
 
 // ─── GET /roster — roster tenant penuh untuk TR/staff (tanpa PIC) ──
 router.get('/roster', requireRole(ANALYTICS_READ_ROLES_WITH_DEMO), async (_req, res, next) => {
+  if (!enforceRateLimit(_req, res, 'tenant-roster', 12, 60_000)) return;
   if (!midConfigured()) return res.status(500).json({ success: false, error: 'Layanan data tenant belum terhubung. Coba lagi beberapa saat atau hubungi admin.' });
   try {
     const tenants = await fetchMidActiveTenants();
@@ -1259,6 +1273,7 @@ router.get('/config', requireRole([...LIST_READ_ROLES_WITH_DEMO, 'eo_tenant']), 
 
 // ─── POST /config-set — staff ─────────────────────────────────────
 router.post('/config-set', requireRole(STAFF_ROLES), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'tenant-survey-config', 30, 60_000)) return;
   const body = req.body || {};
   const eventId = sanitize(body.event_id || '', 200);
   if (!eventId) return res.status(400).json({ success: false, error: 'Event survey belum terpilih. Buka ulang halaman dari dashboard.' });

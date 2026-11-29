@@ -123,7 +123,6 @@ export function AdminLoginModal({ isOpen, onClose, onEmailLogin }: Props) {
                   title={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
                   onClick={() => setShowPw(v => !v)}
                   aria-pressed={showPw}
-                  tabIndex={-1}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--wf-ink-muted)] transition hover:text-[var(--wf-ink)]"
                 >
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

@@ -58,12 +58,12 @@ export function MotionLabPage({ isDark, onToggleDark }: MotionLabPageProps) {
   useMotionLabDemos({ parallaxRef, staggerRef, railRef });
 
   return (
-    <div className="min-h-screen bg-white text-[var(--wf-ink)]">
+    <div className="min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
       <main id="konten-utama" tabIndex={-1} className="outline-none">
         {/* ── Pengantar ─────────────────────────────────────────────── */}
-        <section className="border-b border-black/5 px-4 py-14 sm:px-6 ">
+        <section className="border-b border-[var(--wf-rule)] px-4 py-14 sm:px-6 ">
           <div className="mx-auto max-w-7xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200">
               Prototipe, bukan permukaan produksi
@@ -81,7 +81,7 @@ export function MotionLabPage({ isDark, onToggleDark }: MotionLabPageProps) {
             <div className="mt-8 overflow-x-auto">
               <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-black/10 ">
+                  <tr className="border-b border-[var(--wf-rule-strong)] ">
                     <th scope="col" className="py-3 pr-4 font-semibold">Demo</th>
                     <th scope="col" className="py-3 pr-4 font-semibold">Plugin</th>
                     <th scope="col" className="py-3 pr-4 font-semibold">Tujuan gerak</th>
@@ -90,7 +90,7 @@ export function MotionLabPage({ isDark, onToggleDark }: MotionLabPageProps) {
                 </thead>
                 <tbody>
                   {BENCH.map((row) => (
-                    <tr key={row.id} className="border-b border-black/5 align-top ">
+                    <tr key={row.id} className="border-b border-[var(--wf-rule)] align-top ">
                       <th scope="row" className="py-3 pr-4 font-semibold whitespace-nowrap">
                         {row.id}. {row.title}
                       </th>
@@ -140,7 +140,7 @@ export function MotionLabPage({ isDark, onToggleDark }: MotionLabPageProps) {
         {/* ── B. Stagger ────────────────────────────────────────────── */}
         <section
           ref={staggerRef}
-          className="border-b border-black/5 bg-[var(--section-alt)] px-4 py-20 sm:px-6 "
+          className="border-b border-[var(--wf-rule)] bg-[var(--section-alt)] px-4 py-20 sm:px-6 "
         >
           <div className="mx-auto max-w-7xl">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--wf-accent)]">
@@ -157,7 +157,7 @@ export function MotionLabPage({ isDark, onToggleDark }: MotionLabPageProps) {
                 <li
                   key={id}
                   data-stagger-item
-                  className="rounded-[var(--radius-card)] border border-black/5 bg-white p-6 shadow-[var(--shadow-card-soft)]  "
+                  className="rounded-[var(--radius-card)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6 shadow-[var(--shadow-card-soft)]  "
                 >
                   <span className="font-mono text-xs text-[var(--wf-ink-muted)]">Blok {id}</span>
                   <h3 className="mt-2 text-lg font-semibold">Kartu contoh {id}</h3>

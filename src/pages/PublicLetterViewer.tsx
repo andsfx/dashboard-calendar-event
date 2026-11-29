@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Download, ArrowLeft, AlertCircle, FileText } from 'lucide-react';
-import { GeneratedLetter, LetterDocument } from '../types';
-import { apiGet } from '../lib/rest';
+import { GeneratedLetter } from '../types';
+import { apiGet, ApiError } from '../lib/rest';
+import { dbGeneratedLetterToGeneratedLetter } from '../lib/letterStudio/publicLetter';
 import { downloadBlob, safeFileName } from '../lib/download';
 import { downloadLetterPdf } from '../utils/letterPdfExport';
 import { downloadSikPdf } from '../utils/sikPdfExport';
@@ -25,44 +26,38 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
   const [letter, setLetter] = useState<GeneratedLetter | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   useEffect(() => {
     if (!id) {
+      setLetter(null);
       setError('ID surat tidak valid');
       setIsLoading(false);
       return;
     }
+    let cancelled = false;
+    setLetter(null);
+    setError(null);
+    setIsLoading(true);
 
     const fetchLetter = async () => {
       try {
         // GET /api/v1/letters/:id — publik, status='active' saja (server 404 lainnya).
-        const data = await apiGet<Record<string, unknown>>(`/letters/${encodeURIComponent(id)}`);
-        // Server tidak pernah mengirim kolom `doc_type` (docType hidup di
-        // `letter_data` JSONB); fallback baris lama → 'ske'.
-        const letterData = data.letter_data as LetterDocument | undefined;
-        const docType: GeneratedLetter['docType'] =
-          letterData?.docType === 'sik' ? 'sik' : 'ske';
-        setLetter({
-          id: String(data.id ?? ''),
-          eventId: (data.event_id as string) || undefined,
-          draftEventId: (data.draft_event_id as string) || undefined,
-          docType,
-          letterData: letterData as LetterDocument,
-          pdfUrl: (data.pdf_url as string) || undefined,
-          pdfBase64: (data.pdf_base64 as string) || undefined,
-          createdAt: String(data.created_at ?? new Date().toISOString()),
-          status: ((data.status as GeneratedLetter['status']) || 'active'),
-        });
-      } catch {
-        // 404 atau gagal jaringan — pesan sama, jangan bocorkan alasannya.
+        const row = await apiGet<Record<string, unknown>>(`/letters/${encodeURIComponent(id)}`);
+        if (!cancelled) setLetter(dbGeneratedLetterToGeneratedLetter(row));
+      } catch (err) {
+        if (cancelled) return;
+        const message = err instanceof ApiError && err.code === '404'
+          ? 'Surat yang kamu cari tidak tersedia.'
+          : 'Surat belum bisa dimuat. Periksa koneksi internet kamu, lalu coba lagi.';
         setLetter(null);
-        setError('Surat yang kamu cari tidak tersedia.');
+        setError(message);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
     fetchLetter();
+    return () => { cancelled = true; };
   }, [id]);
 
   const handleDownload = async () => {
@@ -82,9 +77,10 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
       } else {
         await downloadLetterPdf(letter.letterData);
       }
-    } catch (err) {
-      console.error('Download failed:', err);
-      setError('Gagal mengunduh PDF');
+    } catch {
+      // Tetap di halaman dokumen: kegagalan unduh tidak boleh menimpa surat
+      // yang sudah berhasil dimuat dengan layar "Surat tidak ditemukan".
+      setDownloadError('Gagal mengunduh PDF. Periksa koneksi internet kamu, lalu coba lagi.');
     }
   };
 
@@ -104,10 +100,10 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
       <div className="min-h-screen bg-[var(--wf-page)]">
         <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
         <main id="konten-utama" tabIndex={-1} className="flex justify-center p-4 outline-none">
-          <div className="mt-12 max-w-md rounded-2xl border border-red-200 bg-[var(--wf-board)] p-6 text-center shadow-[var(--shadow-card-soft)]">
+          <div role="alert" className="mt-12 max-w-md rounded-2xl border border-red-200 bg-[var(--wf-board)] p-6 text-center shadow-[var(--shadow-card-soft)]">
             <AlertCircle size={48} className="mx-auto mb-4 text-red-500" aria-hidden />
             <h1 className="mb-2 text-xl font-bold text-[var(--wf-ink)]">
-              Surat tidak ditemukan
+              Surat belum bisa dimuat
             </h1>
             <p className="mb-4 text-[var(--wf-ink-muted)]">
               {error || 'Surat yang kamu cari tidak tersedia.'}
@@ -116,7 +112,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
               type="button"
               variant="ghost"
               onClick={() => navigate('/')}
-              className="ui-btn-primary ui-focus-ring mx-auto flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--wf-page)] flex! h-auto border-0 rounded-full! active:translate-y-0!"
+              className="ui-btn-primary ui-focus-ring mx-auto flex h-auto items-center gap-2 rounded-full border-0 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--wf-accent-hover)] active:translate-y-0!"
             >
               <ArrowLeft size={16} aria-hidden />
               Kembali ke beranda
@@ -150,6 +146,11 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
       />
 
       <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-7xl px-4 pt-6 pb-4 outline-none sm:px-6">
+        {downloadError && (
+          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-[var(--wf-board)] px-4 py-3 text-sm text-[var(--wf-ink)]">
+            {downloadError}
+          </div>
+        )}
         <div className="mb-4">
           <h1 className="text-lg font-bold text-[var(--wf-ink)] sm:text-xl">
             {letter.docType === 'sik' ? 'Surat Izin Kerja' : 'Surat konfirmasi pelaksanaan event'}

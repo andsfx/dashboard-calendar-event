@@ -5,8 +5,6 @@ import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 
 interface Props {
-  /** Warisan modal: kini opsional — komponen dirender sebagai isi halaman. */
-  isOpen?: boolean;
   events: EventItem[];
   onClose: () => void;
   onSelect: (event: EventItem) => void;
@@ -39,7 +37,7 @@ export function EventLetterPickerModal({ events, onClose, onSelect }: Props) {
           aria-label="Kembali ke Pusat Komando"
           className="shrink-0"
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft size={18} aria-hidden="true" />
           Kembali
         </Button>
       </div>
@@ -47,7 +45,7 @@ export function EventLetterPickerModal({ events, onClose, onSelect }: Props) {
       <div className="rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board)]">
         <div className="space-y-3 px-4 py-4 sm:px-6">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[var(--wf-ink-muted)]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[var(--wf-ink-muted)]" aria-hidden="true" />
             <Input
               type="search"
               value={query}
@@ -71,17 +69,17 @@ export function EventLetterPickerModal({ events, onClose, onSelect }: Props) {
                     type="button"
                     variant="ghost"
                     onClick={() => onSelect(event)}
-                    className="w-full justify-between px-4 py-4 text-left"
+                    className="h-auto! w-full items-start! justify-between px-4 py-4 text-left whitespace-normal!"
                   >
-                    <span className="min-w-0 space-y-1">
+                    <span className="min-w-0 flex-1 space-y-1 break-words">
                       <span className="block font-semibold text-[var(--wf-ink)]">{event.acara}</span>
                       <span className="flex flex-wrap items-center gap-3 text-xs text-[var(--wf-ink-muted)]">
                         <span className="inline-flex items-center gap-1">
-                          <CalendarDays className="h-3.5 w-3.5" />
+                          <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                           {event.day}, {event.tanggal}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5" />
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                           {event.lokasi || '-'}
                         </span>
                       </span>

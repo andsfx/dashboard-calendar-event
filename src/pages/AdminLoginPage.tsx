@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Lock, Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react';
@@ -21,6 +21,21 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
   const [error, setError] = useState('');
   const [shake, setShake] = useState(false);
   const [loading, setLoading] = useState(false);
+  /** Satu timer shake aktif; unmount membersihkannya supaya tidak setState setelah lepas. */
+  const shakeTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (shakeTimer.current !== null) window.clearTimeout(shakeTimer.current);
+  }, []);
+
+  const triggerShake = () => {
+    setShake(true);
+    if (shakeTimer.current !== null) window.clearTimeout(shakeTimer.current);
+    shakeTimer.current = window.setTimeout(() => {
+      setShake(false);
+      shakeTimer.current = null;
+    }, 500);
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -32,13 +47,11 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
 
       if (!result.ok) {
         setError(result.error || 'Login gagal. Coba lagi.');
-        setShake(true);
-        setTimeout(() => setShake(false), 500);
+        triggerShake();
       }
     } catch {
       setError('Terjadi kesalahan. Coba lagi.');
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
+      triggerShake();
     } finally {
       setLoading(false);
     }
@@ -133,8 +146,8 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
                     size="icon-sm"
                     onClick={() => setShowPw(v => !v)}
                     aria-label={showPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--wf-ink-muted)] hover:bg-transparent"
-                    tabIndex={-1}
+                    aria-pressed={showPw}
+                    className="absolute right-2 top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center text-[var(--wf-ink-muted)] hover:bg-transparent"
                   >
                     {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </Button>

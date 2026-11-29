@@ -27,7 +27,7 @@ import { Router } from 'express';
 import { readFileSync } from 'node:fs';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
 
 import { db } from '../db.js';
 import { requireRole, logActivity, STAFF_ROLES, DEMO_ROLE, DEMO_READ_ROLES, maskEmail, maskPiiDeep } from '../auth.js';
@@ -42,6 +42,9 @@ import {
   verifyMimeMagicBytes,
   R2_PUBLIC_URL,
 } from '../r2.js';
+// Namespace terpisah untuk dua export yang tidak ada di mock test lama
+// (r2Client/R2_BUCKET) — import bernama akan error pada modul tiruan.
+import * as r2 from '../r2.js';
 
 const router = Router();
 
@@ -91,14 +94,28 @@ function validatePic(value) {
 
 function validatePhone(value) {
   if (!value || typeof value !== 'string') return { valid: false, error: 'Nomor telepon belum diisi. Isi nomor WhatsApp yang aktif.' };
-  const normalized = value.trim().replace(/[\s-]/g, '');
-  if (!/^[\+0-9]+$/.test(normalized)) {
+  // DB `chk_phone_length` menghitung panjang literal kolom (10..15). Tanda '+'
+  // ikut terhitung, jadi `+628...` 16 karakter akan ditolak 23514. Buang '+'
+  // lebih dulu; format 62... tetap diterima dan disimpan konsisten.
+  const normalized = value.trim().replace(/[\s-]/g, '').replace(/^\+/, '');
+  if (!/^[0-9]+$/.test(normalized)) {
     return { valid: false, error: 'Nomor telepon hanya boleh berisi angka, tanda +, spasi, atau tanda -.' };
   }
   if (!PHONE_REGEX.test(normalized)) {
     return { valid: false, error: 'Nomor telepon belum sesuai format. Gunakan 08xxx, +628xxx, atau 628xxx dengan 10-15 digit angka.' };
   }
+  if (normalized.length > 15) {
+    return { valid: false, error: 'Nomor telepon terlalu panjang, maksimal 15 digit angka.' };
+  }
   return { valid: true, value: normalized };
+}
+
+/** `community_name` NOT NULL dengan CHECK length(trim) >= 3 — kosong ditolak sebelum 23514. */
+function validateCommunityName(value) {
+  if (!value || typeof value !== 'string' || sanitizeString(value, 200).length < 3) {
+    return { valid: false, error: 'Nama komunitas belum diisi. Tulis nama komunitas minimal 3 huruf.' };
+  }
+  return { valid: true, value: sanitizeString(value, 200) };
 }
 
 function validateEmail(value) {
@@ -223,15 +240,23 @@ router.post('/registrations/attachment', async (req, res, next) => {
     return res.status(400).json({ success: false, error: 'Nama berkas tidak bisa dibaca. Ganti nama berkasnya (huruf/angka) lalu unggah ulang.' });
   }
 
+  // Tanpa ukuran, `content-length` tidak ikut ditandatangani dan penyerang
+  // anonim bisa mengunggah objek raksasa ke bucket. Ketiga pemanggil klien
+  // sudah mengirim `size: file.size`.
+  const size = Number(body.size);
+  if (!Number.isInteger(size) || size < 1) {
+    return res.status(400).json({ success: false, error: 'Ukuran berkas wajib dikirim agar batas 20MB bisa ditandatangani.' });
+  }
+
   try {
     const safe = await createPresignedUpload({
       folder: REGISTRATION_ATTACHMENT_FOLDER,
       originalName,
       contentType,
       maxBytes: MAX_PROPOSAL_BYTES,
-      // Ukuran yang dideklarasikan klien ikut ditandatangani → objek tidak bisa
-      // diunggah lebih besar dari batas 20MB yang berlaku saat submit.
-      contentLength: body.size,
+      // Ukuran yang sudah divalidasi di atas ikut ditandatangani → objek tidak
+      // bisa diunggah lebih besar dari batas 20MB yang berlaku saat submit.
+      contentLength: size,
     });
     if (!safe.ok) return res.status(400).json({ success: false, error: safe.error });
 
@@ -278,7 +303,7 @@ router.post('/registrations', async (req, res) => {
   if (!description.valid) errors.description = description.error;
   const preferredDate = validateOptionalText(body.preferred_date, 100, 'tanggal preferensi');
   if (!preferredDate.valid) errors.preferred_date = preferredDate.error;
-  const communityName = validateOptionalText(body.community_name, 200, 'nama komunitas');
+  const communityName = validateCommunityName(body.community_name || body.organization_name);
   if (!communityName.valid) errors.community_name = communityName.error;
   const communityType = validateOptionalText(body.community_type, 100, 'tipe komunitas');
   if (!communityType.valid) errors.community_type = communityType.error;
@@ -449,7 +474,7 @@ router.get('/directory', async (req, res) => {
         return { rows };
       }),
     ]);
-    const nowIso = new Date().toISOString().slice(0, 10);
+    const today = jakartaToday();
 
     const seen = new Set();
     const orgs = [];
@@ -485,7 +510,7 @@ router.get('/directory', async (req, res) => {
       const eoName = String(ev.eo || '').trim();
       const eoKey = directoryNameKey(eoName);
       const dateEnd = String(ev.date_end || ev.date_str || '');
-      const isUpcoming = Boolean(dateEnd) && dateEnd >= nowIso;
+      const isUpcoming = Boolean(dateEnd) && dateEnd >= today;
 
       let org = orgId ? orgById.get(orgId) : undefined;
       if (!org && eoKey.length >= 3) org = orgByName.get(eoKey);
@@ -672,7 +697,9 @@ const ALL_VALID_ROLES = ['superadmin', ...VALID_ROLES];
 router.use(['/users-invite', '/users-create', '/users-update', '/users-delete'], requireRole(['superadmin']));
 
 // ─── GET /users — superadmin (penuh) + demo (read-only, email disamarkan) ──
-router.get('/users', requireRole(DEMO_READ_ROLES), async (req, res, next) => {
+// `admin` TIDAK termasuk: UI membatasi Manajemen Pengguna ke superadmin+demo
+// (`usePermission.canViewUsers`), dan daftar ini memuat email utuh.
+router.get('/users', requireRole(['superadmin', DEMO_ROLE]), async (req, res, next) => {
   try {
     const { rows } = await db.query(
       `SELECT id, email, display_name, role, is_active, eo_organization, assigned_events,
@@ -690,6 +717,7 @@ router.get('/users', requireRole(DEMO_READ_ROLES), async (req, res, next) => {
 
 // ─── POST /users-invite — undang (tanpa email infra: buat user pending) ──
 router.post('/users-invite', requireRole(['superadmin']), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'users-write', 30, 60_000)) return;
   const body = req.body || {};
   const email = String(body.email || '').trim().toLowerCase();
   const role = String(body.role || '').trim();
@@ -727,6 +755,7 @@ router.post('/users-invite', requireRole(['superadmin']), async (req, res, next)
 
 // ─── POST /users-create — buat manual (bcrypt) ─────────────────────
 router.post('/users-create', requireRole(['superadmin']), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'users-write', 30, 60_000)) return;
   const body = req.body || {};
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
@@ -763,6 +792,7 @@ router.post('/users-create', requireRole(['superadmin']), async (req, res, next)
 
 // ─── POST /users-update — superadmin (role/status/profil/email/password) ──
 router.post('/users-update', requireRole(['superadmin']), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'users-write', 30, 60_000)) return;
   const body = req.body || {};
   const userId = String(body.user_id || '').trim();
   if (!userId) return res.status(400).json({ success: false, error: 'Pengguna belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' });
@@ -875,6 +905,7 @@ router.post('/users-update', requireRole(['superadmin']), async (req, res, next)
 
 // ─── POST /users-delete — nonaktifkan (soft delete) ────────────────
 router.post('/users-delete', requireRole(['superadmin']), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'users-write', 30, 60_000)) return;
   const body = req.body || {};
   const userId = String(body.user_id || '').trim();
   if (!userId) return res.status(400).json({ success: false, error: 'Pengguna belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' });
@@ -998,22 +1029,8 @@ router.get('/instagram', (req, res, next) => {
 });
 
 // ─── POST /instagram-sync — staff: scrape Apify + simpan cache ─────
-// R2_PUBLIC_URL dipakai bersama dari ../r2.js (satu sumber untuk prefix URL
-// media; sebelumnya dideklarasikan ulang di sini).
-const R2_BUCKET = process.env.R2_BUCKET_NAME || 'metmal-gallery';
-const R2_READY = Boolean(
-  process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY,
-);
-
-const R2 = new S3Client({
-  region: 'auto',
-  endpoint: `https://${process.env.R2_ACCOUNT_ID || ''}.r2.cloudflarestorage.com`,
-  credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
-  },
-});
-
+// R2 client/bucket dipakai bersama dari ../r2.js (satu sumber kredensial;
+// sebelumnya S3Client dideklarasikan ulang di sini).
 router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, next) => {
   // Ketat: setiap hit memicu run-sync Apify berbayar. Sesi admin mengurangi
   // risiko, tapi akun yang kompromi tidak boleh bisa membakar kuota Apify
@@ -1061,15 +1078,24 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
       try {
         const imageUrl = post.displayUrl || (Array.isArray(post.images) && post.images[0]) || '';
         let cachedImageUrl = '';
-        if (imageUrl && R2_READY) {
-          const imgResponse = await fetch(String(imageUrl));
+        if (imageUrl && r2Ready) {
+          // URL berasal dari respons Apify; batasi ke HTTPS + timeout agar
+          // satu URL aneh tidak menggantung worker.
+          let imageTarget;
+          try {
+            imageTarget = new URL(String(imageUrl));
+          } catch {
+            imageTarget = null;
+          }
+          if (!imageTarget || imageTarget.protocol !== 'https:') throw new Error('URL gambar bukan HTTPS');
+          const imgResponse = await fetch(imageTarget.toString(), { signal: AbortSignal.timeout(15_000) });
           if (imgResponse.ok) {
             const imgBuffer = Buffer.from(await imgResponse.arrayBuffer());
             const contentType = imgResponse.headers.get('content-type') || 'image/jpeg';
             const ext = contentType.includes('png') ? 'png' : 'jpg';
             const fileName = `instagram/${post.shortCode || Date.now()}.${ext}`;
-            await R2.send(new PutObjectCommand({
-              Bucket: R2_BUCKET,
+            await r2.r2Client.send(new PutObjectCommand({
+              Bucket: r2.R2_BUCKET,
               Key: fileName,
               Body: imgBuffer,
               ContentType: contentType,

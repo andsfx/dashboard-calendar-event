@@ -1,5 +1,5 @@
 import type { TenantEventSurvey } from '../types';
-import { isV3Survey } from './surveyUtils';
+import { isV3Survey, POSITIVE_SALES_OPTIONS, POSITIVE_TRAFFIC_OPTIONS } from './surveyUtils';
 import { SURVEY_OPTIONS } from '../constants/survey-options';
 
 export interface ResultsFilter {
@@ -45,8 +45,10 @@ export interface ResultsAggregate {
   feedback: Array<{ id: string; gerai: string; event_id: string; text: string; at: string }>;
 }
 
-const TRAFFIC_POS = new Set(['Signifikan', 'Sedikit Naik']);
-const SALES_POS = new Set(['> 50%', '30% - 50%', '10% - 30%']);
+// Sumber tunggal opsi positif: harus sama dengan panel Analytics/TrendChart
+// (`POSITIVE_SALES_OPTIONS`), termasuk `'< 10%'`.
+const TRAFFIC_POS = new Set<string>(POSITIVE_TRAFFIC_OPTIONS);
+const SALES_POS = new Set<string>(POSITIVE_SALES_OPTIONS);
 
 function countDist(items: (string | null | undefined)[], labels: string[]): DistMap {
   const counts: Record<string, number> = {};

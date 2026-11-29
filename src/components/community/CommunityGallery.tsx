@@ -7,7 +7,7 @@ import { thumbUrl } from '../../utils/imageOptim';
 import { createIntersectionObserver } from '../../utils/intersectionObserver';
 import { formatDateRange } from '../../utils/eventUtils';
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950';
+const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[var(--wf-page)]';
 
 interface CachedInstagramPost {
   shortCode?: string;
@@ -78,8 +78,8 @@ function LazyInstagramEmbed({ url }: { url: string }) {
       script.src = 'https://www.instagram.com/embed.js';
       script.async = true;
       document.body.appendChild(script);
-    } else if ((window as any).instgrm) {
-      (window as any).instgrm.Embeds.process();
+    } else if (window.instgrm) {
+      window.instgrm.Embeds.process();
     }
   }, [isVisible]);
 
@@ -113,7 +113,6 @@ function LazyInstagramEmbed({ url }: { url: string }) {
             style={{ maxWidth: '100%' }}
             title="Instagram post"
             loading="lazy"
-            allowTransparency
             onError={() => setHasError(true)}
           />
         </div>

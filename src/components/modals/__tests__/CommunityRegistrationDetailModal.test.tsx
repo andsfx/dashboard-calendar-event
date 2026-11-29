@@ -246,9 +246,10 @@ describe('CommunityRegistrationDetailModal — seksi "Tautkan ke event"', () => 
     const fetchMock = mockListEventsWithLink(MIXED_EVENTS);
     renderModal(makeRegistration('approved'));
 
-    // Buka dropdown event dan pilih event milik organisasi lain.
-    fireEvent.click(await screen.findByRole('combobox', { name: 'Pilih event' }));
-    fireEvent.click(await screen.findByRole('option', { name: /Acara Organisasi Lain/ }));
+    // Pilih event milik organisasi lain lewat NativeSelect (perubahan kontrak
+    // FE2-23b: seluruh select modal memakai primitif yang sama).
+    const select = await screen.findByRole('combobox', { name: 'Pilih event' });
+    fireEvent.change(select, { target: { value: 'evt_other' } });
 
     // Peringatan overwrite muncul (bukan guard 400 — overwrite tetap sah).
     expect(await screen.findByText(/sudah tertaut ke organisasi lain/)).toBeInTheDocument();

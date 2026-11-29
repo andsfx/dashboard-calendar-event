@@ -166,8 +166,8 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
 
       <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12 outline-none">
         {submitted ? (
-          <RevealSection as="div" refreshKey={submittedName}>
           <div className="rounded-[2rem] border border-[var(--border-subtle)] bg-[var(--wf-board)] px-6 py-10 text-center shadow-[var(--shadow-card-soft)] sm:px-10  ">
+            <RevealSection as="div" refreshKey={submittedName}>
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
               <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             </div>
@@ -182,6 +182,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
             <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[var(--wf-ink-muted)]">
               Tim Marcomm Metropolitan Mall Bekasi akan meninjau pengajuanmu dan menghubungi PIC melalui nomor HP yang terdaftar untuk langkah berikutnya.
             </p>
+            </RevealSection>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Button
                 type="button"
@@ -200,7 +201,6 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
               </Link>
             </div>
           </div>
-          </RevealSection>
         ) : (
           <>
             <RevealSection as="div" className="mb-7">
@@ -234,7 +234,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Label htmlFor="sub-acara" className={labelClass}>
-                    Nama acara <span className="text-red-500" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span>
+                    Nama acara <span className="text-red-500" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span>
                   </Label>
                   <Input
                     id="sub-acara"
@@ -251,7 +251,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
 
                 <div>
                   <Label htmlFor="sub-date" className={labelClass}>
-                    Tanggal mulai <span className="text-red-500" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span>
+                    Tanggal mulai <span className="text-red-500" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span>
                   </Label>
                   <Input
                     id="sub-date"
@@ -310,7 +310,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
 
                 <div>
                   <Label htmlFor="sub-eo" className={labelClass}>
-                    Nama organisasi / EO <span className="text-red-500" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span>
+                    Nama organisasi / EO <span className="text-red-500" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span>
                   </Label>
                   <Input
                     id="sub-eo"
@@ -326,7 +326,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
 
                 <div>
                   <Label htmlFor="sub-pic" className={labelClass}>
-                    Nama PIC <span className="text-red-500" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span>
+                    Nama PIC <span className="text-red-500" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span>
                   </Label>
                   <Input
                     id="sub-pic"
@@ -342,7 +342,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
 
                 <div>
                   <Label htmlFor="sub-phone" className={labelClass}>
-                    No. HP (WhatsApp) <span className="text-red-500" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span>
+                    No. HP (WhatsApp) <span className="text-red-500" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span>
                   </Label>
                   <Input
                     id="sub-phone"

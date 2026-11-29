@@ -36,7 +36,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState<'invite' | 'create' | null>(null);
-  const [formData, setFormData] = useState({ email: '', password: '', role: 'viewer', display_name: '', eo_organization: '' });
+  const [formData, setFormData] = useState({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '' });
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
@@ -99,8 +99,8 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
     const body: Record<string, string> = {
       email: formData.email,
       role: formData.role,
-      display_name: formData.display_name,
-      eo_organization: formData.eo_organization,
+      display_name: formData.displayName,
+      eo_organization: formData.eoOrganization,
     };
     if (showForm === 'create') body.password = formData.password;
 
@@ -108,7 +108,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
       const json = await apiPost<{ success: boolean; error?: string }>(path, body);
       if (json.success) {
         setFormSuccess(showForm === 'invite' ? 'Undangan terkirim!' : 'User berhasil dibuat!');
-        setFormData({ email: '', password: '', role: 'viewer', display_name: '', eo_organization: '' });
+        setFormData({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '' });
         fetchUsers();
         setTimeout(() => { setShowForm(null); setFormSuccess(''); }, 2000);
       } else {
@@ -135,7 +135,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
         <div className="flex gap-2">
           {!readOnly && (<>
           <Button onClick={() => setShowForm('invite')}>
-            <Mail className="size-3.5" /> Invite
+            <Mail className="size-3.5" /> Undang
           </Button>
           <Button variant="outline" onClick={() => setShowForm('create')}>
             <UserPlus className="size-3.5" /> Buat Manual
@@ -169,7 +169,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
             {showForm === 'create' && (
               <Input type="password" aria-label="Password (minimal 6 karakter)" placeholder="Password (minimal 6)" value={formData.password} onChange={e => setFormData(p => ({ ...p, password: e.target.value }))} className="w-full" />
             )}
-            <Input type="text" aria-label="Nama tampilan" placeholder="Nama Tampilan" value={formData.display_name} onChange={e => setFormData(p => ({ ...p, display_name: e.target.value }))} className="w-full" />
+            <Input type="text" aria-label="Nama tampilan" placeholder="Nama Tampilan" value={formData.displayName} onChange={e => setFormData(p => ({ ...p, displayName: e.target.value }))} className="w-full" />
             <NativeSelect
               aria-label="Peran pengguna"
               value={formData.role}
@@ -183,7 +183,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
               <option value="tenant_relation">Tenant Relation</option>
             </NativeSelect>
             {formData.role === 'eo_tenant' && (
-              <Input type="text" aria-label="Nama organisasi EO" placeholder="Nama Organisasi EO" value={formData.eo_organization} onChange={e => setFormData(p => ({ ...p, eo_organization: e.target.value }))} className="w-full sm:col-span-2" />
+              <Input type="text" aria-label="Nama organisasi EO" placeholder="Nama Organisasi EO" value={formData.eoOrganization} onChange={e => setFormData(p => ({ ...p, eoOrganization: e.target.value }))} className="w-full sm:col-span-2" />
             )}
           </div>
           {formError && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{formError}</p>}
@@ -210,7 +210,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
           )}
           {users.map((u) => {
             const roleInfo = ROLE_LABELS[u.role] || { label: u.role, color: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)] border border-[var(--wf-rule)]', icon: <Shield className="h-3 w-3" /> };
-            // Label aksesibel harus unik: display_name boleh sama (dua user
+            // Label aksesibel harus unik: displayName boleh sama (dua user
             // bernama "demo"), email tidak — jadi email disertakan.
             const userLabel = u.displayName ? `${u.displayName} (${u.email})` : u.email;
             return (

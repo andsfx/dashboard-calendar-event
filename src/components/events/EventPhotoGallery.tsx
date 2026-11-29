@@ -17,7 +17,6 @@ import { useBackgroundInert } from '../media/overlayLayer';
 
 interface EventPhotoGalleryProps {
   eventId: string;
-  eventName: string;
   canUpload?: boolean;
 }
 
@@ -40,12 +39,13 @@ function GalleryErrorState({ message, onRetry }: { message: string; onRetry: () 
   );
 }
 
-export function EventPhotoGallery({ eventId, eventName, canUpload = false }: EventPhotoGalleryProps) {
+export function EventPhotoGallery({ eventId, canUpload = false }: EventPhotoGalleryProps) {
   const [photos, setPhotos] = useState<EventPhoto[]>([]);
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
   const [linkedAlbum, setLinkedAlbum] = useState<PhotoAlbum | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [showLinkForm, setShowLinkForm] = useState(false);
@@ -72,6 +72,7 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
   const handleUpload = useCallback(async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setUploading(true);
+    setActionError(null);
 
     try {
       for (const file of Array.from(files).slice(0, 10)) {
@@ -86,6 +87,7 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
       await fetchPhotos();
     } catch (err) {
       console.error('[EventPhotoGallery] upload failed:', err);
+      setActionError('Foto gagal diunggah. Periksa koneksi lalu coba lagi.');
     } finally {
       setUploading(false);
     }
@@ -95,29 +97,35 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
     const ok = await confirm({ title: 'Hapus foto ini?', message: 'Foto akan dihapus permanen dari galeri event.' });
     if (!ok) return;
     const photo = photos.find((p) => p.id === photoId);
+    setActionError(null);
     try {
       await deleteEventPhoto(photoId, photo?.url || '');
       await fetchPhotos();
     } catch (err) {
       console.error('[EventPhotoGallery] delete failed:', err);
+      setActionError('Foto gagal dihapus. Coba lagi.');
     }
   }, [confirm, photos, fetchPhotos]);
 
   const handleLinkAlbum = useCallback(async (albumId: string) => {
+    setActionError(null);
     try {
       await linkAlbumToEvent(albumId, eventId);
       setShowLinkForm(false);
       await fetchPhotos();
     } catch (err) {
       console.error('[EventPhotoGallery] link album failed:', err);
+      setActionError('Album gagal ditautkan ke event. Coba lagi.');
     }
   }, [eventId, fetchPhotos]);
 
   useEffect(() => {
     if (!showLinkForm) return;
+    let cancelled = false;
     fetchAlbums()
-      .then(setAlbums)
-      .catch(() => setAlbums([]));
+      .then((data) => { if (!cancelled) setAlbums(data); })
+      .catch(() => { if (!cancelled) setActionError('Daftar album gagal dimuat. Tutup dan buka lagi tautan album.'); });
+    return () => { cancelled = true; };
   }, [showLinkForm]);
 
   if (loading) {
@@ -144,7 +152,7 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Camera className="h-4 w-4 text-[var(--wf-accent)]" />
+          <Camera className="h-4 w-4 text-[var(--wf-accent)]" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-[var(--wf-ink)]">
             Dokumentasi Foto
           </h2>
@@ -157,13 +165,13 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
         {!!canUpload && (
           <div className="flex gap-1.5">
             <Label className="flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--wf-accent)] px-2.5 py-1.5 text-[10px] leading-normal font-semibold text-[var(--wf-accent-ink)] hover:bg-[var(--wf-accent)]">
-              <Upload className="h-3 w-3" />
+              <Upload className="h-3 w-3" aria-hidden="true" />
               Upload
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => handleUpload(e.target.files)}
                 disabled={uploading}
               />
@@ -188,6 +196,11 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           Mengunggah foto…
         </div>
+      )}
+      {actionError && (
+        <p role="alert" className="rounded-lg border border-[var(--wf-danger)]/40 bg-[var(--wf-danger)]/10 px-3 py-2 text-xs font-medium text-[var(--wf-danger)]">
+          {actionError}
+        </p>
       )}
       {/* Galat muat untuk admin: sebab + retry, upload tetap tersedia */}
       {!!canUpload && loadError && (
@@ -253,11 +266,13 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
               </Button>
               {!!canUpload && (
                 <Button
+                  type="button"
                   variant="ghost"
                   onClick={(e) => { e.stopPropagation(); handleDelete(photo.id); }}
-                  className="absolute right-1 top-1 h-6 w-6 rounded-full border-0 bg-black/60 p-0! text-white opacity-0 transition group-hover:opacity-100 hover:bg-black/60! hover:text-white active:translate-y-0! md:right-1.5 md:top-1.5"
+                  aria-label={`Hapus foto ${idx + 1}`}
+                  className="absolute right-1 top-1 h-11! w-11! rounded-full border-0 bg-black/60 p-0! text-white transition hover:bg-black/70! hover:text-white active:translate-y-0! focus-visible:ring-0 opacity-100 md:right-1.5 md:top-1.5 md:h-6! md:w-6! md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash2 className="size-3.5" aria-hidden="true" />
                 </Button>
               )}
             </div>
@@ -268,14 +283,14 @@ export function EventPhotoGallery({ eventId, eventName, canUpload = false }: Eve
       {/* Empty state */}
       {!hasContent && !!canUpload && (
         <Label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-[var(--wf-rule)] py-8 font-normal leading-normal transition hover:border-[var(--wf-accent)]">
-          <ImagePlus className="h-8 w-8 text-[var(--wf-rule-strong)]" />
+          <ImagePlus className="h-8 w-8 text-[var(--wf-rule-strong)]" aria-hidden="true" />
           <p className="text-xs text-[var(--wf-ink-muted)]">Klik untuk mengunggah foto dokumentasi</p>
           <p className="text-[10px] text-[var(--wf-ink-muted)]">JPG, PNG, WebP · Maksimal 10 foto</p>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
-            className="hidden"
+            className="sr-only"
             onChange={(e) => handleUpload(e.target.files)}
             disabled={uploading}
           />
@@ -364,8 +379,6 @@ function Lightbox({ photos, currentIdx, onClose, onPrev, onNext }: {
     document.addEventListener('keydown', handleTab);
     return () => document.removeEventListener('keydown', handleTab);
   }, [photo]);
-
-  useBackgroundInert(Boolean(photo));
 
   if (!photo) return null;
 

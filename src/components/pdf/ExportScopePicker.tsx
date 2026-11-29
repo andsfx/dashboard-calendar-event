@@ -77,7 +77,7 @@ export function ExportScopePicker<T>({
                 variant="ghost"
                 aria-pressed={isActive}
                 onClick={() => scope.setPeriod(option.id)}
-                className={`!min-w-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`min-w-0! rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                   isActive
                     ? 'border-[var(--wf-accent)] bg-[var(--wf-accent)] text-[var(--wf-accent-ink)]'
                     : 'border-[var(--wf-rule)] bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:border-[var(--wf-rule-strong)]'
@@ -223,7 +223,7 @@ export function ExportScopePicker<T>({
           <Button
             variant="ghost"
             onClick={() => (scope.allSelected ? scope.clearSelection() : scope.selectAll())}
-            className="!min-w-0 text-xs font-semibold text-[var(--wf-accent)] transition hover:text-[var(--wf-accent)] disabled:opacity-50"
+            className="min-w-0! text-xs font-semibold text-[var(--wf-accent)] transition hover:text-[var(--wf-accent)] disabled:opacity-50"
           >
             {scope.allSelected ? `Kosongkan pilihan ${itemNoun}` : `Pilih semua ${itemNoun}`}
           </Button>

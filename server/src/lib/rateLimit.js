@@ -74,13 +74,15 @@ function ipInCidr(ip, cidr) {
 
 export function clientIp(req) {
   // Null-safe: logActivity memanggil dengan req opsional (req || {}).
-  const socket = req?.socket?.remoteAddress || '';
+  const socket = String(req?.socket?.remoteAddress || '').trim();
   const hop = String(req?.ip || '').trim();
-  const remote = (hop && hop !== 'unknown' ? hop : socket).trim();
-  if (remote) {
+  if (hop || socket) {
     const real = String(req?.headers?.['x-real-ip'] || '').trim();
-    // X-Real-IP dipakai hanya bila hop langsung adalah proxy tepercaya.
-    if (real && isIP(real) !== 0 && trustedProxyCidrs().some((c) => ipInCidr(remote, c))) {
+    // Verifikasi PEER LANGSUNG (socket), bukan req.ip: req.ip sudah melalui
+    // `trust proxy` sehingga bisa berisi XFF kiriman klien. Hanya bila hop
+    // langsung memang proxy tepercaya, X-Real-IP (ditimpa nginx) boleh dipakai.
+    const trustedPeer = Boolean(socket) && trustedProxyCidrs().some((c) => ipInCidr(socket, c));
+    if (real && isIP(real) !== 0 && trustedPeer) {
       return real;
     }
     if (hop && hop !== 'unknown') return hop;

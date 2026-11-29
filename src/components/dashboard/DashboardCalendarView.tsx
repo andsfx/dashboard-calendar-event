@@ -15,6 +15,8 @@ import { CategoryBadges } from '../ui/CategoryBadges';
 import { Button } from '../shadcn/button';
 import { Tabs, TabsList, TabsTrigger } from '../shadcn/tabs';
 import { Empty, EmptyHeader, EmptyTitle } from '../shadcn/empty';
+import { DialogTitle } from '../shadcn/dialog';
+import { ModalWrapper } from '../modals/ModalWrapper';
 
 /** Lima tampilan, senada dengan kalender internal tim (Bulan/Minggu/Hari/Agenda/Linimasa). */
 type CalendarMode = 'month' | 'week' | 'day' | 'agenda' | 'timeline';
@@ -531,19 +533,17 @@ export function DashboardCalendarView({ events, holidays, onDetail }: Props) {
         </div>
       )}
 
-      {/* Panel hari — dibuka dari grid bulan atau klik "+N event lain" */}
-      {selectedDate && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="dashboard-calendar-day-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setSelectedDate(null)}
-        >
-          <div
-            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-t-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] sm:rounded-[var(--wf-radius-board)]"
-            onClick={event => event.stopPropagation()}
-          >
+      {/* Panel hari: ModalWrapper (Radix) memberi Escape, focus trap,
+          pengembalian fokus, dan scroll lock tanpa machinery manual. */}
+      <ModalWrapper
+        isOpen={Boolean(selectedDate)}
+        onClose={() => setSelectedDate(null)}
+        maxWidth="max-w-2xl"
+        ariaLabel="Rincian acara pada tanggal terpilih"
+      >
+        {selectedDate && (
+          <div className="max-h-[85vh] overflow-y-auto rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)]">
+            <DialogTitle className="sr-only">Rincian acara {formatLongDate(selectedDate)}</DialogTitle>
             <div className="flex items-center justify-between border-b border-[var(--wf-rule)] px-4 py-4 sm:px-6">
               <div>
                 <p id="dashboard-calendar-day-title" className="font-bold text-[var(--wf-ink)]">
@@ -633,8 +633,8 @@ export function DashboardCalendarView({ events, holidays, onDetail }: Props) {
               )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalWrapper>
     </div>
   );
 }

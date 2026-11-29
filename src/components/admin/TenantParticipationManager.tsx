@@ -186,21 +186,28 @@ export function TenantParticipationManager({
   const [options, setOptions] = useState<TenantParticipationOptionPublic[]>(TENANT_PARTICIPATION_FALLBACK_OPTIONS);
   const [optionsOpen, setOptionsOpen] = useState(false);
 
-  const loadOptions = async () => {
-    setOptions(await fetchTenantParticipationOptions());
-  };
+  const loadOptions = () => fetchTenantParticipationOptions();
 
   // Muat opsi dari server sekali saat mount — tanpa ini label chip/detail hanya
   // memakai fallback statis sampai modal "Kelola opsi" dibuka.
   useEffect(() => {
-    void loadOptions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    void (async () => {
+      try {
+        const next = await loadOptions();
+        if (!cancelled) setOptions(next);
+      } catch {
+        // Biarkan fallback bawaan terpakai; antrean tetap bisa dibaca.
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   const handleOptionsOpen = () => {
     setOptionsOpen(true);
-    void loadOptions();
+    void loadOptions().then(setOptions).catch(() => {});
   };
+
 
   const pendingCount = participations.filter((item) => item.status === 'pending').length;
   const visibleParticipations = useMemo(() => {
@@ -226,17 +233,23 @@ export function TenantParticipationManager({
     const confirmCopy = STATUS_CONFIRM[status];
     if (confirmCopy && !(await onConfirm(confirmCopy(item)))) return;
     setBusyId(id);
-    await onReview(id, status);
-    setBusyId('');
+    try {
+      await onReview(id, status);
+    } finally {
+      setBusyId('');
+    }
   };
 
   const handleSaveNotes = async (item: TenantParticipation) => {
     const draft = liveDraft(item);
     if (!draft) return;
     setBusyId(item.id);
-    const ok = await onSaveNotes(item.id, draft.value);
-    if (ok) setNotesDraft((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
-    setBusyId('');
+    try {
+      const ok = await onSaveNotes(item.id, draft.value);
+      if (ok) setNotesDraft((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
+    } finally {
+      setBusyId('');
+    }
   };
 
   const handleSaveCorrection = async (item: TenantParticipation) => {
@@ -245,9 +258,12 @@ export function TenantParticipationManager({
     const patch = diffCorrection(item, draft);
     if (Object.keys(patch).length === 0) return;
     setBusyId(item.id);
-    const ok = await onSaveCorrection(item.id, patch);
-    if (ok) setCorrections((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
-    setBusyId('');
+    try {
+      const ok = await onSaveCorrection(item.id, patch);
+      if (ok) setCorrections((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
+    } finally {
+      setBusyId('');
+    }
   };
 
   const handleDelete = async (item: TenantParticipation) => {
@@ -258,13 +274,16 @@ export function TenantParticipationManager({
     });
     if (!ok) return;
     setBusyId(item.id);
-    const deleted = await onDelete(item.id);
-    if (deleted) {
-      setNotesDraft((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
-      setCorrections((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
-      setExpanded((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
+    try {
+      const deleted = await onDelete(item.id);
+      if (deleted) {
+        setNotesDraft((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
+        setCorrections((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
+        setExpanded((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
+      }
+    } finally {
+      setBusyId('');
     }
-    setBusyId('');
   };
 
   const setCorrection = (item: TenantParticipation, patch: Partial<CorrectionDraft>) => {

@@ -107,6 +107,13 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
               : 'Jadwal internal belum termuat. Muat ulang halaman ini.');
             return;
           }
+          const isMissingAction = ae.kind === 'NotFound'
+            || /aksi tidak dikenal|unknown action/i.test(ae.message);
+          if (!isMissingAction) {
+            setLastError(ae);
+            setError('Jadwal internal belum termuat. Muat ulang halaman ini.');
+            return;
+          }
           // SPA (Vercel, auto-deploy) dan API (VPS, deploy manual) berversi
           // independen: API yang belum punya aksi `listEvents` membalas error.
           // Jangan biarkan dashboard kosong — turun ke kanal publik (tanpa

@@ -135,6 +135,7 @@ export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEv
   const [visible, setVisible] = useState(true);
   const [posterUploading, setPosterUploading] = useState(false);
   const [posterError, setPosterError] = useState('');
+  const [posterBroken, setPosterBroken] = useState(false);
   const posterInputRef = useRef<HTMLInputElement>(null);
   const areaOptionsById = new Map(eventAreas.map(a => [a.id, a]));
 
@@ -261,7 +262,22 @@ export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEv
   useEffect(() => {
     setOverrideAck(false);
     setErrors(prev => (prev.areaConflict ? { ...prev, areaConflict: '' } : prev));
-  }, [areaId, form.dateStr, form.dateEnd, form.isMultiDay]);
+  }, [
+    areaId,
+    form.dateStr,
+    form.dateEnd,
+    form.isMultiDay,
+    form.eventType,
+    form.recurrenceFrequency,
+    form.recurrenceDaysOfWeek,
+    form.recurrenceDayOfMonth,
+    form.recurrenceInterval,
+    form.recurrenceEndDate,
+  ]);
+
+  useEffect(() => {
+    setPosterBroken(false);
+  }, [form.posterUrl]);
 
   if (!isOpen) return null;
 
@@ -492,17 +508,7 @@ export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEv
       }
 
       setIsSubmitting(true);
-      if (onSaveBatch) {
-        const success = await onSaveBatch(recurringEvents, overrideAck);
-        if (!success) setIsSubmitting(false);
-      } else {
-        // Fallback: save one by one
-        let allSuccess = true;
-        for (const ev of recurringEvents) {
-          const success = await onSave(ev, undefined, overrideAck);
-          if (!success) { allSuccess = false; break; }
         }
-        if (!allSuccess) setIsSubmitting(false);
       }
       return;
     }
@@ -547,25 +553,9 @@ export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEv
       : 'draft';
 
     setIsSubmitting(true);
-    // Arah visibilitas eksplisit (bukan disimpulkan dari finalStatus), dan
-    // dikirim dalam SATU request bersama perubahan field: kalau gagal, tidak
-    // ada perubahan separuh dan modal tetap terbuka.
-    const wasVisible = editingEvent ? editingEvent.status !== 'draft' : true;
-    const lifecycle: 'draft' | 'published' | undefined = isEdit && wasVisible !== visible
-      ? (visible ? 'published' : 'draft')
-      : undefined;
-    const success = await onSave({
-      ...(editingEvent ? { id: editingEvent.id, rowIndex: editingEvent.rowIndex } : {}),
-      ...normalizedFormData,
-      ...meta,
-      status: finalStatus,
-      areaId: areaId || null,
-    }, lifecycle, overrideAck);
-    if (!success) setIsSubmitting(false);
   };
 
   const isEdit = !!editingEvent;
-  if (!isOpen) return null;
 
   return (
     <ModalWrapper isOpen={isOpen} onClose={onClose} maxWidth="max-w-2xl" ariaLabelledBy="event-crud-title">

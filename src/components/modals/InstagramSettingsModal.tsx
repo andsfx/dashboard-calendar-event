@@ -19,6 +19,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
   const [postUrls, setPostUrls] = useState<[string, string, string]>(['', '', '']);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [heroError, setHeroError] = useState('');
   const [heroUrl, setHeroUrl] = useState('');
   const [heroUploading, setHeroUploading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -34,22 +35,23 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
     ]);
     setHeroUrl(heroImageUrl);
     setError('');
+    setHeroError('');
     setIsSubmitting(false);
     setHeroUploading(false);
   }, [posts, heroImageUrl]);
 
   const handleHeroUpload = async (file: File) => {
-    if (!file.type.startsWith('image/')) { setError('File harus berupa gambar'); return; }
-    if (file.size > 10 * 1024 * 1024) { setError('Ukuran file maksimal 10MB'); return; }
+    if (!file.type.startsWith('image/')) { setHeroError('File harus berupa gambar'); return; }
+    if (file.size > 10 * 1024 * 1024) { setHeroError('Ukuran file maksimal 10MB'); return; }
 
     setHeroUploading(true);
-    setError('');
+    setHeroError('');
     try {
       // Hero IG → R2 prefix site/ (via presign VPS, bukan Supabase Storage).
       const url = await uploadToR2(file, 'site/');
       setHeroUrl(url);
     } catch (err: unknown) {
-      setError(`Upload gagal: ${err instanceof Error ? err.message : 'Kesalahan tidak dikenal'}`);
+      setHeroError(`Upload gagal: ${err instanceof Error ? err.message : 'Kesalahan tidak dikenal'}`);
     } finally {
       setHeroUploading(false);
     }
@@ -84,10 +86,25 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
     if (!validate()) return;
 
     setIsSubmitting(true);
+    setError('');
     const trimmed = postUrls.map(u => u.trim());
-    await onSave(trimmed);
-    if (onSaveHeroImage) await onSaveHeroImage(heroUrl);
-    setIsSubmitting(false);
+    try {
+      const saved = await onSave(trimmed);
+      if (!saved) {
+        setError('Gagal menyimpan pengaturan Instagram.');
+        return;
+      }
+      if (onSaveHeroImage) {
+        const heroSaved = await onSaveHeroImage(heroUrl);
+        if (!heroSaved) {
+          setError('Gagal menyimpan foto latar utama.');
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Gagal menyimpan pengaturan. Coba lagi.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -130,6 +147,12 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
                 </>
               )}
             </Button>
+          )}
+          {heroError && (
+            <div role="alert" className="flex items-start gap-2 rounded-lg bg-red-600/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <p>{heroError}</p>
+            </div>
           )}
           {!readOnly && <input
             ref={heroFileRef}
@@ -194,7 +217,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
               if (data.success) {
                 setSyncResult(`Berhasil disinkronkan ${data.data?.synced ?? validUrls.length} unggahan! Gambar disimpan di CDN.`);
               } else {
-                setSyncResult(`Gagal: ${data.error}`);
+                setSyncResult(`Gagal: ${data.error || 'Sinkronisasi gagal. Coba lagi.'}`);
               }
             } catch (err) {
               // Jangan telan pesan asli server: 500 "APIFY_API_TOKEN belum

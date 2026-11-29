@@ -282,7 +282,7 @@ export function RegistrationForm() {
 
   // `Input`/`Textarea` shadcn membawa tinggi bawaan (h-8); `h-auto` + padding asli
   // mempertahankan tinggi field lama.
-  const inputClass = 'h-auto w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)] dark:placeholder-slate-500';
+  const inputClass = 'h-auto w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)] placeholder:text-[var(--wf-ink-muted)]!';
   const labelClass = 'block text-xs font-semibold text-[var(--wf-ink-muted)] mb-1.5';
 
   const showForm = !!form.organizationType;
@@ -311,8 +311,9 @@ export function RegistrationForm() {
               onClick={() => setField('organizationType', '' as OrganizationType)}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--wf-rule)] text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-rule-strong)] hover:bg-transparent hover:text-[var(--wf-ink)] dark:hover:bg-transparent active:translate-y-0"
               title="Ganti tipe"
+              aria-label="Ganti tipe organisasi"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <p className="text-xs font-semibold text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">
               Pendaftaran {form.organizationType ? ORG_TYPE_LABELS[form.organizationType as OrganizationType] : ''}
@@ -495,9 +496,9 @@ export function RegistrationForm() {
 
 export function CommunityRegistrationForm() {
   return (
-    <RevealSection id="register" tabIndex={-1} className="scroll-mt-28 px-4 py-16 outline-none sm:px-6 sm:py-24 lg:py-32">
+    <section id="register" tabIndex={-1} className="scroll-mt-28 px-4 py-16 outline-none sm:px-6 sm:py-24 lg:py-32">
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.65fr_1.35fr] lg:items-start">
-        <div className="max-w-md">
+        <RevealSection as="div" className="max-w-md">
           <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
             Daftar event di Metmal Bekasi
           </h2>
@@ -547,9 +548,9 @@ export function CommunityRegistrationForm() {
               <p className="text-sm leading-6 ui-text-secondary">Terbuka untuk komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi</p>
             </div>
           </div>
-        </div>
+        </RevealSection>
         <RegistrationForm />
       </div>
-    </RevealSection>
+    </section>
   );
 }

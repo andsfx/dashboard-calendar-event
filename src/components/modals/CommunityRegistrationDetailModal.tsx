@@ -6,12 +6,11 @@ import { useConfirmDialog } from './useConfirmDialog';
 import { Button } from '../shadcn/button';
 import { Label } from '../shadcn/label';
 import { NativeSelect, NativeSelectOption } from '../shadcn/native-select';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '../shadcn/select';
 import { Textarea } from '../shadcn/textarea';
 import { fetchAdminEvents, linkRegistrationToEvent, unlinkRegistrationFromEvent } from '../../utils/api/eventsApi';
 import { formatDateRange } from '../../utils/eventUtils';
+import { normalizePhoneToWhatsApp } from '../../utils/draftUtils';
 import { useToast } from '../../hooks/useToast';
-
 interface Props {
   isOpen: boolean;
   onClose: () => void;
@@ -127,9 +126,16 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
     }
   }, [isOpen, registration]);
 
-  // Muat daftar event admin untuk dropdown "Tautkan ke event" saat modal dibuka.
+  // Event tertaut tetap dibaca saat readOnly; hanya kontrol taut-menyetelah yang disembunyikan.
   useEffect(() => {
-    if (!isOpen || !registration || registration.status !== 'approved' || readOnly) return;
+    if (!isOpen || !registration) return;
+    if (registration.status !== 'approved') {
+      setLinkEvents([]);
+      setLinkEventId('');
+      setLinkEventsError(null);
+      setIsLinkEventsLoading(false);
+      return;
+    }
     let cancelled = false;
     setLinkEvents([]);
     setLinkEventId('');
@@ -145,7 +151,7 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
       })
       .finally(() => { if (!cancelled) setIsLinkEventsLoading(false); });
     return () => { cancelled = true; };
-  }, [isOpen, registration, readOnly]);
+  }, [isOpen, registration]);
 
   // Update WA message when template changes
   useEffect(() => {
@@ -175,9 +181,10 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
 
   const handleSendWhatsApp = () => {
     if (!registration) return;
-    const phone = registration.phone.replace(/\D/g, '');
+    const phone = normalizePhoneToWhatsApp(registration.phone);
+    if (!phone) return;
     const waLink = `https://wa.me/${phone}?text=${encodeURIComponent(waMessage)}`;
-    window.open(waLink, '_blank');
+    window.open(waLink, '_blank', 'noopener,noreferrer');
   };
 
   // Event yang layak ditautkan: sudah punya tanggal, bukan draft, dan belum
@@ -275,7 +282,7 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
             onClick={onClose}
             className="absolute right-4 top-3"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
 
           <div className="flex items-center gap-3 pr-8 sm:pr-10">
@@ -429,20 +436,20 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
                   ) : (
                     <>
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <Select value={linkEventId} onValueChange={setLinkEventId}>
-                          <SelectTrigger id="reg-link-event" aria-label="Pilih event" className="w-full sm:flex-1">
-                            <SelectValue placeholder="Pilih event" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              {linkableEvents.map((ev) => (
-                                <SelectItem key={ev.id} value={ev.id}>
-                                  {ev.acara} — {formatDateRange(ev.dateStr, ev.dateEnd)}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
+                        <NativeSelect
+                          id="reg-link-event"
+                          value={linkEventId}
+                          onChange={(e) => setLinkEventId(e.target.value)}
+                          aria-label="Pilih event"
+                          className="w-full sm:flex-1"
+                        >
+                          <NativeSelectOption value="">Pilih event</NativeSelectOption>
+                          {linkableEvents.map((ev) => (
+                            <NativeSelectOption key={ev.id} value={ev.id}>
+                              {ev.acara} — {formatDateRange(ev.dateStr, ev.dateEnd)}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
                         <Button
                           type="button"
                           onClick={handleLinkEvent}
@@ -473,7 +480,7 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
               onChange={(e) => setAdminNote(e.target.value)}
               rows={3}
               placeholder="Tambahkan catatan admin…"
-              className="w-full"
+              disabled={readOnly}
             />
           </div>
 

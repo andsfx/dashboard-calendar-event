@@ -35,7 +35,7 @@ interface LeadForm {
 const INITIAL_FORM: LeadForm = { eventId: '', companyName: '', contactName: '', phone: '', email: '', message: '' };
 
 const inputClass =
-  'w-full rounded-2xl border border-[var(--wf-rule)]! bg-[var(--wf-board-2)]! px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! dark:placeholder-slate-500';
+  'w-full rounded-2xl border border-[var(--wf-rule)]! bg-[var(--wf-board-2)]! px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! dark:placeholder:text-[var(--wf-ink-muted)]';
 
 const labelClass = 'mb-1.5 block! text-xs font-semibold leading-normal text-[var(--wf-ink-muted)]';
 
@@ -264,7 +264,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="sp-event" className={labelClass}>Pilih event <span className="text-rose-600" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span></Label>
+                    <Label htmlFor="sp-event" className={labelClass}>Pilih event <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                     <NativeSelect
                       id="sp-event"
                       value={form.eventId}
@@ -286,7 +286,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                   </div>
 
                   <div>
-                    <Label htmlFor="sp-company" className={labelClass}>Nama brand / perusahaan <span className="text-rose-600" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span></Label>
+                    <Label htmlFor="sp-company" className={labelClass}>Nama brand / perusahaan <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                     <Input
                       id="sp-company"
                       value={form.companyName}
@@ -303,7 +303,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <Label htmlFor="sp-pic" className={labelClass}>Nama PIC <span className="text-rose-600" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span></Label>
+                      <Label htmlFor="sp-pic" className={labelClass}>Nama PIC <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                       <Input
                         id="sp-pic"
                         value={form.contactName}
@@ -318,7 +318,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="sp-phone" className={labelClass}>Nomor WhatsApp <span className="text-rose-600" aria-hidden="true">* <span className="sr-only">(wajib diisi)</span></span></Label>
+                      <Label htmlFor="sp-phone" className={labelClass}>Nomor WhatsApp <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                       <Input
                         id="sp-phone"
                         value={form.phone}

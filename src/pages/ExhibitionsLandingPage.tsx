@@ -7,6 +7,7 @@ import type {
   Exhibition, ExhibitionProgramStatus, ExhibitionProgramType, ExhibitionSlot, PublicAgendaItem,
 } from '../types';
 import { fetchPublicExhibitions, fetchPublicExhibition } from '../utils/domainApi';
+import { ApiError } from '../lib/rest';
 import { formatDateRange, MONTH_NAMES } from '../utils/eventUtils';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
@@ -102,9 +103,12 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
           setDetail({ exhibition: result.exhibition, slots: result.slots, agenda: result.agenda });
         }
       })
-      .catch(err => {
+      .catch((err) => {
         if (!alive) return;
-        setLoadError(err instanceof Error ? err.message : 'Gagal memuat program kolaborasi');
+        const notFound = err instanceof ApiError && err.code === '404';
+        setLoadError(notFound
+          ? 'Program kolaborasi tidak ditemukan atau sudah tidak tersedia.'
+          : 'Gagal memuat program kolaborasi. Periksa koneksi internetmu, lalu coba lagi.');
       })
       .finally(() => { if (alive) setIsLoading(false); });
     return () => { alive = false; };
@@ -154,8 +158,9 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
                 Ikut meramaikan program rutin, pameran, dan aktivasi akhir pekan yang diselenggarakan oleh
                 Metropolitan Mall Bekasi. Pilih program yang cocok dengan komunitas, UMKM, atau brand Anda.
               </p>
+            </RevealSection>
 
-              <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Filter jenis program">
+            <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter jenis program">
                 {([
                   { value: 'semua' as const, label: 'Semua' },
                   { value: 'aktivasi_marcomm' as const, label: 'Aktivasi Marcomm' },
@@ -165,8 +170,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
                     key={tab.value}
                     type="button"
                     variant="outline"
-                    role="tab"
-                    aria-selected={filter === tab.value}
+                    aria-pressed={filter === tab.value}
                     onClick={() => setFilter(tab.value)}
                     className={`h-auto rounded-full px-4 py-2 text-sm font-semibold active:translate-y-0 ${
                       filter === tab.value
@@ -178,7 +182,6 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
                   </Button>
                 ))}
               </div>
-            </RevealSection>
 
             {filtered.length === 0 && (
               <div className="mt-8 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6">
@@ -296,12 +299,13 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
           )}
         </div>
 
-        {canApply && (
-          <Button asChild variant="ghost" className={`mt-5 ${ctaClass}`}>
-            <a href="#form-kolaborasi"><Handshake className="h-4 w-4" aria-hidden="true" /> Langsung Isi Formulir</a>
-          </Button>
-        )}
       </RevealSection>
+
+      {canApply && (
+        <Button asChild variant="ghost" className={`mt-5 ${ctaClass}`}>
+          <a href="#form-kolaborasi"><Handshake className="h-4 w-4" aria-hidden="true" /> Langsung Isi Formulir</a>
+        </Button>
+      )}
 
       <section className="mt-8 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
         <h2 className="font-display text-xl font-bold">Tentang Program</h2>

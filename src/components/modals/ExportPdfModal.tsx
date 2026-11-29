@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Loader2, X, FileText, CalendarDays, Palette, Eye } from 'lucide-react';
 import type { AnnualTheme, EventPhoto, PhotoAlbum } from '../../types';
-import { apiGet } from '../../lib/rest';
+import { fetchAlbumPhotos } from '../../utils/api/albumsApi';
 import { safeFileName } from '../../lib/download';
 import { generateAlbumPdf, type AlbumPdfSection, type AlbumWithPhotos } from '../../utils/pdfExport';
 import { describeRange, formatIsoId } from '../../utils/exportDateRange';
@@ -24,38 +24,7 @@ interface Props {
 
 type FilterMode = 'date' | 'theme';
 
-interface DbPhotoRow {
-  id: string;
-  url: string;
-  caption: string | null;
-  event_date: string | null;
-  sort_order: number | null;
-  album_id: string | null;
-}
 
-interface DbAlbumRow {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  event_date: string;
-  cover_photo_url: string;
-  sort_order: number;
-  event_id: string;
-  lokasi: string;
-  theme_id: string;
-}
-
-function dbPhotoToEventPhoto(row: DbPhotoRow): EventPhoto {
-  return {
-    id: row.id,
-    url: row.url,
-    caption: row.caption || '',
-    eventDate: row.event_date || '',
-    sortOrder: row.sort_order || 0,
-    albumId: row.album_id || '',
-  };
-}
 
 
 
@@ -69,6 +38,15 @@ export function ExportPdfModal({ isOpen, onClose, albums, themes }: Props) {
   const [progressText, setProgressText] = useState('');
   const [preview, setPreview] = useState<PdfExportResult | null>(null);
   const [isSectionPickerOpen, setIsSectionPickerOpen] = useState(false);
+
+  useEffect(() => {
+    setPreview(null);
+    setErrorMessage('');
+    setProgressText('');
+    setMode('date');
+    setThemeId('');
+    setIsSectionPickerOpen(false);
+  }, [isOpen]);
 
   const selectedTheme = useMemo(
     () => themes.find(theme => theme.id === themeId) || null,
@@ -105,10 +83,8 @@ export function ExportPdfModal({ isOpen, onClose, albums, themes }: Props) {
     try {
       const albumIds = filteredAlbums.map(album => album.id);
       // GET /albums publik — filter album_id client-side (Opsi B).
-      const { photos } = await apiGet<{ albums: DbAlbumRow[]; photos: DbPhotoRow[] }>('/albums');
-      const albumPhotos = photos
-        .filter(p => p.album_id && albumIds.includes(p.album_id))
-        .map(dbPhotoToEventPhoto);
+      const allPhotos = await fetchAlbumPhotos();
+      const albumPhotos = allPhotos.filter(p => p.albumId && albumIds.includes(p.albumId));
       const photosByAlbum = new Map<string, EventPhoto[]>();
       for (const photo of albumPhotos) {
         if (!photo.albumId) continue;
@@ -165,8 +141,8 @@ export function ExportPdfModal({ isOpen, onClose, albums, themes }: Props) {
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[var(--wf-rule)] px-6 py-5">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--wf-accent)]">Laporan PDF</p>
-            <h2 id="export-pdf-title" className="mt-1 text-2xl font-bold tracking-tight">Export Album Foto</h2>
-            <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Generate report landscape berdasarkan tanggal atau tema event.</p>
+            <h2 id="export-pdf-title" className="mt-1 text-2xl font-bold tracking-tight">Ekspor Album Foto</h2>
+            <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Buat laporan landscape berdasarkan tanggal atau tema event.</p>
           </div>
           <Button
             type="button"
@@ -186,21 +162,21 @@ export function ExportPdfModal({ isOpen, onClose, albums, themes }: Props) {
               type="button"
               variant="outline"
               onClick={() => setMode('date')}
- className={`rounded-[var(--radius-card)] border p-4 text-left transition ${mode === 'date' ? 'border-[var(--wf-accent)] bg-[var(--wf-accent-soft)] text-[var(--wf-accent)] ' : 'border-[var(--wf-rule)] bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:border-[var(--wf-rule-strong)]'}`}
+ className={`flex-col! items-start! h-auto! gap-2! rounded-[var(--radius-card)] border p-4 text-left whitespace-normal! transition ${mode === 'date' ? 'border-[var(--wf-accent)] bg-[var(--wf-accent-soft)] text-[var(--wf-accent)] ' : 'border-[var(--wf-rule)] bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:border-[var(--wf-rule-strong)]'}`}
             >
               <CalendarDays className="h-5 w-5" />
               <div className="mt-3 font-semibold">Berdasarkan Tanggal</div>
-              <div className="mt-1 text-xs opacity-75">Pilih range tanggal event.</div>
+              <div className="mt-1 text-xs opacity-75">Pilih rentang tanggal event.</div>
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={() => setMode('theme')}
- className={`rounded-[var(--radius-card)] border p-4 text-left transition ${mode === 'theme' ? 'border-[var(--wf-accent)] bg-[var(--wf-accent-soft)] text-[var(--wf-accent)] ' : 'border-[var(--wf-rule)] bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:border-[var(--wf-rule-strong)]'}`}
+ className={`flex-col! items-start! h-auto! gap-2! rounded-[var(--radius-card)] border p-4 text-left whitespace-normal! transition ${mode === 'theme' ? 'border-[var(--wf-accent)] bg-[var(--wf-accent-soft)] text-[var(--wf-accent)] ' : 'border-[var(--wf-rule)] bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:border-[var(--wf-rule-strong)]'}`}
             >
               <Palette className="h-5 w-5" />
               <div className="mt-3 font-semibold">Berdasarkan Tema</div>
-              <div className="mt-1 text-xs opacity-75">Export satu tema event.</div>
+              <div className="mt-1 text-xs opacity-75">Ekspor satu tema event.</div>
             </Button>
           </div>
 
@@ -246,7 +222,7 @@ export function ExportPdfModal({ isOpen, onClose, albums, themes }: Props) {
                 <FileText className="h-5 w-5" />
               </div>
               <div>
-                <div className="font-semibold">{filteredAlbums.length} album siap diexport</div>
+                <div className="font-semibold">{filteredAlbums.length} album siap diekspor</div>
                 <div className="text-sm text-[var(--wf-ink-muted)]">Format: Laporan PDF landscape A4.</div>
               </div>
             </div>

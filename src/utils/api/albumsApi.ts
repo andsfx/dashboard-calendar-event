@@ -32,6 +32,15 @@ export async function fetchEventPhotos(): Promise<EventPhoto[]> {
   }));
 }
 
+/** Foto album publik untuk ekspor PDF — mapper snake_case → camelCase di sini. */
+export async function fetchAlbumPhotos(): Promise<EventPhoto[]> {
+  const { photos } = await apiGet<DbAlbumsResponse>('/albums');
+  return (photos || []).map(p => ({
+    id: p.id, url: p.url, caption: p.caption || '', eventDate: p.event_date || '',
+    sortOrder: p.sort_order || 0, albumId: p.album_id || '',
+  }));
+}
+
 /**
  * Foto satu event + album yang menaut event itu — pemakaian
  * EventPhotoGallery. Sebelumnya komponen memanggil `apiGet('/albums')`

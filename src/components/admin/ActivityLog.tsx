@@ -1,14 +1,16 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Activity, Loader2,
   Plus, Pencil, Trash2, LogIn, LogOut, Mail, Settings, AlertCircle,
 } from 'lucide-react';
 import { apiGet } from '../../lib/rest';
 import { Button } from '../shadcn/button';
+import { Label } from '../shadcn/label';
 import { NativeSelect } from '../shadcn/native-select';
 import { Input } from '../shadcn/input';
 
-interface LogEntry {
+/** Baris mentah dari GET /activity-log (kontrak server snake_case). */
+interface ActivityLogRow {
   id: number;
   user_id: string | null;
   user_email: string;
@@ -18,6 +20,33 @@ interface LogEntry {
   details: Record<string, unknown> | null;
   ip_address: string;
   created_at: string;
+}
+
+/** Model klien: boundary lokal, snake_case tidak bocor ke JSX. */
+interface LogEntry {
+  id: number;
+  userId: string | null;
+  userEmail: string;
+  action: string;
+  resourceType: string | null;
+  resourceId: string | null;
+  details: Record<string, unknown> | null;
+  ipAddress: string;
+  createdAt: string;
+}
+
+function rowToLogEntry(row: ActivityLogRow): LogEntry {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    userEmail: row.user_email,
+    action: row.action,
+    resourceType: row.resource_type,
+    resourceId: row.resource_id,
+    details: row.details,
+    ipAddress: row.ip_address,
+    createdAt: row.created_at,
+  };
 }
 
 const ACTION_ICONS: Record<string, React.ReactNode> = {
@@ -53,7 +82,7 @@ const DETAIL_LABELS: Record<string, string> = {
   is_active: 'Status aktif',
   activated: 'Diaktifkan',
   fields: 'Field diubah',
-  role: 'Role',
+  role: 'Peran',
   email: 'Email',
   status: 'Status',
   previous_status: 'Status sebelumnya',
@@ -71,6 +100,8 @@ export function ActivityLog() {
   const [dateTo, setDateTo] = useState('');
   const limit = 20;
 
+  const cancelledRef = useRef(false);
+
   const fetchLogs = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -83,19 +114,26 @@ export function ActivityLog() {
       // adalah TIMESTAMPTZ dan pengguna membaca waktu lokal.
       if (dateFrom) params.set('from', dateFrom + 'T00:00:00+07:00');
       if (dateTo) params.set('to', dateTo + 'T23:59:59+07:00');
-      const data = await apiGet<{ logs: LogEntry[]; total: number }>(`/activity-log?${params}`);
-      setLogs(data.logs);
+      const data = await apiGet<{ logs: ActivityLogRow[]; total: number }>(`/activity-log?${params}`);
+      if (cancelledRef.current) return;
+      setLogs((data.logs || []).map(rowToLogEntry));
       setTotal(data.total);
     } catch (err) {
       // Jangan biarkan daftar kosong menyamar sebagai "tidak ada aktivitas".
+      if (cancelledRef.current) return;
       setError(err instanceof Error ? err.message : 'Gagal memuat log aktivitas');
       setLogs([]);
       setTotal(0);
+    } finally {
+      if (!cancelledRef.current) setLoading(false);
     }
-    finally { setLoading(false); }
   }, [page, filterAction, filterResource, dateFrom, dateTo]);
 
-  useEffect(() => { fetchLogs(); }, [fetchLogs]);
+  useEffect(() => {
+    cancelledRef.current = false;
+    void fetchLogs();
+    return () => { cancelledRef.current = true; };
+  }, [fetchLogs]);
 
   const totalPages = Math.ceil(total / limit);
 
@@ -112,7 +150,7 @@ export function ActivityLog() {
           jadwal dan analitik. Kontrol tetap memakai state yang sama. */}
       <div className="flex flex-wrap items-end gap-3 rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-3 sm:p-4">
         <div>
-          <label htmlFor="log-filter-aksi" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Aksi</label>
+          <Label htmlFor="log-filter-aksi" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Aksi</Label>
           <NativeSelect id="log-filter-aksi" value={filterAction} onChange={e => { setFilterAction(e.target.value); setPage(1); }} className="h-10 w-full sm:min-w-40">
             <option value="">Semua aksi</option>
             <option value="create">Buat</option>
@@ -124,7 +162,7 @@ export function ActivityLog() {
           </NativeSelect>
         </div>
         <div>
-          <label htmlFor="log-filter-tipe" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Tipe resource</label>
+          <Label htmlFor="log-filter-tipe" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Tipe resource</Label>
           <NativeSelect id="log-filter-tipe" value={filterResource} onChange={e => { setFilterResource(e.target.value); setPage(1); }} className="h-10 w-full sm:min-w-40">
             <option value="">Semua tipe</option>
             <option value="event">Event</option>
@@ -135,11 +173,11 @@ export function ActivityLog() {
           </NativeSelect>
         </div>
         <div>
-          <label htmlFor="log-filter-dari" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Dari tanggal</label>
+          <Label htmlFor="log-filter-dari" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Dari tanggal</Label>
           <Input id="log-filter-dari" type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1); }} className="h-10 w-full sm:w-40" />
         </div>
         <div>
-          <label htmlFor="log-filter-sampai" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Sampai tanggal</label>
+          <Label htmlFor="log-filter-sampai" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">Sampai tanggal</Label>
           <Input id="log-filter-sampai" type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1); }} className="h-10 w-full sm:w-40" />
         </div>
         {(filterAction || filterResource || dateFrom || dateTo) && (
@@ -182,14 +220,14 @@ export function ActivityLog() {
                   {/* Content */}
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-[var(--wf-ink)]">
-                      <span className="font-semibold">{log.user_email}</span>
+                      <span className="font-semibold">{log.userEmail}</span>
                       {' '}
                       <span className="text-[var(--wf-ink-muted)]">{ACTION_LABELS[log.action] || log.action}</span>
-                      {log.resource_type && (
-                        <span className="text-[var(--wf-ink-muted)]"> {RESOURCE_LABELS[log.resource_type] || log.resource_type}</span>
+                      {log.resourceType && (
+                        <span className="text-[var(--wf-ink-muted)]"> {RESOURCE_LABELS[log.resourceType] || log.resourceType}</span>
                       )}
-                      {log.resource_id && (
-                        <span className="ml-1 rounded bg-[var(--wf-board-2)] px-1 py-0.5 font-mono text-[10px] text-[var(--wf-ink-muted)]">{log.resource_id.slice(0, 12)}</span>
+                      {log.resourceId && (
+                        <span className="ml-1 rounded bg-[var(--wf-board-2)] px-1 py-0.5 font-mono text-[10px] text-[var(--wf-ink-muted)]">{log.resourceId.slice(0, 12)}</span>
                       )}
                     </p>
                     {/* Details — ringkasan field yang dikenal, bukan JSON mentah */}
@@ -214,16 +252,16 @@ export function ActivityLog() {
                       </p>
                     )}
                     <p className="mt-0.5 text-[10px] text-[var(--wf-ink-muted)] sm:hidden">
-                      {new Date(log.created_at).toLocaleString('id-ID')}
-                      {log.ip_address && ` · ${log.ip_address}`}
+                      {new Date(log.createdAt).toLocaleString('id-ID')}
+                      {log.ipAddress && ` · ${log.ipAddress}`}
                     </p>
                   </div>
                   <div className="ml-auto hidden shrink-0 text-right sm:block">
-                    <time className="block text-[11px] tabular-nums text-[var(--wf-ink-muted)]" dateTime={log.created_at}>
-                      {new Date(log.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    <time className="block text-[11px] tabular-nums text-[var(--wf-ink-muted)]" dateTime={log.createdAt}>
+                      {new Date(log.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </time>
-                    {log.ip_address && (
-                      <span className="block text-[10px] text-[var(--wf-ink-muted)]">{log.ip_address}</span>
+                    {log.ipAddress && (
+                      <span className="block text-[10px] text-[var(--wf-ink-muted)]">{log.ipAddress}</span>
                     )}
                   </div>
                 </div>

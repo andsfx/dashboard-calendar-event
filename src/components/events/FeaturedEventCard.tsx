@@ -122,7 +122,7 @@ const FeaturedEventCard = memo(function FeaturedEventCard({ events, annualThemes
         <div className="bg-[var(--wf-board)] rounded-2xl p-6 border border-[var(--wf-rule)] shadow-sm">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-8 h-8 rounded-lg bg-[var(--wf-board-2)] flex items-center justify-center">
-              <Clock className="w-4 h-4 text-[var(--wf-ink-muted)]" />
+              <Clock className="w-4 h-4 text-[var(--wf-ink-muted)]" aria-hidden="true" />
             </div>
             <h3 className="text-sm font-semibold text-[var(--wf-ink-muted)] uppercase tracking-wider">Sedang berlangsung</h3>
           </div>
@@ -131,7 +131,7 @@ const FeaturedEventCard = memo(function FeaturedEventCard({ events, annualThemes
       ) : (
         <>
           <div className="flex items-center gap-2 mb-1">
-            <Zap className="w-5 h-5 text-emerald-500" />
+            <Zap className="w-5 h-5 text-emerald-500" aria-hidden="true" />
             <h3 className="text-sm font-semibold text-[var(--wf-ink-muted)] uppercase tracking-wider">
               Sedang berlangsung ({ongoingEvents.length})
             </h3>
@@ -148,8 +148,8 @@ const FeaturedEventCard = memo(function FeaturedEventCard({ events, annualThemes
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold mb-2 backdrop-blur-sm">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      LIVE NOW
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+                      Berlangsung
                     </span>
                     <h4 className="text-xl font-bold mt-1">{event.acara}</h4>
                   </div>

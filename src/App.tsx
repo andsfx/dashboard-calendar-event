@@ -40,7 +40,10 @@ const EventDetailModal = lazy(() => import('./components/modals/EventDetailModal
  * Suspense TERDEKAT menahan suspend saat chunk modal diunduh, supaya skeleton
  * halaman penuh (boundary rute di bawah) tidak berkedip di tengah interaksi.
  */
-function PublicEventDetailModal(props: ComponentProps<typeof EventDetailModal>) {
+function PublicEventDetailModal({
+  events: _adminEvents,
+  ...props
+}: ComponentProps<typeof EventDetailModal>) {
   // Modal harus tetap ter-mount saat `isOpen` turun ke false: Radix baru
   // mengembalikan fokus ke pemicu lewat `onCloseAutoFocus` saat dialog
   // menutup sendiri. Dulu `if (!props.isOpen) return null` mencabut seluruh
@@ -180,9 +183,11 @@ export default function App() {
       localStorage.setItem('theme', next ? 'dark' : 'light');
       setIsDark(next);
     };
-    const vt = (document as any).startViewTransition;
-    if (typeof vt === 'function') {
-      Promise.resolve(vt.call(document, commit)).catch(() => commit());
+    const startViewTransition = (document as Document & {
+      startViewTransition?: (callback: () => void) => Promise<unknown>;
+    }).startViewTransition;
+    if (typeof startViewTransition === 'function') {
+      Promise.resolve(startViewTransition.call(document, commit)).catch(() => commit());
     } else {
       commit();
     }
@@ -307,7 +312,10 @@ export default function App() {
   useEffect(() => { if (!visibleMonths.includes(activeMonth)) setActiveMonth('Semua'); }, [visibleMonths, activeMonth, setActiveMonth]);
 
   useEffect(() => {
-    if (isLoading) return;
+    // Tunggu sesi selesai dicek: `isLoading` event hanya menandakan fetch
+    // kanal data, bukan status auth. Redirect berbasis role yang belum
+    // diketahui bisa menendang tenant ke halaman yang salah.
+    if (auth.isLoading || isLoading) return;
     if (permissions.isTenantRelation && !permissions.canEditEvents) {
       if (location.pathname.startsWith('/dashboard')) navigate('/tenant-survey-results', { replace: true });
       return;
@@ -317,7 +325,7 @@ export default function App() {
     if (!allowedDashboardPaths.has(dashboardPath)) {
       navigate(getDefaultAppPath(permissions), { replace: true });
     }
-  }, [allowedDashboardPaths, dashboardPath, defaultDashboardPath, isLoading, location.pathname, navigate, permissions]);
+  }, [auth.isLoading, allowedDashboardPaths, dashboardPath, defaultDashboardPath, isLoading, location.pathname, navigate, permissions]);
 
   // ─── Build sub-props for DashboardPage ───────────────────────
   const dpAuth: DashboardPageAuth = { user: auth.user, isSuperadmin: auth.isSuperadmin, login: auth.login };
@@ -396,7 +404,7 @@ export default function App() {
             isOpen={showDetailModal}
             event={detailEvent}
             onClose={() => { setShowDetailModal(false); setDetailEvent(null); }}
-            events={events}
+            events={publicEvents}
           />
         </Suspense>
       } />
@@ -420,7 +428,7 @@ export default function App() {
             isOpen={showDetailModal}
             event={detailEvent}
             onClose={() => { setShowDetailModal(false); setDetailEvent(null); }}
-            events={events}
+            events={publicEvents}
           />
         </Suspense>
       } />

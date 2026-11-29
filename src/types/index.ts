@@ -331,7 +331,7 @@ export interface PublicAgendaItem {
   contributionType: CollaborationContributionType;
   publicActivityTitle: string;
   publicActivitySummary: string;
-  status: Exhibition['status'];
+  status: ExhibitionLeadStatus;
   slotDate: string;
   startTime: string;
   endTime: string;

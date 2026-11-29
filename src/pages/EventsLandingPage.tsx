@@ -295,17 +295,12 @@ function HighlightEventCard({
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    // Sel "Detik" butuh detak per detik; interval 60 s membuat angka detik
-    // melompat 60 seperti jam rusak.
     const t = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(t);
-  }, []);
 
   const cat = (event.categories?.length ? event.categories[0] : event.category) || 'Umum';
   const catColor = CATEGORY_COLORS[cat] ?? CATEGORY_COLORS.Umum ?? '#00918e';
   const countdown = getCountdown(event.dateStr, now, event.jam);
-  const isLive = event.status === 'ongoing';
-  const isRecurring = isRecurringEvent(event);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-[var(--radius-campaign-card)] border border-[var(--border-subtle)] bg-[var(--wf-board)] shadow-[var(--shadow-card-soft)]">
@@ -831,12 +826,19 @@ export function EventsLandingPage({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const nextQ = searchInput.trim();
-      if (nextQ === qParam) return;
+      // Functional updater memakai searchParams TERBARU: klik filter waktu
+      // dalam jendela 300 ms tidak boleh dihapus oleh debounce lama.
+      setSearchParams(prev => {
+        if (nextQ === (prev.get('q') ?? '')) return prev;
+        const next = new URLSearchParams(prev);
+        if (nextQ) next.set('q', nextQ);
+        else next.delete('q');
+        return next;
+      }, { replace: true });
       lastPushedQ.current = nextQ;
-      setParam('q', nextQ || null);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [searchInput, qParam]);
+  }, [searchInput, setSearchParams]);
 
   const clearSearch = () => {
     setSearchInput('');

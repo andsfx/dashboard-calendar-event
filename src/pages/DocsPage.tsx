@@ -142,7 +142,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
 
         <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
           {/* Daftar isi */}
-          <RevealSection as="aside" className="lg:sticky lg:top-20 lg:self-start">
+          <aside className="lg:sticky lg:top-20 lg:self-start">
             <nav aria-label="Daftar isi dokumentasi" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--wf-board)] p-4">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--wf-ink-muted)]">
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -174,7 +174,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
                 ))}
               </ul>
             </nav>
-          </RevealSection>
+          </aside>
 
           <div className="min-w-0">
             {/* Saringan audiens */}
@@ -191,7 +191,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
                       onClick={() => setAudience(item.id)}
                       aria-pressed={active}
                       title={item.hint}
-                      className={`inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition h-auto rounded-full! active:translate-y-0! ${
+                      className={`inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition h-auto active:translate-y-0! ${
                         active
                           ? 'border-[var(--wf-accent)]! bg-[var(--wf-accent)] text-[var(--wf-accent-ink)] hover:bg-[var(--wf-accent)]! hover:text-[var(--wf-accent-ink)]!'
                           : 'border-[var(--wf-rule)]! bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:border-[var(--wf-accent)]! hover:text-[var(--wf-accent)]! hover:bg-[var(--wf-board)]!'
@@ -217,7 +217,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
                   value={query}
                   onChange={event => setQuery(event.target.value)}
                   placeholder="Cari fitur, mis. kalender, sponsor, survei…"
-                  className="w-full rounded-full border border-[var(--wf-rule)]! bg-[var(--wf-board)]! py-2.5 pl-10 pr-4 text-sm text-[var(--wf-ink)] outline-none transition focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! dark:placeholder-slate-400 h-auto rounded-full! dark:bg-[var(--wf-board)]!"
+                  className="min-h-11 w-full rounded-full border border-[var(--wf-rule)]! bg-[var(--wf-board)]! py-2.5 pl-10 pr-4 text-sm text-[var(--wf-ink)] outline-none transition focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! dark:placeholder:text-[var(--wf-ink-muted)] h-auto"
                 />
               </div>
               <p className="mt-2 text-xs text-[var(--wf-ink-muted)]" role="status" aria-live="polite">
@@ -238,14 +238,14 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
 
             <div className="space-y-12">
               {filtered.map(section => (
-                <RevealSection
-                  key={section.id}
-                  id={section.id}
-                  className="scroll-mt-24"
-                  refreshKey={`${filtered.length}:${filtered[0]?.id ?? ''}`}
-                >
-                  <h2 data-reveal-item className="text-2xl font-bold tracking-tight">{section.label}</h2>
-                  <p data-reveal-item className="mt-2 max-w-3xl text-sm leading-6 text-[var(--wf-ink-muted)]">{section.intro}</p>
+                <div key={section.id} id={section.id} className="scroll-mt-24">
+                  <RevealSection
+                    className="scroll-mt-24"
+                    refreshKey={`${filtered.length}:${filtered[0]?.id ?? ''}`}
+                  >
+                    <h2 data-reveal-item className="text-2xl font-bold tracking-tight">{section.label}</h2>
+                    <p data-reveal-item className="mt-2 max-w-3xl text-sm leading-6 text-[var(--wf-ink-muted)]">{section.intro}</p>
+                  </RevealSection>
 
                   <div className="mt-6 space-y-10">
                     {section.groups.map(group => (
@@ -326,7 +326,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
                       </div>
                     ))}
                   </div>
-                </RevealSection>
+                </div>
               ))}
             </div>
           </div>

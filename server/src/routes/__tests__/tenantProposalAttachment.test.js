@@ -31,12 +31,12 @@ const REJECTION = 'Lampiran harus PDF, Word (DOC/DOCX), PNG, atau JPEG.';
  * Seluruh chain `layer.route.stack` dijalankan berurutan, bukan hanya layer
  * pertama, supaya handler async-nya benar-benar dieksekusi.
  */
-async function presign(contentType, originalName = 'materi.png') {
+async function presign(contentType, originalName = 'materi.png', size = 1024) {
   const { default: router } = await import('../tenantProposals.js');
   const req = {
     method: 'POST',
     url: ATTACHMENT_PATH,
-    body: { contentType, originalName },
+    body: { contentType, originalName, size },
     headers: {},
     ip: '127.0.0.1',
     socket: {},
@@ -131,7 +131,8 @@ describe('POST /tenant-event-proposals/attachment — ContentType dipatok', () =
   it('menandatangani content-type pada URL presign gambar', async () => {
     const { body } = await presign('image/png', 'materi.png');
 
-    expect(signedHeaders(body.uploadUrl)).toBe('content-type;host');
+    // `size` kini wajib → `content-length` ikut ditandatangani (batas 20MB terjaga).
+    expect(signedHeaders(body.uploadUrl)).toBe('content-length;content-type;host');
   });
 
   it('menandatangani content-type juga untuk dokumen (jalur lama ikut dikeraskan)', async () => {

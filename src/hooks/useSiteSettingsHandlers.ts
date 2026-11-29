@@ -17,6 +17,8 @@ export type SiteSettingsHandlersDeps = {
 };
 
 export interface SiteSettingsHandlersResult {
+  /** Gagal memuat setting/album/area — dipakai dashboard untuk banner error. */
+  loadError: string | null;
   showLoginModal: boolean;
   setShowLoginModal: (v: boolean) => void;
   showInstagramSettings: boolean;
@@ -86,11 +88,14 @@ export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSet
   // Satu kegagalan muat = satu toast. Tiga pemanggilan (instagram, hero, album)
   // gagal bersamaan biasanya karena akar yang sama (server/jaringan), jadi
   // dilaporkan sekali, bukan tiga toast berderet.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const loadErrorReportedRef = useRef(false);
   const reportLoadError = useCallback(() => {
-    if (!showLoadErrors || loadErrorReportedRef.current) return;
+    if (loadErrorReportedRef.current) return;
     loadErrorReportedRef.current = true;
-    showToast('error', 'Gagal memuat pengaturan', 'Sebagian konten gagal dimuat karena koneksi atau server. Muat ulang halaman untuk mencoba lagi.');
+    const message = 'Sebagian konten gagal dimuat karena koneksi atau server. Muat ulang halaman untuk mencoba lagi.';
+    setLoadError(showLoadErrors ? message : null);
+    if (showLoadErrors) showToast('error', 'Gagal memuat pengaturan', message);
   }, [showLoadErrors, showToast]);
 
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -174,6 +179,7 @@ export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSet
   }, [logout, showToast]);
 
   return {
+    loadError,
     showLoginModal, setShowLoginModal,
     showInstagramSettings, setShowInstagramSettings,
     instagramPosts,

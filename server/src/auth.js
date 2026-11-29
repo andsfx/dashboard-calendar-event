@@ -125,15 +125,25 @@ export const VIEWER_READ_ACTIONS = new Set([
 export const READ_ONLY_ACTIONS = DEMO_READ_ACTIONS;
 
 /**
+ * Role internal yang dikenal `canPerformAdminAction`. `eo_tenant` dan
+ * `tenant_relation` tetap lolos seperti kontrak lama (tiket #38), tetapi role
+ * di luar daftar ini ditolak — bukan lagi fail-open untuk nilai apa pun.
+ */
+const ADMIN_ACTION_ROLES = new Set([...STAFF_ROLES, 'eo_tenant', 'tenant_relation']);
+
+/**
  * Boleh tidak role ini menjalankan aksi admin tersebut?
  *
  * Kontrak (dikunci di roleMatrix.test.js — ubah keduanya bersamaan):
  *   - role baca-saja (`demo`/`viewer`) = ALLOWLIST: aksi di luar daftar
  *     ditolak, jadi aksi tulis baru otomatis tertutup untuk mereka.
- *   - role lain (superadmin/admin/eo_tenant/tenant_relation) = default-ALLOW
- *     di lapisan ini — mereka tidak dibatasi allowlist apa pun. Batas tulis
- *     mereka ditegakkan di ROUTE oleh `requireRole` (dan guard per-aksi
- *     seperti scope eo_tenant), BUKAN di sini.
+ *   - role internal yang dikenal (superadmin/admin/eo_tenant/tenant_relation) =
+ *     default-ALLOW di lapisan ini — batas tulis mereka ditegakkan di ROUTE
+ *     oleh `requireRole` (dan guard per-aksi seperti scope eo_tenant), BUKAN
+ *     di sini.
+ *   - role di luar daftar itu = DENY (fail-closed). Sebelumnya nilai apa pun
+ *     yang bukan demo/viewer otomatis ALLOW; salah ketik role di DB bisa
+ *     memberi akses tulis tanpa pernah lolos `requireRole`.
  *
  * Konsekuensi yang disengaja: menambahkan role baru ke `ADMIN_READ_ROLES`
  * (`auth.js:65`) atau memperluas `STAFF_ROLES` memberinya akses tulis penuh
@@ -143,7 +153,10 @@ export const READ_ONLY_ACTIONS = DEMO_READ_ACTIONS;
 export function canPerformAdminAction(role, action) {
   if (role === DEMO_ROLE) return DEMO_READ_ACTIONS.has(action);
   if (role === VIEWER_ROLE) return VIEWER_READ_ACTIONS.has(action);
-  return true; // default-allow staff: batas tulis ditegakkan requireRole per-route
+  // Fail-closed: hanya role internal yang dikenal yang lolos default. Role
+  // tak dikenal (mis. salah ketik di DB) TIDAK otomatis mendapat akses tulis;
+  // batas tulis sebenarnya tetap ditegakkan requireRole per-route.
+  return ADMIN_ACTION_ROLES.has(role);
 }
 
 /**
@@ -390,9 +403,10 @@ export function requireRole(allowedRoles = STAFF_ROLES) {
       return res.status(401).json({ success: false, error: 'Tidak terautentikasi — silakan login' });
     }
     if (!allowedRoles.includes(auth.user.role)) {
+      // Pesan generik: daftar role internal tidak boleh bocor ke klien.
       return res.status(403).json({
         success: false,
-        error: `Akses ditolak. Butuh role: ${allowedRoles.join(' atau ')}`,
+        error: 'Akses ditolak. Akunmu tidak punya izin untuk tindakan ini.',
       });
     }
     req.auth = auth;
@@ -464,9 +478,9 @@ export function stripPii(row, fields = ['pic', 'phone', 'pic_name', 'pic_phone',
  * ikut didaftarkan karena pencocokan memakai flag `/i`: `namaEO` → `namaeo`,
  * `penanggungJawab` → `penanggungjawab`.
  */
-const PII_NAME_KEY = /^(pic|contact|contact_name|pic_name|leasing_pic|marcomm_pic|respondent_name|nama|nama_.*|kontak|penanggungjawab|penanggung_jawab|nama_eo|namaeo)$/i;
-/** Kunci nomor telepon (disamarkan `maskPhone`). `nomorHp`/`nohp` = field SIK. */
-const PII_PHONE_KEY = /^(phone|pic_phone|tenant_phone|respondent_phone|telepon|telp|hp|no_hp|nohp|nomorhp|nomortelepon|nomor_telepon|notelp)$/i;
+const PII_NAME_KEY = /^(pic|contact|contact_name|contactname|pic_name|leasing_pic|marcomm_pic|respondent_name|nama|nama_.*|kontak|penanggungjawab|penanggung_jawab|nama_eo|namaeo|menyetujuinama|menyetujuiorg)$/i;
+/** Kunci nomor telepon / nomor rekening (disamarkan `maskPhone`). `nomorHp`/`nohp` = field SIK, `vaBank` = nomor VA surat. */
+const PII_PHONE_KEY = /^(phone|pic_phone|tenant_phone|respondent_phone|telepon|telp|hp|no_hp|nohp|nomorhp|nomortelepon|nomor_telepon|notelp|vabank)$/i;
 /** Kunci email (disamarkan `maskEmail`). */
 const PII_EMAIL_KEY = /^(email|tenant_email|respondent_email)$/i;
 /**

@@ -22,6 +22,7 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 import { requireRole, logActivity } from './auth.js';
+import { enforceRateLimit } from './lib/rateLimit.js';
 
 // ─── R2 client (mirror api/r2-upload.js) ─────────────────────────
 const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID || '';
@@ -293,6 +294,9 @@ router.use((_req, res, next) => {
 
 // ─── POST /r2/presign ────────────────────────────────────────────
 router.post('/presign', requireRole(['superadmin', 'admin']), async (req, res, next) => {
+  // 60 presign / menit / IP — cukup untuk unggah batch normal, tetapi
+  // membatasi akun kompromi yang mencoba membuka banyak URL tanda tangan.
+  if (!enforceRateLimit(req, res, 'r2-presign', 60, 60_000)) return;
   try {
     const { fileName, contentType, folder, originalName, size } = req.body || {};
 
@@ -335,6 +339,7 @@ router.post('/presign', requireRole(['superadmin', 'admin']), async (req, res, n
 
 // ─── POST /r2/delete ─────────────────────────────────────────────
 router.post('/delete', requireRole(['superadmin', 'admin']), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'r2-delete', 60, 60_000)) return;
   try {
     const { fileName } = req.body || {};
     const safe = validateExistingKey(fileName);
@@ -349,4 +354,4 @@ router.post('/delete', requireRole(['superadmin', 'admin']), async (req, res, ne
 });
 
 export default router;
-export { R2_BUCKET, R2_PUBLIC_URL };
+export { R2_BUCKET, R2_PUBLIC_URL, R2 as r2Client };

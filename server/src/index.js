@@ -52,6 +52,7 @@ import exhibitionsRouter from './routes/exhibitions.js';
 import tenantProposalsRouter from './routes/tenantProposals.js';
 import tenantParticipationsRouter from './routes/tenantParticipations.js';
 import { buildOriginMatcher } from './lib/corsOrigin.js';
+import { mapPgInputError } from './lib/pgErrors.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -117,16 +118,29 @@ app.use((_req, res) => {
 // Error handler terakhir — selalu envelope JSON.
 // eslint-disable-next-line no-unused-vars
 app.use((err, _req, res, _next) => {
+  // Detail koneksi (host/port/driver pg) hanya ke log server — klien menerima
+  // pesan generik. `db.js` menyisipkan lastError ke err.message.
+  if (err?.code === 'DB_UNAVAILABLE') {
+    console.error('[api] database tidak tersedia:', err?.message || err);
+    return res.status(503).json({ success: false, error: 'Database tidak tersedia. Coba lagi beberapa saat.' });
+  }
+
+  // SQLSTATE dari input klien (22P02 UUID/array, 22007 tanggal, 23503 FK,
+  // 22001 terlalu panjang, 23514 CHECK) → 400 dengan pesan yang bisa
+  // ditindaklanjuti, bukan 500 generik. Pemetaan dipusatkan di lib/pgErrors.js.
+  const inputError = mapPgInputError(err);
+  if (inputError) {
+    return res.status(inputError.status).json({ success: false, error: inputError.error });
+  }
+
   const status = err?.status || err?.statusCode || 500;
   const isServerError = status >= 500;
   // 4xx = pesan yang memang disusun untuk pengguna. 5xx = pesan internal
   // (termasuk teks Postgres seperti "date/time field value out of range")
   // yang tidak boleh keluar ke klien, apalagi klien anonim.
-  const message = err?.code === 'DB_UNAVAILABLE'
-    ? (err.message || 'Database tidak tersedia')
-    : isServerError
-      ? 'Terjadi kesalahan server. Coba lagi.'
-      : (err?.message || 'Terjadi kesalahan server');
+  const message = isServerError
+    ? 'Terjadi kesalahan server. Coba lagi.'
+    : (err?.message || 'Terjadi kesalahan server');
   if (isServerError) console.error('[api] error:', err?.stack || err);
   res.status(status).json({ success: false, error: message });
 });

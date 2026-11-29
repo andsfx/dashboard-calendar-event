@@ -330,7 +330,6 @@ export function DashboardPage({
           onEmailLogin={auth.login}
           showCrudModal={modalState.showCrudModal}
           onCloseCrudModal={() => { modalState.setShowCrudModal(false); modalData.setEditingEvent(null); modalData.setInitialEventData(null); }}
-          onSaveBatch={handlers.handleSaveBatch}
           onSave={handlers.handleSave}
           editingEvent={modalData.editingEvent}
           events={events.events}

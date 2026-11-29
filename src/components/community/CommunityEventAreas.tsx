@@ -83,7 +83,7 @@ function AreaMedia({ area, photoCount, clickable, onOpen }: {
 export function CommunityEventAreas({ areas, isLoading = false }: Props) {
   const [lightbox, setLightbox] = useState<{ areaId: string; index: number } | null>(null);
   const [photosByArea, setPhotosByArea] = useState<Record<string, AreaPhoto[]>>({});
-  const [loadingAreaId, setLoadingAreaId] = useState<string | null>(null);
+  const [photoErrorAreaId, setPhotoErrorAreaId] = useState<string | null>(null);
 
   const visible = areas.filter(a => a.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
   const empty = visible.length === 0;
@@ -93,16 +93,16 @@ export function CommunityEventAreas({ areas, isLoading = false }: Props) {
   const openArea = useCallback(async (area: EventArea) => {
     if (!area.photoCount || area.photoCount <= 0) return;
     setLightbox({ areaId: area.id, index: 0 });
+    setPhotoErrorAreaId(null);
     if (photosByArea[area.id]) return;
-    setLoadingAreaId(area.id);
     try {
       const fetched = await fetchAreaPhotos(area.id);
       setPhotosByArea(m => ({ ...m, [area.id]: fetched }));
       if (fetched.length === 0) setLightbox(cur => (cur?.areaId === area.id ? null : cur));
     } catch {
-      setLightbox(cur => (cur?.areaId === area.id ? null : cur));
-    } finally {
-      setLoadingAreaId(cur => (cur === area.id ? null : cur));
+      // Jangan tutup lightbox diam-diam: pengunjung perlu tahu foto gagal
+      // dimuat dan bisa menutup/mencoba lagi sendiri.
+      setPhotoErrorAreaId(area.id);
     }
   }, [photosByArea]);
 
@@ -117,9 +117,9 @@ export function CommunityEventAreas({ areas, isLoading = false }: Props) {
     return () => { document.body.style.overflow = ''; };
   }, [lightboxVisible]);
 
-  const lightboxLoading = lightboxVisible && photos.length === 0;
+  const lightboxLoading = lightboxVisible && photos.length === 0 && !photoErrorAreaId;
   const lightboxArea = lightbox ? visible.find(a => a.id === lightbox.areaId) : undefined;
-
+  const hasPhotoError = lightbox !== null && photoErrorAreaId === lightbox.areaId;
   if (!isLoading && empty) return null;
 
   return (
@@ -184,7 +184,23 @@ export function CommunityEventAreas({ areas, isLoading = false }: Props) {
         {/* Lightbox foto area — klik kartu (portal ke body: RevealSection pakai transform,
             tanpa portal overlay fixed terjebak di dalam section & tidak menutupi header) */}
         {lightboxVisible && lightboxArea && createPortal(
-          lightboxLoading ? (
+          hasPhotoError ? (
+            <div
+              className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-slate-950/85"
+              onClick={closeLightbox}
+              role="alertdialog"
+              aria-modal="true"
+              aria-label={`Foto ${lightboxArea.name} gagal dimuat`}
+            >
+              <Camera className="h-8 w-8 text-white/80" aria-hidden="true" />
+              <p className="max-w-sm px-6 text-center text-sm text-white/80">
+                Foto {lightboxArea.name} belum bisa dimuat. Periksa koneksi kamu, lalu buka lagi kartu area ini.
+              </p>
+              <Button type="button" onClick={closeLightbox} className="mt-2 h-auto rounded-full px-5 py-2.5 text-sm font-semibold">
+                Tutup
+              </Button>
+            </div>
+          ) : lightboxLoading ? (
             <div
               className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-slate-950/85"
               onClick={closeLightbox}

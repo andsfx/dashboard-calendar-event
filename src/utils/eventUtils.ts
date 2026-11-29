@@ -491,19 +491,19 @@ export function generateRecurringDates(startDate: string, rule: RecurrenceRule):
     }
   } else if (rule.frequency === 'monthly') {
     const dayOfMonth = rule.dayOfMonth ?? start.getDate();
-    let current = new Date(start.getFullYear(), start.getMonth(), dayOfMonth);
-    if (current < start) {
-      current.setMonth(current.getMonth() + 1);
-    }
-    while (current <= end) {
-      // Handle bulan yang tidak punya tanggal tersebut (misal 31 Februari)
-      const actualDay = current.getDate();
-      if (actualDay === dayOfMonth) {
-        dates.push(fmtDate(current));
-      }
-      current.setMonth(current.getMonth() + 1);
-      // Reset ke dayOfMonth karena setMonth bisa overflow
-      current.setDate(dayOfMonth);
+    // Iterasi per bulan kalender. `Date.setMonth` pada tanggal 29/30/31
+    // meluap ke bulan berikutnya (31 Feb → 3 Mar), sehingga bulan yang punya
+    // tanggal tersebut bisa terlewat — atau seluruh tanggal hilang bila
+    // startDate bukan di dayOfMonth.
+    let year = start.getFullYear();
+    let month = start.getMonth();
+    while (true) {
+      const candidate = new Date(year, month, dayOfMonth);
+      if (candidate > end) break;
+      const sameMonth = candidate.getFullYear() === year && candidate.getMonth() === month;
+      if (sameMonth && candidate >= start) dates.push(fmtDate(candidate));
+      month += 1;
+      if (month > 11) { month = 0; year += 1; }
     }
   } else if (rule.frequency === 'custom') {
     const interval = rule.interval ?? 1;

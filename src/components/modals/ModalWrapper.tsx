@@ -92,10 +92,10 @@ export function ModalWrapper({
           event.preventDefault();
           target.focus();
         }}
-        className={`w-full bg-transparent p-0 ring-0 shadow-none outline-none ${maxWidth} sm:${maxWidth} ${className}`}
+        className={`w-full bg-transparent p-0 ring-0 shadow-none outline-none ${maxWidth} ${className}`}
         style={width ? { width: `min(${width}, calc(100vw - 2rem))`, maxWidth: '100%' } : undefined}
       >
-        {!ariaLabelledBy && <DialogTitle className="sr-only">{ariaLabel}</DialogTitle>}
+        <DialogTitle className="sr-only">{ariaLabel}</DialogTitle>
         {children}
       </DialogContent>
     </Dialog>

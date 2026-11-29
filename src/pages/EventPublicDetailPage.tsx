@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { downloadBlob } from '../lib/download';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, CalendarPlus, CalendarSync, Check, Download, Link2, MapPin, MessageCircle, RefreshCw, Zap } from 'lucide-react';
@@ -17,7 +17,6 @@ import { isMultiDayEvent, getEventDuration, isRecurringEvent } from '../utils/ev
 import { usePageMeta } from '../utils/pageMeta';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { Button } from '../components/shadcn/button';
-import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 
 interface Props {
   isDark: boolean;
@@ -36,20 +35,29 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
   // Album foto dipakai sebagai fallback poster bila event belum punya poster unggahan.
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   /** Status discoverability survey kepuasan — hanya untuk event yang sudah lewat. */
-  const [surveyStatus, setSurveyStatus] = useState<{ is_active: boolean; has_config: boolean } | null>(null);
+  const [surveyStatus, setSurveyStatus] = useState<{ isActive: boolean; hasConfig: boolean } | null>(null);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      // Parameter kosong: jangan biarkan skeleton berjalan selamanya.
+      setEvent(null);
+      setIsLoading(false);
+      return;
+    }
     let cancelled = false;
     setIsLoading(true);
     setFetchError(false);
+    setEvent(null);
     fetchEventById(id)
       .then((row) => {
         if (cancelled) return;
         setEvent(row);
       })
       .catch(() => {
-        if (!cancelled) setFetchError(true);
+        if (!cancelled) {
+          setEvent(null);
+          setFetchError(true);
+        }
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -108,12 +116,16 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
     return buildIcsBlob(event) !== null;
   }, [event]);
 
+  const copiedTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => { if (copiedTimerRef.current !== undefined) window.clearTimeout(copiedTimerRef.current); }, []);
+
   const handleCopyLink = async () => {
     if (!shareUrl) return;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copiedTimerRef.current !== undefined) window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
     } catch { /* ignore */ }
   };
 
@@ -160,7 +172,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
 
         {/* Error state */}
         {!isLoading && fetchError && (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
+          <div role="alert" className="flex flex-col items-center justify-center py-24 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
               <RefreshCw className="h-7 w-7 text-red-500 dark:text-red-400" aria-hidden="true" />
             </div>
@@ -197,8 +209,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
         )}
 
         {/* Event detail */}
-        {!isLoading && event && (
-          <RevealSection as="div" refreshKey={`${event.id}:${event.status}`}>
+        {!isLoading && !fetchError && event && (
           <article className="space-y-6">
             {/* Header card */}
             <div
@@ -219,7 +230,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
                 <CategoryBadges categories={event.categories} />
                 {event.status === 'ongoing' && (
                   <span className="flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                    <Zap className="h-3 w-3" aria-hidden="true" /> Live
+                    <Zap className="h-3 w-3" aria-hidden="true" /> Berlangsung
                   </span>
                 )}
                 {isMultiDay && (
@@ -304,8 +315,8 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
 
             {/* Survey CTA untuk event past */}
             {event.status === 'past' && isSurveyPromoted(surveyStatus) && (
-              <a
-                href={`/survey/${event.id}`}
+              <Link
+                to={`/survey/${event.id}`}
                 className="flex items-center gap-3 rounded-xl border border-[var(--wf-accent)]/40 bg-[var(--wf-accent-soft)] p-3.5 transition hover:bg-[var(--wf-accent-soft)]"
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--wf-accent-soft)]">
@@ -316,10 +327,10 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
                   <p className="text-[11px] text-[var(--wf-accent)]">Bantu kami meningkatkan kualitas layanan</p>
                 </div>
                 <span className="shrink-0 rounded-lg bg-[var(--wf-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--wf-accent-ink)]">Isi survei</span>
-              </a>
+              </Link>
             )}
 
-            {event.status === 'past' && surveyStatus?.has_config === true && surveyStatus.is_active === false && (
+            {event.status === 'past' && surveyStatus?.hasConfig === true && surveyStatus.isActive === false && (
               <p className="rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3.5 py-3 text-xs text-[var(--wf-ink-muted)]">
                 Survei kepuasan untuk event ini sedang tidak dibuka.
               </p>
@@ -327,7 +338,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
 
             {/* Foto event (read-only) */}
             <div className="rounded-[1.5rem] border border-[var(--border-subtle)] bg-[var(--wf-board)] p-4  ">
-              <EventPhotoGallery eventId={event.id} eventName={event.acara} canUpload={false} />
+              <EventPhotoGallery eventId={event.id} canUpload={false} />
             </div>
 
             {/* Tenant di event ini — booth & voucher approved (fitur partisipasi tenant) */}
@@ -343,7 +354,6 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
               </Link>
             </div>
           </article>
-          </RevealSection>
         )}
       </main>
 

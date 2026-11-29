@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Calendar, FileEdit, Save } from 'lucide-react';
+import { FileEdit, Save } from 'lucide-react';
 import { DraftEventItem, DraftProgress, EventItem, EventModel, DayTimeSlot, EventType, RecurrenceRule, RecurrenceFrequency, EventArea } from '../../types';
-import { createId, parseDateStrLocal, getDateRange, generateRecurringDates, MONTH_NAMES } from '../../utils/eventUtils';
+import { createId, parseDateStrLocal, getDateRange, generateRecurringDates } from '../../utils/eventUtils';
 import { findAreaConflicts } from '../../utils/areaConflict';
 import { getDraftDateMeta, getDraftSuggestions, getSuggestionPlaceholder } from '../../utils/draftUtils';
 import { ModalWrapper } from './ModalWrapper';
@@ -107,6 +107,29 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
   const lokasiSuggestions = getDraftSuggestions(suggestionSource, 'lokasi');
   const eoSuggestions = getDraftSuggestions(suggestionSource, 'eo');
 
+  // Konflik area untuk seluruh tanggal rekuransi, bukan hanya tanggal dasar.
+  const conflictEvents = useMemo(() => {
+    if (!areaId) return [];
+    const excludeId = editingDraft?.id;
+    if (form.eventType === 'recurring' && form.dateStr && form.recurrenceEndDate) {
+      const rule: RecurrenceRule = {
+        frequency: form.recurrenceFrequency,
+        daysOfWeek: form.recurrenceDaysOfWeek,
+        dayOfMonth: form.recurrenceDayOfMonth,
+        interval: form.recurrenceInterval,
+        endDate: form.recurrenceEndDate,
+      };
+      const seen = new Map<string, EventItem>();
+      for (const dateStr of generateRecurringDates(form.dateStr, rule)) {
+        for (const ev of findAreaConflicts(areaId, dateStr, undefined, excludeId, events)) {
+          seen.set(ev.id, ev);
+        }
+      }
+      return [...seen.values()];
+    }
+    return findAreaConflicts(areaId, form.dateStr, form.isMultiDay ? form.dateEnd || undefined : undefined, excludeId, events);
+  }, [areaId, form, editingDraft, events]);
+
   useEffect(() => {
     if (editingDraft) {
       // Determine eventType from existing draft data
@@ -116,6 +139,12 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
       } else if (editingDraft.isMultiDay) {
         eventType = 'multi_day';
       }
+
+      // Draft hanya menyimpan satu tanggal, bukan aturan rekuransi penuh.
+      // Pertahankan hari dan tanggal yang sudah ada agar membuka edit tidak
+      // mengosongkan jadwal; pengguna bisa memperpanjang tanggal akhir.
+      const draftDate = parseDateStrLocal(editingDraft.dateStr);
+      const draftWeekday = draftDate?.getDay();
 
       setForm({
         dateStr: editingDraft.dateStr,
@@ -139,10 +168,10 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
         progress: editingDraft.progress,
         eventType,
         recurrenceFrequency: 'weekly',
-        recurrenceDaysOfWeek: [],
-        recurrenceDayOfMonth: 1,
+        recurrenceDaysOfWeek: draftWeekday === undefined ? [] : [draftWeekday],
+        recurrenceDayOfMonth: draftDate?.getDate() ?? 1,
         recurrenceInterval: 7,
-        recurrenceEndDate: '',
+        recurrenceEndDate: editingDraft.dateEnd || editingDraft.dateStr,
         organizationId: editingDraft.organizationId || '',
       });
     } else {
@@ -153,6 +182,12 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
     setOverrideAck(false);
     setIsSubmitting(false);
   }, [editingDraft, isOpen]);
+
+  // Persetujuan konflik hanya sah untuk area/jadwal yang dilihat saat dicentang.
+  useEffect(() => {
+    setOverrideAck(false);
+    setErrors(prev => (prev.areaConflict ? { ...prev, areaConflict: '' } : prev));
+  }, [areaId, form.dateStr, form.dateEnd, form.isMultiDay, form.eventType, form.recurrenceFrequency, form.recurrenceDaysOfWeek, form.recurrenceDayOfMonth, form.recurrenceInterval, form.recurrenceEndDate]);
 
   if (!isOpen) return null;
 
@@ -288,8 +323,8 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
     if (form.eventType === 'recurring') {
       if (!form.recurrenceEndDate) {
         nextErrors.recurrenceEndDate = 'Tanggal akhir recurring wajib diisi';
-      } else if (form.dateStr && form.recurrenceEndDate <= form.dateStr) {
-        nextErrors.recurrenceEndDate = 'Tanggal akhir harus setelah tanggal mulai';
+      } else if (form.dateStr && form.recurrenceEndDate < form.dateStr) {
+        nextErrors.recurrenceEndDate = 'Tanggal akhir tidak boleh sebelum tanggal mulai';
       }
       if ((form.recurrenceFrequency === 'weekly' || form.recurrenceFrequency === 'biweekly') && form.recurrenceDaysOfWeek.length === 0) {
         nextErrors.recurrenceDaysOfWeek = 'Pilih minimal 1 hari';
@@ -311,8 +346,13 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
     }
 
     // Anti double-booking: blok simpan bila ada konflik area dan belum di-override
-    const activeConflicts = findAreaConflicts(areaId, form.dateStr, form.isMultiDay ? form.dateEnd || undefined : undefined, editingDraft?.id, events);
-    if (activeConflicts.length > 0 && !overrideAck) return;
+    if (conflictEvents.length > 0 && !overrideAck) {
+      setErrors(prev => ({
+        ...prev,
+        areaConflict: 'Area ini sudah dipakai event lain pada tanggal tersebut. Centang izin bentrok atau ubah area/tanggal.',
+      }));
+      return;
+    }
 
     // For recurring drafts, validate that dates would be generated
     if (form.eventType === 'recurring' && form.dateStr && form.recurrenceEndDate) {
@@ -332,25 +372,30 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
 
     const meta = getDraftDateMeta(form.dateStr);
     setIsSubmitting(true);
-    const success = await onSave({
-      ...(editingDraft?.id ? { id: editingDraft.id, rowIndex: editingDraft.rowIndex } : { id: createId(), rowIndex: 0 }),
-      ...form,
-      category: form.categories[0] || 'Umum',
-      isMultiDay: form.eventType === 'multi_day',
-      // eksplisit ''/[] saat non-multi-day — undefined di-skip mapper draftItemToDbRow
-      // sehingga date_end/day_time_slots lama bertahan di DB (bug serupa event)
-      dateEnd: form.eventType === 'multi_day' ? form.dateEnd : '',
-      dayTimeSlots: form.eventType === 'multi_day' ? form.dayTimeSlots : [],
-      eventType: form.eventType,
-      areaId: areaId || null,
-      isRecurring: form.eventType === 'recurring',
-      ...meta,
-      published: editingDraft?.published ?? false,
-      publishedAt: editingDraft?.publishedAt || '',
-      deleted: editingDraft?.deleted ?? false,
-      deletedAt: editingDraft?.deletedAt || '',
-    });
-    if (!success) setIsSubmitting(false);
+    try {
+      await onSave({
+        ...(editingDraft?.id ? { id: editingDraft.id, rowIndex: editingDraft.rowIndex } : { id: createId(), rowIndex: 0 }),
+        ...form,
+        category: form.categories[0] || 'Umum',
+        isMultiDay: form.eventType === 'multi_day',
+        // eksplisit ''/[] saat non-multi-day — undefined di-skip mapper draftItemToDbRow
+        // sehingga date_end/day_time_slots lama bertahan di DB (bug serupa event)
+        dateEnd: form.eventType === 'multi_day' ? form.dateEnd : '',
+        dayTimeSlots: form.eventType === 'multi_day' ? form.dayTimeSlots : [],
+        eventType: form.eventType,
+        areaId: areaId || null,
+        isRecurring: form.eventType === 'recurring',
+        ...meta,
+        published: editingDraft?.published ?? false,
+        publishedAt: editingDraft?.publishedAt || '',
+        deleted: editingDraft?.deleted ?? false,
+        deletedAt: editingDraft?.deletedAt || '',
+      });
+    } catch {
+      // Kegagalan sudah dilaporkan pemanggil lewat toast; modal tetap terbuka.
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // empty id = prefill create (e.g. dari Registration), not edit
@@ -379,7 +424,7 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
             editingId={editingDraft?.id}
             areaId={areaId}
             areaOptions={eventAreas.filter(a => a.isActive)}
-            conflictEvents={findAreaConflicts(areaId, form.dateStr, form.isMultiDay ? form.dateEnd || undefined : undefined, editingDraft?.id, events)}
+            conflictEvents={conflictEvents}
             overrideAck={overrideAck}
             onOverrideAck={setOverrideAck}
             onAreaChange={(id, areaName) => {
@@ -475,6 +520,14 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
             onAddCategory={addCategory}
             onRemoveCategory={removeCategory}
             isDraft={true}
+          />
+
+          <EventFormModelFields
+            eventModel={form.eventModel}
+            eventNominal={form.eventNominal}
+            eventModelNotes={form.eventModelNotes}
+            errors={errors}
+            onFieldChange={set}
           />
 
           <div>

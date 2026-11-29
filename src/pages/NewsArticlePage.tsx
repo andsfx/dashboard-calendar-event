@@ -24,6 +24,7 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
   const [article, setArticle] = useState<NewsArticle | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   usePageMeta({
     title: article ? `${article.title} - Berita Metropolitan Mall Bekasi` : 'Berita dan pengumuman - Metropolitan Mall Bekasi',
@@ -32,18 +33,28 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
 
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug) {
+      // Parameter kosong: tanpa ini skeleton loading bertahan selamanya.
+      setArticle(null);
+      setIsLoading(false);
+      return;
+    }
     let cancelled = false;
     setIsLoading(true);
     setFetchError(false);
+    setNotFound(false);
     fetchNewsArticleBySlug(slug)
       .then((data) => {
         if (cancelled) return;
-        if (data) setArticle(data);
-        else setFetchError(true);
+        setArticle(data);
+        setNotFound(!data);
       })
       .catch(() => {
-        if (!cancelled) setFetchError(true);
+        // Error jaringan bukan 404: artikel lama harus hilang agar detail
+        // slug sebelumnya tidak tampil bersama banner gagal.
+        if (cancelled) return;
+        setArticle(null);
+        setFetchError(true);
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -75,13 +86,13 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
         )}
 
         {/* Error / not found */}
-        {!isLoading && (fetchError || !article) && (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
+        {!isLoading && (fetchError || notFound || !article) && (
+          <div role="alert" className="flex flex-col items-center justify-center py-24 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wf-board-2)]">
               <Newspaper className="h-7 w-7 text-[var(--wf-ink-muted)]" />
             </div>
-            <p className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">Berita tidak ditemukan.</p>
-            <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Artikel mungkin sudah dihapus atau belum diterbitkan.</p>
+            <p className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">{fetchError ? 'Berita gagal dimuat' : 'Berita tidak ditemukan.'}</p>
+            <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">{fetchError ? 'Terjadi gangguan saat memuat artikel. Periksa koneksi internet kamu, lalu coba lagi.' : 'Artikel mungkin sudah dihapus atau belum diterbitkan.'}</p>
             <div className="mt-6 flex items-center gap-3">
               <Link
                 to="/news"
@@ -106,7 +117,7 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
         )}
 
         {/* Article */}
-        {!isLoading && article && (
+        {!isLoading && !fetchError && article && (
           <RevealSection as="article" refreshKey={`${article.id}:${article.slug}`}>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{article.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--wf-ink-muted)]">

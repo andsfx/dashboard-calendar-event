@@ -60,10 +60,13 @@ nano .env        # isi DATABASE_URL, JWT_SECRET, R2_* (lihat komentar di file)
 > (`server/src/lib/corsOrigin.js`). **Setiap origin yang dipakai SPA harus
 > terdaftar** — kalau tidak, browser menolak responsnya (403) dan gejalanya di
 > UI: "Gagal memuat data event. Periksa koneksi, lalu coba lagi." plus dashboard
-> tak bisa login. Isi produksi (2026-10-16):
-> `https://www.metmalcommunityspace.web.id,https://metmalcommunityspace.web.id,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:5198,https://metmal-community-*-andy-safiis-projects.vercel.app`.
-> Dua jebakan yang sudah memakan korban: `localhost` ≠ `127.0.0.1`, dan Vite
-> memindahkan port (5174, 5175, …) saat 5173 terpakai. Pola deployment
+> tak bisa login. Isi produksi (2026-10-16) — hanya origin https sungguhan,
+> tanpa `localhost`/`127.0.0.1`:
+> `https://www.metmalcommunityspace.web.id,https://metmalcommunityspace.web.id,https://metmal-community-*-andy-safiis-projects.vercel.app`.
+> Origin dev (`http://localhost:5173` dst.) hanya untuk stack lokal, jangan
+> pernah dimasukkan ke produksi. Dua jebakan yang sudah memakan korban:
+> `localhost` ≠ `127.0.0.1`, dan Vite memindahkan port (5174, 5175, …) saat
+> 5173 terpakai. Pola deployment
 > **wajib** memuat slug tim (`-andy-safiis-projects`) — pola selebar
 > `https://*.vercel.app` membuka API ke project milik akun lain.
 

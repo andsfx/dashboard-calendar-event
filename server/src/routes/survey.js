@@ -389,6 +389,7 @@ router.get('/config', requireRole(SURVEY_READ_ROLES), async (req, res, next) => 
 // ─── POST /config-set — staff: aktif/nonaktif survey per event ──────
 // (FE SurveyDashboard toggle; mirror tenant.js /config-set pattern).
 router.post('/config-set', requireRole(['superadmin', 'admin']), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'survey-config-set', 30, 60_000)) return;
   const body = req.body || {};
   const eventId = String(body.event_id || '').trim();
   if (!eventId) return res.status(400).json({ success: false, error: 'Event survey belum terpilih. Buka ulang halaman dari dashboard.' });

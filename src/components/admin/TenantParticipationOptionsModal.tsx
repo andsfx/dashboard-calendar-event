@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react';
 import { ModalWrapper } from '../modals/ModalWrapper';
 import { Button } from '../shadcn/button';
@@ -121,20 +121,26 @@ export function TenantParticipationOptionsModal({ isOpen, onClose, onSaved }: Pr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
 
-  const load = async () => {
+  const load = async (signal?: { cancelled: boolean }) => {
     setIsLoading(true);
     setLoadError('');
     try {
-      setOptions(await fetchAllTenantParticipationOptions());
+      const next = await fetchAllTenantParticipationOptions();
+      if (!signal?.cancelled) setOptions(next);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Gagal memuat opsi');
+      if (!signal?.cancelled) setLoadError(err instanceof Error ? err.message : 'Gagal memuat opsi');
     } finally {
-      setIsLoading(false);
+      if (!signal?.cancelled) setIsLoading(false);
     }
   };
 
+  const loadSignal = useRef({ cancelled: false });
+
   useEffect(() => {
-    if (isOpen) void load();
+    if (!isOpen) return;
+    loadSignal.current.cancelled = false;
+    void load(loadSignal.current);
+    return () => { loadSignal.current.cancelled = true; };
   }, [isOpen]);
 
   const grouped = useMemo(() => {
@@ -562,7 +568,7 @@ export function TenantParticipationOptionsModal({ isOpen, onClose, onSaved }: Pr
             ) : (
               <span className="flex-1" />
             )}
-            <Button variant="outline" disabled={isSubmitting} onClick={() => void handleCreate()}>
+            <Button variant="outline" disabled={isSubmitting || (Boolean(FIXED_GROUP_VALUES[newGroup]) && lockedValueChoices.length === 0)} onClick={() => void handleCreate()}>
               {isSubmitting
                 ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 : <Plus className="size-4" aria-hidden="true" />}

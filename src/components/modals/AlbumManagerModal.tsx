@@ -46,6 +46,8 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
 
   // Upload
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const previewUrlsRef = useRef<Map<File, string>>(new Map());
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -55,28 +57,57 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
 
   // Load albums on mount
-  const loadAlbums = useCallback(async () => {
+  const loadAlbums = useCallback(async (isCancelled?: () => boolean) => {
     setIsLoading(true);
     setError('');
     try {
       const data = await fetchAlbums();
-      setAlbums(data);
+      if (!isCancelled?.()) setAlbums(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat album');
+      if (!isCancelled?.()) setError(err instanceof Error ? err.message : 'Gagal memuat album');
     } finally {
-      setIsLoading(false);
+      if (!isCancelled?.()) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadAlbums();
+    let cancelled = false;
+    void loadAlbums(() => cancelled);
     setView('list');
     setSelectedAlbum(null);
     setAlbumPhotos([]);
     setShowCreateForm(false);
     clearCreateForm();
     clearUploadForm();
+    return () => {
+      cancelled = true;
+    };
   }, [loadAlbums]);
+
+  // Satu object URL per File, dipakai ulang antar-render supaya pratinjau tidak
+  // berkedip; URL yang berkasnya sudah keluar daftar di-revoke segera.
+  useEffect(() => {
+    const map = previewUrlsRef.current;
+    const next = uploadFiles.map(file => {
+      const existing = map.get(file);
+      if (existing) return existing;
+      const url = URL.createObjectURL(file);
+      map.set(file, url);
+      return url;
+    });
+    for (const [file, url] of map) {
+      if (!uploadFiles.includes(file)) {
+        URL.revokeObjectURL(url);
+        map.delete(file);
+      }
+    }
+    setPreviewUrls(next);
+  }, [uploadFiles]);
+
+  useEffect(() => () => {
+    for (const url of previewUrlsRef.current.values()) URL.revokeObjectURL(url);
+    previewUrlsRef.current.clear();
+  }, []);
 
   const clearCreateForm = () => {
     setNewName('');
@@ -371,7 +402,7 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p>{error}</p>
-                <Button variant="ghost" type="button" onClick={loadAlbums} className="mt-2 underline underline-offset-2">
+                <Button variant="ghost" type="button" onClick={() => { void loadAlbums(); }} className="mt-2 underline underline-offset-2">
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Coba lagi
                 </Button>
@@ -763,13 +794,17 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
                 {uploadFiles.length > 0 && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                      {uploadFiles.map((file, idx) => (
+                      {uploadFiles.map((file, idx) => {
+                        const previewUrl = previewUrls[idx];
+                        return (
                         <div key={`${file.name}-${idx}`} className="group relative aspect-square overflow-hidden rounded-lg bg-[var(--wf-board-2)]">
-                          <img
-                            src={URL.createObjectURL(file)}
-                            alt={file.name}
-                            className="h-full w-full object-cover"
-                          />
+                          {previewUrl && (
+                            <img
+                              src={previewUrl}
+                              alt={file.name}
+                              className="h-full w-full object-cover"
+                            />
+                          )}
                           {!uploading && (
                             <Button
                               variant="ghost"
@@ -782,7 +817,8 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
                             </Button>
                           )}
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     <p className="text-xs text-[var(--wf-ink-muted)]">{uploadFiles.length} foto dipilih</p>

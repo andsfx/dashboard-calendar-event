@@ -107,12 +107,12 @@ export function LetterHistoryList({
                 <Button variant="outline" onClick={() => onOpenPair?.(p)} aria-label="Buka surat">
                   Buka surat
                 </Button>
-                {onDuplicate && (
+                {!readOnly && onDuplicate && (
                   <Button variant="ghost" size="icon-sm" aria-label="Duplikat" onClick={() => onDuplicate(p)}>
                     <Copy className="h-4 w-4" />
                   </Button>
                 )}
-                {onDeletePair && (
+                {!readOnly && onDeletePair && (
                   <Button variant="ghost" size="icon-sm" aria-label="Hapus" onClick={() => onDeletePair(p)}>
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -125,29 +125,48 @@ export function LetterHistoryList({
 
       {letters.length > 0 && (
         <ul className="divide-y divide-[var(--wf-rule)] overflow-hidden rounded-xl border border-[var(--wf-rule)]">
-          {filteredLetters.map((l) => (
-            <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[var(--wf-ink)]">{l.id}</p>
-                <p className="text-xs text-[var(--wf-ink-muted)]">{DOC_TYPE_LABEL[l.docType]} · {fmtDateTime(l.createdAt)}</p>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button variant="outline" onClick={() => onOpen?.(l.id)} aria-label="Buka surat">
-                  Buka surat
-                </Button>
-                {onShare && <Button variant="ghost" size="icon-sm" aria-label="Salin link" onClick={() => onShare(l.id)}><Copy className="h-4 w-4" /></Button>}
-                {onArchive && l.status !== 'archived' && (
-                  <Button variant="ghost" size="icon-sm" aria-label="Arsipkan" onClick={() => onArchive(l.id, 'archived')}><Archive className="h-4 w-4" /></Button>
-                )}
-                {onArchive && l.status === 'archived' && (
-                  <Button variant="outline" onClick={() => onArchive(l.id, 'active')} aria-label="Pulihkan">
-                    <ArchiveRestore className="h-4 w-4" />
-                  </Button>
-                )}
-                {onDelete && <Button variant="ghost" size="icon-sm" aria-label="Hapus" onClick={() => onDelete(l.id)}><Trash2 className="h-4 w-4" /></Button>}
-              </div>
-            </li>
-          ))}
+          {filteredLetters.map((l, idx) => {
+            const canAct = Boolean(l.id) && !readOnly;
+            return (
+              <li key={l.id || `${l.createdAt}-${idx}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--wf-ink)]">
+                    {DOC_TYPE_LABEL[l.docType] || 'Surat'} · {fmtDateTime(l.createdAt)}
+                  </p>
+                  <p className="text-xs text-[var(--wf-ink-muted)]">
+                    {l.status === 'archived' ? 'Diarsipkan' : 'Aktif'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  {onOpen && l.id && (
+                    <Button variant="outline" onClick={() => onOpen(l.id)} aria-label="Buka surat">
+                      Buka surat
+                    </Button>
+                  )}
+                  {canAct && onShare && (
+                    <Button variant="ghost" size="icon-sm" aria-label="Salin link" onClick={() => onShare(l.id)}>
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {canAct && onArchive && l.status !== 'archived' && (
+                    <Button variant="ghost" size="icon-sm" aria-label="Arsipkan" onClick={() => onArchive(l.id, 'archived')}>
+                      <Archive className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {canAct && onArchive && l.status === 'archived' && (
+                    <Button variant="outline" onClick={() => onArchive(l.id, 'active')} aria-label="Pulihkan">
+                      <ArchiveRestore className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {canAct && onDelete && (
+                    <Button variant="ghost" size="icon-sm" aria-label="Hapus" onClick={() => onDelete(l.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
 

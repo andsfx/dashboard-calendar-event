@@ -42,6 +42,22 @@ const MAX_BODY = 600;
 
 /** Cache sederhana per-proses: kunci = hash fakta, nilai = { text, expiresAt }. */
 const cache = new Map();
+/** Hard cap agar cache tidak tumbuh tanpa batas di VPS RAM kecil (FIFO). */
+const MAX_CACHE_ENTRIES = 200;
+
+/**
+ * Buang pola email/telepon dari teks klien sebelum dikirim ke gateway AI.
+ * Teks insight berasal dari data event (bisa memuat kontak PIC) — gateway
+ * eksternal tidak perlu menerima identitas siapa pun.
+ */
+const EMAIL_IN_TEXT = /[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+/g;
+const PHONE_IN_TEXT = /(?:\+62|62|0)8[0-9][0-9\s-]{6,14}/g;
+
+function scrubPiiText(value) {
+  return String(value || '')
+    .replace(EMAIL_IN_TEXT, '[disamarkan]')
+    .replace(PHONE_IN_TEXT, '[disamarkan]');
+}
 
 /** Apakah narasi AI dikonfigurasi? (tanpa ini, panel tetap deterministik) */
 export function isAiEnabled() {
@@ -55,8 +71,8 @@ export function isAiEnabled() {
 export function buildNarrativeMessages(insights) {
   const facts = insights.slice(0, MAX_INSIGHTS).map((insight) => ({
     tingkat: insight.severity,
-    judul: String(insight.title || '').slice(0, MAX_TITLE),
-    isi: String(insight.body || '').slice(0, MAX_BODY),
+    judul: scrubPiiText(insight.title).slice(0, MAX_TITLE),
+    isi: scrubPiiText(insight.body).slice(0, MAX_BODY),
     ...(insight.metric ? { angka: String(insight.metric).slice(0, 40) } : {}),
   }));
 
@@ -121,6 +137,12 @@ export async function generateInsightNarrative(insights, { fetchImpl = fetch } =
   try {
     const summary = await requestNarrative(messages, { fetchImpl });
     cache.set(cacheKey, { text: summary, expiresAt: Date.now() + AI_CACHE_TTL_MS });
+    // FIFO: buang entri tertua saat melewati batas (Map menjaga urutan insert).
+    while (cache.size > MAX_CACHE_ENTRIES) {
+      const oldest = cache.keys().next().value;
+      if (oldest === undefined) break;
+      cache.delete(oldest);
+    }
     return { ok: true, summary };
   } catch (err) {
     console.error('[ai/insight-narrative]', err?.message || err);

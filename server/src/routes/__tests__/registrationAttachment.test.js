@@ -125,6 +125,7 @@ describe('POST /registrations/attachment — presign publik terbatas', () => {
     const { status, body } = await call('/registrations/attachment', {
       contentType: 'application/pdf',
       originalName: 'proposal.pdf',
+      size: 1024,
     });
 
     expect(status).toBe(200);

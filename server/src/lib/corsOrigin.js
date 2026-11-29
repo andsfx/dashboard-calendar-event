@@ -7,10 +7,11 @@
  * slug tim di ekor hostname membuat pola hanya cocok untuk deployment milik
  * akun sendiri — project `vercel.app` milik orang lain memakai slug berbeda.
  *
- * `*` cocok dengan nol atau lebih karakter apa pun, tetapi regex-nya beranchor
- * (`^…$`) dan bagian literalnya di-escape, sehingga host yang hanya berawalan
- * atau berakhiran sama (mis. `https://<pola>.evil.com`) TIDAK lolos. Karena
- * itu jangan pernah menulis pola selebar `https://*.vercel.app`.
+ * `*` cocok dengan satu label host (`[a-z0-9-]+`) — bukan karakter bebas —
+ * sehingga wildcard tidak bisa melintasi titik atau garis miring. Regex-nya
+ * beranchor (`^…$`) dan bagian literalnya di-escape, sehingga host yang hanya
+ * berawalan atau berakhiran sama (mis. `https://<pola>.evil.com`) TIDAK lolos.
+ * Karena itu jangan pernah menulis pola selebar `https://*.vercel.app`.
  *
  * Diparse sekali saat boot (env statis) — bukan per request.
  */
@@ -30,10 +31,12 @@ export function buildOriginMatcher(raw) {
       exact.add(entry);
       continue;
     }
+    // `*` → satu label host: tidak boleh memuat titik/garis miring, sehingga
+    // pola tidak bisa melebar ke domain lain atau path.
     const source = entry
       .split('*')
       .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('.*');
+      .join('[a-z0-9-]+');
     patterns.push(new RegExp(`^${source}$`));
   }
 

@@ -116,7 +116,7 @@ export function TenantDirectoryPage({ isDark, onToggleDark }: Props) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari nama tenant, kategori, atau lantai…"
                 aria-label="Cari tenant"
-                className="ui-focus-ring h-auto w-full rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] py-2.5 pl-9! pr-3! text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-rule)]!"
+                className="ui-focus-ring min-h-11 w-full rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] py-2.5 pl-9! pr-3! text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-rule)]!"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter kategori">
@@ -127,9 +127,9 @@ export function TenantDirectoryPage({ isDark, onToggleDark }: Props) {
                   variant="ghost"
                   onClick={() => setActiveCategory(cat)}
                   aria-pressed={activeCategory === cat}
-                  className={`ui-focus-ring h-auto whitespace-normal! rounded-full! border px-3 py-1.5 text-xs font-semibold transition active:translate-y-0! ${
+                  className={`ui-focus-ring inline-flex min-h-11 h-auto items-center whitespace-normal! rounded-full! border px-3 py-1.5 text-xs font-semibold transition active:translate-y-0! ${
                     activeCategory === cat
-                      ? 'border-[var(--wf-accent)]! bg-[var(--wf-accent)] text-[var(--wf-accent-ink)] hover:bg-[var(--wf-accent)]! hover:text-[var(--wf-accent-ink)]! focus-visible:border-[var(--wf-accent)]!'
+                      ? 'border-[var(--wf-accent)]! bg-[var(--wf-accent)] text-[var(--wf-accent-ink)] focus-visible:border-[var(--wf-accent)]!'
                       : 'border-[var(--wf-rule)]! bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]! focus-visible:border-[var(--wf-rule)]!'
                   }`}
                 >
@@ -165,7 +165,7 @@ export function TenantDirectoryPage({ isDark, onToggleDark }: Props) {
             <Button
               variant="ghost"
               onClick={() => setRetryCount(c => c + 1)}
-              className="mt-6 inline-flex h-auto items-center gap-2 whitespace-normal! rounded-full! bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent)]! hover:text-[var(--wf-accent-ink)]! active:translate-y-0!"
+              className="mt-6 inline-flex h-auto items-center gap-2 whitespace-normal! rounded-full! bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition active:translate-y-0!"
             >
               <RefreshCw className="size-4" />
               Coba lagi

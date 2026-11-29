@@ -12,7 +12,6 @@ import { renderSikPdfBase64, downloadSikPdf } from '../../utils/sikPdfExport';
 import { createGeneratedLetter, updateGeneratedLetter } from '../../utils/domainApi';
 import { useToast } from '../../hooks/useToast';
 import { Button } from '../shadcn/button';
-import { Label } from '../shadcn/label';
 import { Tabs, TabsList, TabsTrigger } from '../shadcn/tabs';
 import { ArrowLeft, Download, Eye, EyeOff, History, RefreshCw, Save, Share2, Upload } from 'lucide-react';
 import { useConfirmDialog } from '../modals/useConfirmDialog';
@@ -337,13 +336,20 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
     showToast('success', 'Cadangan diekspor', 'Berkas JSON diunduh');
   }, [showToast]);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const handleImportBackup = useCallback((file: File) => {
     const reader = new FileReader();
+    reader.onerror = () => showToast('error', 'Gagal membaca cadangan', 'Berkas tidak dapat dibaca. Coba lagi.');
     reader.onload = () => {
-      const { merged, added, skipped } = importBackup(reader.result, loadPairs());
-      savePairs(merged);
-      setPairs(merged);
-      showToast('success', 'Cadangan diimpor', `+${added} dokumen, ${skipped} dilewati`);
+      try {
+        const { merged, added, skipped } = importBackup(reader.result, loadPairs());
+        savePairs(merged);
+        setPairs(merged);
+        showToast('success', 'Cadangan diimpor', `+${added} dokumen, ${skipped} dilewati`);
+      } catch {
+        showToast('error', 'Gagal mengimpor cadangan', 'Isi berkas tidak sesuai format cadangan.');
+      }
     };
     reader.readAsText(file);
   }, [showToast]);
@@ -427,19 +433,22 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
             <Upload className="mr-1 h-4 w-4" />
             Ekspor cadangan
           </Button>
-          <Label className="inline-flex cursor-pointer items-center font-normal">
-            <input
-              type="file"
-              accept="application/json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleImportBackup(file);
-                e.target.value = '';
-              }}
-            />
-            <span className="rounded-md border border-[var(--wf-rule)] px-3 py-1.5 text-sm">Impor cadangan</span>
-          </Label>
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} aria-label="Impor cadangan" onKeyUp={(e) => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.focus(); }}>
+            <Upload className="mr-1 h-4 w-4" aria-hidden="true" />
+            Impor cadangan
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleImportBackup(file);
+              e.target.value = '';
+            }}
+          />
         </div>
       </div>
 

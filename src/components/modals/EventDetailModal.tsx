@@ -49,7 +49,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
   // yang gagal dimuat tetap menampilkan CTA (perilaku lama); hanya penonaktifan
   // eksplisit yang menyembunyikannya. Admin tetap melihat bagian ini untuk
   // pratinjau dan pembagian QR.
-  const [surveyStatus, setSurveyStatus] = useState<{ is_active: boolean; has_config: boolean } | null>(null);
+  const [surveyStatus, setSurveyStatus] = useState<{ isActive: boolean; hasConfig: boolean } | null>(null);
   useEffect(() => {
     if (!event || event.status !== 'past') {
       setSurveyStatus(null);
@@ -115,7 +115,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
             {!!isAdmin && <PriorityBadge priority={event.priority} />}
             {isOngoing && (
               <span aria-label="Event sedang berlangsung" className="flex items-center gap-1 rounded-full bg-[var(--wf-live)]/10 px-2.5 py-1 text-xs font-bold text-[var(--wf-live)]">
-                <Zap className="h-3 w-3" aria-hidden="true" /> LIVE
+                <Zap className="h-3 w-3" aria-hidden="true" /> Berlangsung
               </span>
             )}
             {isMultiDay && (
@@ -144,7 +144,6 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
         <div className="border-t border-[var(--wf-rule)] px-4 pt-4 sm:px-6">
           <EventPhotoGallery
             eventId={event.id}
-            eventName={event.acara}
             canUpload={!!isAdmin && (event.status === 'ongoing' || event.status === 'past')}
           />
         </div>
@@ -154,8 +153,8 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
           <div className="border-t border-[var(--wf-rule)] px-4 pt-4 sm:px-6">
             {/* Public: CTA banner — hanya saat admin menandai survei aktif */}
             {!isAdmin && isSurveyPromoted(surveyStatus) && (
-              <a
-                href={`/survey/${event.id}`}
+              <Link
+                to={`/survey/${event.id}`}
                 className="mb-3 flex items-center gap-3 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-accent-soft)] p-3 transition-colors hover:bg-[var(--wf-board-2)]"
               >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--wf-accent-soft)]">
@@ -166,12 +165,12 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
                   <p className="text-[11px] text-[var(--wf-accent)]">Bantu kami meningkatkan kualitas layanan</p>
                 </div>
                 <span className="shrink-0 rounded-lg bg-[var(--wf-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--wf-accent-ink)]">
-                  Isi Survey
+                  Isi survei
                 </span>
-              </a>
+              </Link>
             )}
 
-            {!isAdmin && surveyStatus?.has_config === true && surveyStatus.is_active === false && (
+            {!isAdmin && surveyStatus?.hasConfig === true && surveyStatus.isActive === false && (
               <p className="mb-3 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3 py-2.5 text-[11px] text-[var(--wf-ink-muted)]">
                 Survei kepuasan untuk event ini sedang tidak dibuka.
               </p>
@@ -181,7 +180,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
               <p className="mb-3 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3 py-2.5 text-[11px] text-[var(--wf-ink-muted)]">
                 {surveyStatus === null ? (
                   'Status ajakan belum terbaca — ajakan tetap tampil seperti tautan lama.'
-                ) : !surveyStatus.has_config ? (
+                ) : !surveyStatus.hasConfig ? (
                   <>
                     Belum diatur — ajakan tampil (default).{' '}
                     <Link to="/dashboard/survey" className="font-semibold text-[var(--wf-action)] underline-offset-2 hover:underline">
@@ -189,7 +188,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
                     </Link>
                     .
                   </>
-                ) : surveyStatus.is_active ? (
+                ) : surveyStatus.isActive ? (
                   'Ajakan survei tampil di halaman event publik.'
                 ) : (
                   <>
@@ -206,8 +205,8 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
             {/* QR Code survei kepuasan — publik hanya saat aktif */}
             {(isAdmin || isSurveyPromoted(surveyStatus)) && (
             <details className="group">
-<summary className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--wf-ink-muted)] hover:text-[var(--wf-accent)]">
-                <QrCode className="h-3.5 w-3.5" />
+<summary className="flex min-h-11 items-center gap-2 py-2.5 text-xs font-medium text-[var(--wf-ink-muted)] hover:text-[var(--wf-accent)]">
+                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Kode QR survei</span>
                 <span className="ml-auto text-[10px] text-[var(--wf-ink-muted)] group-open:hidden">Tampilkan</span>
                 <span className="ml-auto text-[10px] text-[var(--wf-ink-muted)] hidden group-open:inline">Sembunyikan</span>
@@ -221,7 +220,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
             )}
             {/* QR Code Tenant Self-Assessment */}
             <details className="group">
-<summary className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--wf-ink-muted)] hover:text-[var(--wf-accent)]">
+<summary className="flex min-h-11 items-center gap-2 py-2.5 text-xs font-medium text-[var(--wf-ink-muted)] hover:text-[var(--wf-accent)]">
                 <ClipboardCheckIcon />
                 <span>Kode QR penilaian mandiri tenant</span>
                 <span className="ml-auto text-[10px] text-[var(--wf-ink-muted)] group-open:hidden">Tampilkan</span>
@@ -267,7 +266,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
               to={`/events/${event.id}`}
               className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-accent-soft)] py-2.5 text-sm font-semibold text-[var(--wf-accent)] transition-colors hover:bg-[var(--wf-board-2)] active:scale-95"
             >
-              <ExternalLink className="h-3.5 w-3.5" /> Buka halaman event
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Buka halaman event
             </Link>
           )}
           {onEdit && (
@@ -277,7 +276,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
               onClick={() => { onClose(); onEdit(event); }}
               className="min-h-11 flex-1 sm:min-h-0"
             >
-              <Edit2 className="h-3.5 w-3.5" /> Ubah
+              <Edit2 className="h-3.5 w-3.5" aria-hidden="true" /> Ubah
             </Button>
           )}
           {onDelete && (
@@ -287,7 +286,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
               onClick={() => { onClose(); onDelete(event); }}
               className="min-h-11 flex-1 sm:min-h-0"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Hapus
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Hapus
             </Button>
           )}
           {isRecurring && onDeleteSeries && event.recurrenceGroupId && (
@@ -297,7 +296,7 @@ export function EventDetailModal({ isOpen, event, events = [], onClose, onEdit, 
               onClick={() => { onClose(); onDeleteSeries(event.recurrenceGroupId!); }}
               className="min-h-11 flex-1 sm:min-h-0"
             >
-              <Trash2 className="h-3.5 w-3.5" /> Hapus seluruh rangkaian
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Hapus seluruh rangkaian
             </Button>
           )}
         </div>

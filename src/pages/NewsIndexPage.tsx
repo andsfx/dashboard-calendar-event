@@ -112,9 +112,8 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
           </div>
         )}
 
-        {/* Article grid */}
+        {/* Article grid — kartu berisi <Link>, jadi di luar subtree reveal. */}
         {!isLoading && !fetchError && articles.length > 0 && (
-          <RevealSection as="div" refreshKey={`${articles.length}:${articles[0]?.id ?? ''}`}>
           <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
             {articles.map((article) => (
               <Link
@@ -151,7 +150,6 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
               </Link>
             ))}
           </div>
-          </RevealSection>
         )}
       </main>
 

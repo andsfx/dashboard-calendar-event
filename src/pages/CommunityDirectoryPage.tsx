@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Building2, CalendarDays, Search, Sparkles } from 'lucide-react';
+import { Building2, CalendarDays, RefreshCw, Search, Sparkles } from 'lucide-react';
 import { fetchPublicCommunityDirectory } from '../utils/domainApi';
 import type { CommunityDirectoryOrganization, OrganizationType } from '../types';
 import { ORG_TYPE_LABELS } from '../components/community/organizationTypeLabels';
@@ -55,6 +55,7 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
   const [organizations, setOrganizations] = useState<CommunityDirectoryOrganization[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
 
@@ -69,7 +70,7 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
       })
       .finally(() => { if (!cancelled) setIsLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [retryCount]);
 
   const categories = useMemo(() => {
     const set = new Set<OrganizationType>();
@@ -165,8 +166,17 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
           </div>
         )}
         {!isLoading && fetchError && (
-          <div className="rounded-2xl bg-red-50 p-6 text-center text-sm text-red-700 shadow-sm dark:bg-red-950/30 dark:text-red-300">
-            Gagal memuat direktori organisasi. Silakan coba lagi.
+          <div role="alert" className="rounded-2xl bg-red-50 p-6 text-center text-sm text-red-700 shadow-sm dark:bg-red-950/30 dark:text-red-300">
+            <p>Gagal memuat direktori organisasi. Silakan coba lagi.</p>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setRetryCount(c => c + 1)}
+              className="mt-3 h-auto items-center gap-2 rounded-full bg-[var(--wf-accent)]! px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]! active:translate-y-0!"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Coba lagi
+            </Button>
           </div>
         )}
         {!isLoading && !fetchError && organizations.length === 0 && (
@@ -186,7 +196,7 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari nama komunitas, EO, atau kategori…"
                 aria-label="Cari komunitas"
-                className="ui-focus-ring w-full rounded-lg bg-[var(--wf-board)]! py-2 pl-9 pr-3 text-sm text-[var(--wf-ink)] shadow-sm placeholder:text-[var(--wf-ink-muted)]! h-auto border-0 dark:bg-[var(--wf-board)]!"
+                className="ui-focus-ring min-h-11 w-full rounded-lg bg-[var(--wf-board)]! py-2 pl-9 pr-3 text-sm text-[var(--wf-ink)] shadow-sm placeholder:text-[var(--wf-ink-muted)]! h-auto border-0"
               />
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Filter kategori">
@@ -199,7 +209,7 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
                     variant="ghost"
                     onClick={() => setActiveCategory(cat)}
                     aria-pressed={activeCategory === cat}
-                    className={`ui-focus-ring inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] md:text-[11px] font-semibold transition h-auto border-0 gap-1! rounded-full! leading-normal active:translate-y-0! ${
+                    className={`ui-focus-ring inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition h-auto border-0 leading-normal active:translate-y-0! ${
                       activeCategory === cat
                         ? 'bg-[var(--wf-accent)] text-[var(--wf-accent-ink)] shadow-sm hover:bg-[var(--wf-accent)]! hover:text-[var(--wf-accent-ink)]!'
                         : 'text-[var(--wf-ink-muted)] hover:bg-[var(--wf-board)]! hover:shadow-sm hover:text-[var(--wf-ink-muted)]!'
@@ -225,14 +235,16 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
 
         {/* Grouped listing */}
         {grouped.map(([type, orgs]) => (
-          <RevealSection key={type} className="mb-6" refreshKey={`${orgs.length}:${orgs[0]?.id ?? ''}`}>
-            <div className="mb-2 flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-[var(--wf-accent)]" aria-hidden />
-              <h2 className="text-lg font-bold tracking-tight">
-                {ORG_TYPE_LABELS[type as OrganizationType] ?? type}
-                <span className="ml-2 text-xs font-medium text-[var(--wf-ink-muted)]">({orgs.length})</span>
-              </h2>
-            </div>
+          <div key={type} className="mb-6">
+            <RevealSection as="div" className="mb-2" refreshKey={`${orgs.length}:${orgs[0]?.id ?? ''}`}>
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-[var(--wf-accent)]" aria-hidden />
+                <h2 className="text-lg font-bold tracking-tight">
+                  {ORG_TYPE_LABELS[type as OrganizationType] ?? type}
+                  <span className="ml-2 text-xs font-medium text-[var(--wf-ink-muted)]">({orgs.length})</span>
+                </h2>
+              </div>
+            </RevealSection>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               {orgs.map((org) => (
                 <div
@@ -281,7 +293,7 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
                 </div>
               ))}
             </div>
-          </RevealSection>
+          </div>
         ))}
       </main>
     </div>

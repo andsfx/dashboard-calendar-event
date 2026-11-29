@@ -267,7 +267,9 @@ export async function fetchExhibitionLeads(exhibitionId?: string): Promise<Exhib
 export async function updateExhibitionLead(id: string, patch: CollaborationReviewPatch): Promise<void> {
   const result = await adminAction<{ success: boolean; error?: string }>('updateExhibitionLead', {
     id,
-    status: patch.status || 'submitted',
+    // Status hanya dikirim bila benar-benar diubah: mengirim default
+    // 'submitted' menimpa status kurasi yang sudah ada.
+    ...(patch.status !== undefined ? { status: patch.status } : {}),
     ...(patch.internalNotes !== undefined ? { internalNotes: patch.internalNotes } : {}),
     ...(patch.publicActivityTitle !== undefined ? { publicActivityTitle: patch.publicActivityTitle } : {}),
     ...(patch.publicActivitySummary !== undefined ? { publicActivitySummary: patch.publicActivitySummary } : {}),

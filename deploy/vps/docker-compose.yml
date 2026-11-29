@@ -151,3 +151,11 @@ volumes:
 networks:
   metmal:
     driver: bridge
+    # Subnet dipatok eksplisit agar sesuai dengan proxy tepercaya di
+    # server/src/lib/rateLimit.js (default TRUSTED_PROXY_CIDRS memuat
+    # 172.19.0.0/16). Tanpa ipam, Docker memilih subnet bebas yang bisa berbeda
+    # antar-host; hop nginx lalu tidak dikenali sebagai proxy → X-Real-IP
+    # diabaikan dan seluruh klien berbagi kunci rate-limit milik nginx.
+    ipam:
+      config:
+        - subnet: 172.19.0.0/16

@@ -6,7 +6,6 @@ import { CATEGORY_COLORS, FALLBACK_CATEGORY_COLOR, STATUS_LABEL } from '../../ut
 import { parseStartTime, parseTimeRange } from '../../utils/eventDateTime';
 import { resolveEventPoster } from '../../utils/eventPoster';
 import { EventPosterBanner } from '../events/EventPosterBanner';
-import { Button } from '../shadcn/button';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../shadcn/empty';
 import { RevealSection } from './CommunityRevealPrimitives';
 
@@ -122,6 +121,13 @@ function UpcomingEventsSkeleton() {
     </RevealSection>
   );
 }
+/** Kelas kartu utama/sekunder: hover/transisi pindah dari `Button` ke kartu,
+ *  tombol overlay di `h3` hanya membawa fokus ring. */
+const MAIN_CARD_CLASS =
+  'group relative flex w-full flex-col items-stretch rounded-[var(--radius-campaign-card)] border border-[var(--border-subtle)] bg-[var(--wf-board)] text-left shadow-[0_12px_32px_rgba(22,33,27,0.04)] transition-shadow hover:bg-[var(--wf-board-2)] hover:shadow-[0_16px_36px_rgba(22,33,27,0.08)] lg:justify-between';
+const OTHER_CARD_CLASS =
+  'group relative flex w-full flex-col items-start justify-start overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board)] text-left shadow-[0_4px_12px_rgba(22,33,27,0.02)] transition-shadow hover:bg-[var(--wf-board-2)] hover:shadow-[0_8px_24px_rgba(22,33,27,0.06)]';
+
 
 export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = false }: Props) {
   const [now, setNow] = useState(() => Date.now());
@@ -171,13 +177,12 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
           Agenda event
         </h2>
         <div className={`mt-8 grid gap-6 lg:items-stretch ${promoImageUrl ? 'lg:grid-cols-[1.15fr_0.85fr]' : 'lg:grid-cols-1'}`}>
-          {/* ── Main event card ── */}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => onDetail?.(mainEvent)}
-            className="group flex! flex-col! items-stretch! h-auto! w-full! gap-0! rounded-[var(--radius-campaign-card)]! border border-[var(--border-subtle)]! bg-[var(--wf-board)] p-0! text-left! whitespace-normal! font-normal! shadow-[0_12px_32px_rgba(22,33,27,0.04)] transition-shadow! hover:bg-[var(--wf-board-2)]! hover:shadow-[0_16px_36px_rgba(22,33,27,0.08)] lg:justify-between focus-visible:outline-none focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! focus-visible:ring-offset-2 focus-visible:border-[var(--border-subtle)]! active:translate-y-0!"
-          >
+          {/* Akar kartu `<article>` dan kontrol hanyalah tombol overlay di dalam
+              `h3`: `button` tidak menerima heading/blok, jadi `<h3>` di dalam
+              `<Button>` tidak sah (axe: nested-interactive). `after:inset-0`
+              membuat area klik selebar kartu — tombol sengaja tanpa `relative`
+              supaya pseudo-elemennya memakai kartu (positioned ancestor). */}
+          <article className={MAIN_CARD_CLASS}>
             <div className="p-6 sm:p-10 lg:p-12">
               <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[var(--wf-ink)]" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}10` }}>
                 {showOngoing && (
@@ -192,7 +197,15 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   skala H2 (36/48 px), sehingga setelah "Agenda event" kembali,
                   dua heading berskala sama bertumpuk dan hierarkinya hilang. */}
               <h3 className="mt-6 text-3xl font-bold leading-[1.2] tracking-tight text-[var(--wf-ink)] sm:text-4xl">
-                {mainEvent.acara}
+                <button
+                  type="button"
+                  onClick={() => onDetail?.(mainEvent)}
+                  aria-label={`Lihat detail ${mainEvent.acara}`}
+                  aria-haspopup="dialog"
+                  className="block w-full overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
+                >
+                  {mainEvent.acara}
+                </button>
               </h3>
               <div className="mt-6 flex flex-wrap items-center gap-3 text-sm font-semibold text-[var(--wf-ink-muted)]">
                 <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/70 px-4 py-2">
@@ -233,11 +246,12 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   </p>
                 </div>
               )}
+              {/* Caption ini mengikuti overlay `h3`, bukan tombol tersendiri. */}
               <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors group-hover:bg-[var(--wf-accent-hover)]">
-                Lihat detail <ArrowRight className="size-4" />
+                Lihat detail <ArrowRight className="size-4" aria-hidden="true" />
               </span>
             </div>
-          </Button>
+          </article>
 
           {/* Right: promo poster — hidden when no poster/flyer */}
           {promoImageUrl && (
@@ -261,38 +275,45 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
             const color = CATEGORY_COLORS[evCat] ?? FALLBACK_CATEGORY_COLOR;
             const evPoster = resolveEventPoster(ev, albums);
             return (
-              <Button
-                key={ev.id}
-                type="button"
-                variant="ghost"
-                onClick={() => onDetail?.(ev)}
-                className="group flex! flex-col! items-start! justify-start! h-auto! w-full! gap-0! overflow-hidden rounded-[var(--radius-card-lg)]! border border-[var(--border-subtle)]! bg-[var(--wf-board)] p-0! text-left! whitespace-normal! font-normal! shadow-[0_4px_12px_rgba(22,33,27,0.02)] transition-shadow! hover:bg-[var(--wf-board-2)]! hover:shadow-[0_8px_24px_rgba(22,33,27,0.06)] focus-visible:outline-none focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! focus-visible:ring-offset-2 focus-visible:border-[var(--border-subtle)]! active:translate-y-0!"
-              >
-                {evPoster && <EventPosterBanner src={evPoster} alt={ev.acara} />}
+              <article key={ev.id} className={OTHER_CARD_CLASS}>
+                {evPoster && (
+                  <div className="w-full shrink-0">
+                    <EventPosterBanner src={evPoster} alt="" />
+                  </div>
+                )}
                 <div className="flex flex-col items-start gap-4 p-5">
-                <div className="flex w-full items-center justify-between gap-3">
+                  <div className="flex w-full items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>
                     {STATUS_LABEL[ev.status]}
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>
-                    <CalendarDays className="size-3" />
+                    <CalendarDays className="size-3" aria-hidden="true" />
                     {ev.tanggal}
                   </span>
-                  <ArrowRight className="size-4 text-[var(--wf-ink-muted)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--wf-ink-muted)]" />
+                  <ArrowRight className="size-4 text-[var(--wf-ink-muted)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--wf-ink-muted)]" aria-hidden="true" />
                 </div>
+
                 <div>
-                  <h3 className="text-lg font-bold leading-tight text-[var(--wf-ink)] line-clamp-2">
-                    {ev.acara}
+                  <h3 className="text-lg font-bold leading-tight text-[var(--wf-ink)]">
+                    <button
+                      type="button"
+                      onClick={() => onDetail?.(ev)}
+                      aria-label={`Lihat detail ${ev.acara}`}
+                      aria-haspopup="dialog"
+                      className="block w-full overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
+                    >
+                      <span className="line-clamp-2">{ev.acara}</span>
+                    </button>
                   </h3>
                   {(ev.jam || ev.lokasi) && (
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-[var(--wf-ink-muted)]">
-                      {ev.jam && <span className="flex items-center gap-1.5"><Clock className="size-3" /> {formatEventTime(ev.jam)}</span>}
-                      {ev.lokasi && <span className="flex items-center gap-1.5"><MapPin className="size-3" /> <span className="line-clamp-1">{ev.lokasi}</span></span>}
+                      {ev.jam && <span className="flex items-center gap-1.5"><Clock className="size-3" aria-hidden="true" /> {formatEventTime(ev.jam)}</span>}
+                      {ev.lokasi && <span className="flex items-center gap-1.5"><MapPin className="size-3" aria-hidden="true" /> <span className="line-clamp-1">{ev.lokasi}</span></span>}
                     </div>
                   )}
                 </div>
                 </div>
-              </Button>
+              </article>
             );
           })}
         </div>

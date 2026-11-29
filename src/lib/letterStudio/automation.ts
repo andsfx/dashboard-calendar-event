@@ -39,7 +39,8 @@ function findPair(id: string): LetterPair | undefined {
 }
 
 export function installAutomation(): void {
-  if (!isBrowser()) return;
+  // Console automation echo PII surat; jangan pernah pasang di produksi.
+  if (!import.meta.env.DEV || !isBrowser()) return;
   const api: LetterStudioApi = {
     help: () => 'window.letterStudio: createPair, listPairs, exportData, importData, downloadPdf, getPdfBase64',
     createPair: (payload) => {

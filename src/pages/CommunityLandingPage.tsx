@@ -57,14 +57,17 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     // GET /api/v1/instagram → data: { posts } (cache publik site_settings).
     apiGet<{ posts: CachedInstagramPost[] }>('/instagram')
       .then(data => {
+        if (cancelled) return;
         if (Array.isArray(data?.posts) && data.posts.length > 0) {
           setCachedIgPosts(data.posts);
         }
       })
       .catch(() => { /* silent fail */ });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -109,6 +112,10 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
       <main id="konten-utama" tabIndex={-1} className="pb-20 sm:pb-0 outline-none">
         <CommunityHero heroImageUrl={heroImageUrl} stats={stats} events={events} isLoading={isLoading} />
+        {/* Sentinel CTA lengket: tepat di ujung hero, bukan top-0 dan bukan akhir
+            halaman. Saat hero terlewati, CTA ponsel muncul; selama hero terlihat,
+            CTA tidak menutupinya. */}
+        <div ref={sentinelRef} className="h-px w-px" aria-hidden="true" />
         <CommunitySocialProof totalCompleted={stats?.completed} totalOrganizers={stats?.organizers} isLoading={isLoading} />
         <CommunityUpcomingEvents events={featuredUpcomingEvents} albums={albums} onDetail={onEventDetail} isLoading={isLoading} />
         <CommunityBenefits />
@@ -165,7 +172,6 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
             </Link>
           </div>
         )}
-        <div ref={sentinelRef} className="absolute top-0 h-px w-px" aria-hidden="true" />
       </main>
       <footer className="border-t border-black/5 bg-[var(--wf-board)] px-4 py-16   sm:px-6 sm:py-24 lg:py-32">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">

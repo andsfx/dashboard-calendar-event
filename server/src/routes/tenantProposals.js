@@ -100,15 +100,22 @@ router.post('/tenant-event-proposals/attachment', async (req, res, next) => {
     return res.status(400).json({ success: false, error: 'Nama file tidak valid.' });
   }
 
+  // Tanpa ukuran, `content-length` tidak ikut ditandatangani dan penyerang
+  // anonim bisa mengunggah objek raksasa ke bucket. Ketiga pemanggil klien
+  // sudah mengirim `size: file.size`.
+  const size = Number(body.size);
+  if (!Number.isInteger(size) || size < 1) {
+    return res.status(400).json({ success: false, error: 'Ukuran file wajib dikirim agar batas 20MB bisa ditandatangani.' });
+  }
+
   try {
     const safe = await createPresignedUpload({
       folder: ATTACHMENT_FOLDER,
       originalName,
       contentType,
       maxBytes: MAX_PROPOSAL_BYTES,
-      // Ukuran deklarasi klien ditandatangani; objek > 20MB tidak bisa masuk
-      // ke folder ini lewat presign (submit juga memverifikasi via HEAD).
-      contentLength: body.size,
+      // Ukuran yang sudah divalidasi di atas ikut ditandatangani.
+      contentLength: size,
     });
     if (!safe.ok) return res.status(400).json({ success: false, error: safe.error });
 
@@ -137,8 +144,13 @@ router.post('/tenant-event-proposals', async (req, res, next) => {
     if (proposal.proposalFileUrl) {
       const verification = await verifyAttachment(proposal.proposalFileUrl, proposal.proposalMimeType);
       if (!verification.ok) {
-        // Buang objek yang gagal verifikasi supaya bucket tidak menumpuk sampah.
-        await deleteR2File(proposal.proposalFileUrl);
+        // Buang objek yang gagal verifikasi supaya bucket tidak menumpuk sampah —
+        // TAPI hanya bila objek memang milik folder tenant-proposals/. Tanpa
+        // guard ini, URL folder lain (poster/galeri) yang ditempel sebagai
+        // lampiran akan ikut terhapus oleh request anonim.
+        const ownObject = Boolean(R2_PUBLIC_URL)
+          && String(proposal.proposalFileUrl).startsWith(`${R2_PUBLIC_URL}/tenant-proposals/`);
+        if (ownObject) await deleteR2File(proposal.proposalFileUrl);
         return res.status(400).json({ success: false, error: verification.error });
       }
       fileSize = verification.contentLength;

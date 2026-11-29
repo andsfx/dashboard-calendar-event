@@ -15,7 +15,7 @@ import { Button } from '../shadcn/button';
 import type { AuthUser } from '../../types/auth';
 import type { Permissions } from '../../hooks/usePermission';
 import { ROLE_DISPLAY_NAMES } from '../../utils/roleDisplay';
-import { getDashboardNavGroups, getWayfindingMap } from './dashboardNavigation';
+import { getDashboardNavGroups } from './dashboardNavigation';
 import type { DashboardNavItem } from './dashboardNavigation';
 
 interface AdminSidebarProps {
@@ -68,17 +68,9 @@ export const AdminSidebar = memo(function AdminSidebar({
   const railWidth = dashboardChrome ? 'w-[248px]' : 'w-64';
   const hamburgerBox = dashboardChrome ? 'left-3 top-1.5 h-11! w-11!' : 'left-3 top-2.5 h-9! w-9!';
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
-  // Track lg breakpoint so `inert` only applies to the closed mobile drawer
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
   const navGroups = useMemo(() => getDashboardNavGroups(permissions, {
     onOpenInstagramSettings,
     onOpenAlbumManager,
@@ -88,11 +80,6 @@ export const AdminSidebar = memo(function AdminSidebar({
     onOpenEventAreaManager,
   }), [onOpenInstagramSettings, onOpenAlbumManager, onOpenLetterPicker, onOpenNewsManager, onOpenSponsorManager, onOpenEventAreaManager, permissions]);
 
-  // Same source the page header reads, so the two can never disagree.
-  const currentLocation = useMemo(
-    () => getWayfindingMap(location.pathname.replace(/^\/dashboard/, '') || '/').current,
-    [location.pathname],
-  );
 
   const closeMobile = useCallback(() => setIsMobileOpen(false), []);
 
@@ -304,16 +291,12 @@ export const AdminSidebar = memo(function AdminSidebar({
         </SheetContent>
       </Sheet>
 
-      {/* Desktop rail: unchanged static aside (lg:translate-x-0). `inert` keeps
-          the closed drawer's content unreachable; the Sheet content is only
-          mounted while open, so Radix covers the <lg path. */}
+      {/* Rail statis hanya untuk desktop. Di bawah `lg`, Sheet yang menjadi
+          satu-satunya navigasi, sehingga tidak ada landmark ganda. */}
       <aside
         id="admin-sidebar"
-        className={`wf-rail wf-rail--side fixed left-0 top-0 z-50 h-dvh ${railWidth} transition-transform duration-300 lg:translate-x-0 ${
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`wf-rail wf-rail--side fixed left-0 top-0 z-50 hidden h-dvh ${railWidth} transition-transform duration-300 lg:block`}
         aria-label="Menu admin"
-        inert={!isMobileOpen && !isDesktop}
       >
         {sidebarContent}
       </aside>

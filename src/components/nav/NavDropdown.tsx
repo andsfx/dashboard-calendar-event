@@ -262,7 +262,7 @@ export function NavDropdown({ label, items, pinned, active, open, onOpenChange }
     onOpenChange(false);
   };
 
-  const itemBaseClass = `flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors hover:bg-[color-mix(in_srgb,var(--brand-tosca)_10%,white)] hover:text-[var(--brand-tosca-600)] focus-visible:bg-[color-mix(in_srgb,var(--brand-tosca)_10%,white)]   ${focusRing}`;
+  const itemBaseClass = `flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors hover:bg-[var(--wf-accent-soft)] hover:text-[var(--wf-accent)] focus-visible:bg-[var(--wf-accent-soft)] focus-visible:text-[var(--wf-accent)] ${focusRing}`;
   const itemIdleClass = 'text-[var(--wf-ink-muted)]';
   const itemActiveClass = 'text-[var(--brand-tosca-600)] dark:text-[var(--brand-tosca-soft)]';
   const itemClassFor = (isActive: boolean) =>

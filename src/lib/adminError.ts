@@ -31,7 +31,8 @@ export class AdminError extends Error {
       case 404: return new AdminError('NotFound', message, status);
       case 409: return new AdminError('Conflict', message, status);
       case 400: return new AdminError('Validation', message, status);
-      case 500: case 502: case 503: return new AdminError('ServerError', message, status);
+      case 429: return new AdminError('ServerError', message, status);
+      case 500: case 502: case 503: case 504: return new AdminError('ServerError', message, status);
       default: return new AdminError('Unknown', message, status);
     }
   }

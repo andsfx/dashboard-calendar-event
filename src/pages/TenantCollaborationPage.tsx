@@ -275,7 +275,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
       } else if (code === '400' || code === '422') {
         setError('Ada data yang belum sesuai. Periksa kembali kolom yang ditandai, lalu kirim ulang.');
       } else {
-        setError(err instanceof Error ? err.message : 'Gagal mengirim pengajuan. Coba lagi.');
+        setError('Gagal mengirim pengajuan. Coba lagi sebentar lagi.');
       }
     } finally {
       setSubmitting(false);
@@ -582,7 +582,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                       type="button"
                       variant="ghost"
                       onClick={() => setFile(null)}
-                      className={`${focusRing} h-auto shrink-0 rounded-full! p-1.5! text-[var(--wf-ink-muted)] transition hover:bg-transparent hover:text-[var(--wf-ink)]! dark:hover:bg-transparent active:translate-y-0!`}
+                      className={`${focusRing} h-auto min-h-11 min-w-11 shrink-0 rounded-full! p-1.5! text-[var(--wf-ink-muted)] transition hover:bg-transparent hover:text-[var(--wf-ink)]! dark:hover:bg-transparent active:translate-y-0!`}
                       aria-label="Hapus lampiran"
                     >
                       <X className="size-4" aria-hidden="true" />

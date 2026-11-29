@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { AuthUser, AuthState, LoginResult } from '../types/auth';
 import { apiGet, apiPost, setUnauthorizedHandler, ApiError } from '../lib/rest';
-
+import { clearLetterStudioStorage } from '../lib/letterStudio/persistence';
 /**
  * useAuth — manages authentication state (Opsi B: REST + cookie HttpOnly).
  *
@@ -58,6 +58,9 @@ export function useAuth() {
         setUser(data.user || null);
       } catch (err) {
         if (!cancelled) {
+          // 401 = sesi dicabut → data surat lokal ikut hilang. Gangguan jaringan
+          // / 5xx tidak menghapus dokumen yang tersimpan.
+          if (err instanceof ApiError && err.code === '401') clearLetterStudioStorage();
           setUser(null);
           // 401 = tanpa sesi (normal → form login biasa). Kegagalan jaringan
           // atau 5xx perlu disampaikan: operator melihat form login tanpa tahu
@@ -88,6 +91,7 @@ export function useAuth() {
   useEffect(() => {
     if (DEV_AUTO_LOGIN) return;
     setUnauthorizedHandler(() => {
+      clearLetterStudioStorage();
       setUser(null);
       setIsLoading(false);
     });
@@ -140,6 +144,7 @@ export function useAuth() {
       setLogoutError(message);
       return { ok: false, error: message };
     } finally {
+      clearLetterStudioStorage();
       setUser(null);
     }
   }, []);

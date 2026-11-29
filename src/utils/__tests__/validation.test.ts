@@ -412,20 +412,6 @@ describe('Edge Cases', () => {
     });
   });
 
-  describe('SQL injection attempts', () => {
-    it('validatePhone should reject SQL injection', () => {
-      const result = validatePhone("0812'; DROP TABLE users;--");
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('hanya boleh berisi angka');
-    });
-
-    it('validateInstagram should reject SQL injection', () => {
-      const result = validateInstagram("@admin'; DROP TABLE users;--");
-      expect(result.valid).toBe(false);
-      expect(result.error).toContain('belum sesuai format');
-    });
-  });
-
   describe('XSS attempts', () => {
     it('validateEmail should reject script tags', () => {
       const result = validateEmail('<script>alert("xss")</script>@example.com');

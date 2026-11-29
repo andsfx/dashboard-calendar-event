@@ -26,7 +26,7 @@ export function useExhibitions(enabled: boolean) {
   /** Galat muat daftar saja; `error` tetap dipakai untuk umpan balik mutasi. */
   const [loadError, setLoadError] = useState('');
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<boolean> => {
     setIsLoading(true);
     setLoadError('');
     try {
@@ -38,9 +38,11 @@ export function useExhibitions(enabled: boolean) {
       setActivations(nextActivations);
       setSlots(nextSlots);
       setError('');
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat data pameran');
       setLoadError(err instanceof Error ? err.message : 'Gagal memuat data pameran');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -51,15 +53,17 @@ export function useExhibitions(enabled: boolean) {
     void reload();
   }, [enabled, reload]);
 
+
   const runMutation = useCallback(async (mutate: () => Promise<void>): Promise<boolean> => {
     try {
       await mutate();
-      await reload();
-      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan perubahan');
       return false;
     }
+    // Mutasi berhasil tapi reload gagal → pemanggil harus tahu agar draft
+    // lokal tidak dibuang sementara layar masih menampilkan data lama.
+    return reload();
   }, [reload]);
 
   const saveExhibition = useCallback(

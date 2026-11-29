@@ -28,7 +28,6 @@ import { safeDate } from '../lib/eventWindow.js';
 import { areaConflictPredicate, isIsoDateString } from '../lib/areaConflict.js';
 import {
   deleteR2File,
-  deleteR2FileOrThrow,
   headR2File,
   MAX_PROPOSAL_BYTES,
   verifyMimeMagicBytes,
@@ -57,8 +56,10 @@ router.post('/:action', requireRole(ADMIN_READ_ROLES), async (req, res, next) =>
   // karena helper ini menulis langsung ke `res` (switchAction tidak punya res).
   if (action === 'getInsightNarrative' && !enforceRateLimit(req, res, 'insight-narrative', 10, 60 * 1000)) return;
 
-  // Boundary: unknown → trusted (zod schema per action).
-  const validated = validateAction(req.body);
+  // Aksi dispatch berasal dari URL. Validasi WAJIB memakai aksi yang sama —
+  // `validateAction(req.body)` membaca `body.action`, sehingga klien yang
+  // mengirim aksi lain (atau 'unknown') dulu meloloskan payload mentah.
+  const validated = validateAction({ ...req.body, action });
   if (!validated.ok) {
     return res.status(400).json({ success: false, error: validated.error });
   }
@@ -185,6 +186,16 @@ function slugify(value) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 100) || 'program';
+}
+
+/**
+ * DB `exhibitions.default_organization_type` hanya menerima enam nilai kanonik.
+ * Alias lama (`brand`/`eo`) dipetakan sebelum INSERT/UPDATE — zod transform
+ * saja tidak cukup karena handler membaca `body.data` mentah.
+ */
+const ORGANIZATION_TYPE_DB = { brand: 'umkm_brand', eo: 'event_organizer' };
+function organizationTypeForDb(value) {
+  return ORGANIZATION_TYPE_DB[value] || value;
 }
 
 /** Pastikan slug unik; tambah akhiran angka bila sudah dipakai program lain. */
@@ -620,8 +631,10 @@ async function switchAction(action, req) {
 
     case 'restoreDraft': {
       if (!body.id) return { success: false, error: 'Draft belum terpilih. Pilih dulu draftnya lalu ulangi aksinya.' };
+      // Guard di WHERE: draft yang sudah terbit tidak boleh dipulihkan menjadi
+      // draft biasa — riwayat terbit harus tetap utuh.
       const { rowCount } = await db.query(
-        `UPDATE draft_events SET progress = 'draft', deleted = false, deleted_at = NULL WHERE id = $1`,
+        `UPDATE draft_events SET progress = 'draft', deleted = false, deleted_at = NULL WHERE id = $1 AND published = false`,
         [body.id],
       );
       if (!rowCount) return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
@@ -1329,17 +1342,17 @@ async function switchAction(action, req) {
         [body.eventId],
       );
       const existing = rows[0] || null;
-      // m-2 (audit): hapus R2 DULU dengan kepastian (throw) — gagal → error dan
-      // row tetap ada, sehingga retry aman dan tidak ada orphan.
+      // m-2/F-24 (audit): hapus baris DB DULU; kegagalan DB tidak boleh
+      // menghilangkan file R2 lebih awal. File hanya dihapus best-effort
+      // setelah baris benar-benar hilang (pola deleteAlbumPhoto).
+      await db.query('DELETE FROM event_proposals WHERE event_id = $1', [body.eventId]);
       if (existing?.file_url) {
         try {
-          await deleteR2FileOrThrow(existing.file_url);
+          await deleteR2File(existing.file_url);
         } catch (delErr) {
           console.error('[deleteEventProposal] R2 delete failed:', existing.file_url, delErr.message);
-          return { success: false, error: 'Gagal menghapus file dari storage. Coba lagi.' };
         }
       }
-      await db.query('DELETE FROM event_proposals WHERE event_id = $1', [body.eventId]);
       logActivity(auth.user, 'delete_event_proposal', 'event', body.eventId, null, req);
       return { success: true };
     }
@@ -1406,6 +1419,10 @@ async function switchAction(action, req) {
           pic: maskName(r.pic),
           phone: maskPhone(r.phone),
           email: maskEmail(r.email),
+          instagram: maskName(r.instagram),
+          // URL lampiran proposal memuat dokumen berisi kontak pendaftar —
+          // demo cukup tahu ada lampiran, bukan tautan mentahnya.
+          proposal_file_url: r.proposal_file_url ? '***' : r.proposal_file_url,
           type_specific_data: maskPiiDeep(r.type_specific_data),
         }))
         : rows;
@@ -1433,14 +1450,20 @@ async function switchAction(action, req) {
       );
       // Demo: PDF mentah tidak dikirim (isinya identik dengan letter_data tapi
       // tidak bisa disamarkan), dan PII di dalam letter_data — termasuk blok
-      // bersarang — disamarkan rekursif.
+      // bersarang — disamarkan rekursif. `id`/`pdf_url` juga tidak dikirim:
+      // keduanya bisa dipakai membuka GET /letters/:id yang publik dan
+      // mengembalikan letter_data tanpa masking.
       if (req.auth?.user?.role === DEMO_ROLE) {
         return {
           success: true,
           data: rows.map(r => ({
-            ...r,
-            pdf_base64: null,
+            event_id: r.event_id,
+            draft_event_id: r.draft_event_id,
             letter_data: maskPiiDeep(r.letter_data),
+            created_at: r.created_at,
+            created_by: r.created_by,
+            status: r.status,
+            pdf_base64: null,
           })),
         };
       }
@@ -1546,7 +1569,7 @@ async function switchAction(action, req) {
           d.dateStart, d.dateEnd, d.scheduleNote, d.targetAudience,
           d.lookingForSummary, toTextArray(d.lookingForTags), toJsonb(d.benefits), d.coverImageUrl,
           d.collaborationBrief, d.leasingPic, d.marcommPic, d.publication, status,
-          d.isFeatured, d.acceptingApplications, d.defaultOrganizationType, toJsonb(d.formConfig),
+          d.isFeatured, d.acceptingApplications, organizationTypeForDb(d.defaultOrganizationType), toJsonb(d.formConfig),
         ],
       );
       const id = rows[0]?.id || '';
@@ -1587,7 +1610,7 @@ async function switchAction(action, req) {
           d.dateStart, d.dateEnd, d.scheduleNote, d.targetAudience, d.lookingForSummary,
           toTextArray(d.lookingForTags), toJsonb(d.benefits), d.coverImageUrl, d.collaborationBrief,
           d.leasingPic, d.marcommPic, d.publication, status, d.isFeatured,
-          d.acceptingApplications, d.defaultOrganizationType, toJsonb(d.formConfig), body.id,
+          d.acceptingApplications, organizationTypeForDb(d.defaultOrganizationType), toJsonb(d.formConfig), body.id,
         ],
       );
       if (!rowCount) return { success: false, error: 'Pameran ini tidak ada atau sudah dihapus. Muat ulang daftar pameran.' };
@@ -1660,16 +1683,16 @@ async function switchAction(action, req) {
     case 'updateExhibitionLead': {
       const { rowCount } = await db.query(
         `UPDATE exhibition_leads SET
-           status = $1,
+           status = COALESCE($1, status),
            internal_notes = COALESCE($2, internal_notes),
            public_activity_title = COALESCE($3, public_activity_title),
            public_activity_summary = COALESCE($4, public_activity_summary),
            is_public_agenda = COALESCE($5, is_public_agenda),
-           reviewed_by = CASE WHEN $1 = 'submitted' THEN reviewed_by ELSE $6 END,
-           reviewed_at = CASE WHEN $1 = 'submitted' THEN reviewed_at ELSE NOW() END
+           reviewed_by = CASE WHEN $1 IS NULL OR $1 = 'submitted' THEN reviewed_by ELSE $6 END,
+           reviewed_at = CASE WHEN $1 IS NULL OR $1 = 'submitted' THEN reviewed_at ELSE NOW() END
          WHERE id = $7`,
         [
-          body.status,
+          body.status ?? null,
           body.internalNotes ?? null,
           body.publicActivityTitle ?? null,
           body.publicActivitySummary ?? null,
@@ -1680,7 +1703,7 @@ async function switchAction(action, req) {
       );
       if (!rowCount) return { success: false, error: 'Pengajuan ini tidak ada atau sudah dihapus. Muat ulang daftar pengajuan.' };
       // Catatan: approve TIDAK membuat event (ADR 003) — penjadwalan tetap eksplisit.
-      logActivity(auth.user, 'update_exhibition_lead', 'exhibition_lead', body.id, { status: body.status }, req);
+      logActivity(auth.user, 'update_exhibition_lead', 'exhibition_lead', body.id, { status: body.status ?? null }, req);
       return { success: true };
     }
 
@@ -1805,55 +1828,67 @@ async function switchAction(action, req) {
     }
 
     case 'publishCollaborationToEvent': {
-      const { rows } = await db.query(
-        `SELECT l.id, l.exhibition_id, l.organization_name, l.contact_name, l.phone,
-                l.public_activity_title, l.public_activity_summary, l.proposal,
-                l.synced_event_id, l.status,
-                x.title AS program_title, x.location AS program_location, x.date_start,
-                s.slot_date, s.start_time, s.end_time, s.zone_name
-         FROM exhibition_leads l
-         JOIN exhibitions x ON x.id = l.exhibition_id
-         LEFT JOIN exhibition_slots s ON s.id = l.slot_id
-         WHERE l.id = $1 LIMIT 1`,
-        [body.id],
-      );
-      const lead = rows[0];
-      if (!lead) return { success: false, error: 'Pengajuan tidak ditemukan. Muat ulang daftar pengajuan.' };
-      if (lead.synced_event_id) return { success: true, id: lead.synced_event_id, alreadyPublished: true };
+      // Atomik + terserialkan: baca lead (FOR UPDATE) → INSERT event →
+      // UPDATE lead → INSERT aktivasi dalam satu transaksi. Dua klik paralel
+      // tidak boleh membuat dua event, dan kegagalan di tengah tidak boleh
+      // meninggalkan event yatim.
+      const outcome = await db.withTransaction(async (client) => {
+        const { rows } = await client.query(
+          `SELECT l.id, l.exhibition_id, l.organization_name, l.contact_name, l.phone,
+                  l.public_activity_title, l.public_activity_summary, l.proposal,
+                  l.synced_event_id, l.status,
+                  x.title AS program_title, x.location AS program_location, x.date_start,
+                  s.slot_date, s.start_time, s.end_time, s.zone_name
+           FROM exhibition_leads l
+           JOIN exhibitions x ON x.id = l.exhibition_id
+           LEFT JOIN exhibition_slots s ON s.id = l.slot_id
+           WHERE l.id = $1
+           FOR UPDATE OF l`,
+          [body.id],
+        );
+        const lead = rows[0];
+        if (!lead) return { success: false, error: 'Pengajuan tidak ditemukan. Muat ulang daftar pengajuan.' };
+        if (lead.synced_event_id) return { success: true, id: lead.synced_event_id, alreadyPublished: true };
 
-      const dateStr = String(lead.slot_date || lead.date_start);
-      const title = lead.public_activity_title || `${lead.organization_name} di ${lead.program_title}`;
-      const timeLabel = lead.start_time
-        ? `${String(lead.start_time).slice(0, 5)} - ${String(lead.end_time || '').slice(0, 5)} WIB`
-        : '';
-      const { rows: created } = await db.query(
-        `INSERT INTO events (date_str, date_end, day, tanggal, jam, lokasi, acara, eo, keterangan,
-                             status, category, poster_url)
-         VALUES ($1,$1,'',$1,$2,$3,$4,$5,$6,'published','Kolaborasi',NULL)
-         RETURNING id`,
-        [
-          dateStr,
-          timeLabel,
-          lead.zone_name ? `${lead.zone_name} - ${lead.program_location}` : lead.program_location,
-          title,
-          lead.organization_name,
-          lead.public_activity_summary || lead.proposal || '',
-        ],
-      );
-      const eventId = created[0]?.id || '';
-      await db.query(
-        `UPDATE exhibition_leads SET synced_event_id = $1, is_public_agenda = true,
-                status = CASE WHEN status IN ('approved', 'scheduled') THEN 'scheduled' ELSE status END
-         WHERE id = $2`,
-        [eventId, body.id],
-      );
-      await db.query(
-        `INSERT INTO exhibition_activations (event_id, exhibition_id) VALUES ($1, $2)
-         ON CONFLICT (event_id) DO NOTHING`,
-        [eventId, lead.exhibition_id],
-      );
-      logActivity(auth.user, 'publish_collaboration_event', 'exhibition_lead', body.id, { eventId }, req);
-      return { success: true, id: eventId };
+        const dateStr = String(lead.slot_date || lead.date_start);
+        const title = lead.public_activity_title || `${lead.organization_name} di ${lead.program_title}`;
+        const timeLabel = lead.start_time
+          ? `${String(lead.start_time).slice(0, 5)} - ${String(lead.end_time || '').slice(0, 5)} WIB`
+          : '';
+        const { rows: created } = await client.query(
+          `INSERT INTO events (date_str, date_end, day, tanggal, jam, lokasi, acara, eo, keterangan,
+                               status, category, poster_url)
+           VALUES ($1,$1,'',$1,$2,$3,$4,$5,$6,'published','Kolaborasi',NULL)
+           RETURNING id`,
+          [
+            dateStr,
+            timeLabel,
+            lead.zone_name ? `${lead.zone_name} - ${lead.program_location}` : lead.program_location,
+            title,
+            lead.organization_name,
+            lead.public_activity_summary || lead.proposal || '',
+          ],
+        );
+        const eventId = created[0]?.id || '';
+        await client.query(
+          `UPDATE exhibition_leads SET synced_event_id = $1, is_public_agenda = true,
+                  status = CASE WHEN status IN ('approved', 'scheduled') THEN 'scheduled' ELSE status END
+           WHERE id = $2`,
+          [eventId, body.id],
+        );
+        await client.query(
+          `INSERT INTO exhibition_activations (event_id, exhibition_id) VALUES ($1, $2)
+           ON CONFLICT (event_id) DO NOTHING`,
+          [eventId, lead.exhibition_id],
+        );
+        return { success: true, id: eventId };
+      });
+
+      if (!outcome.success) return outcome;
+      logActivity(auth.user, 'publish_collaboration_event', 'exhibition_lead', body.id, { eventId: outcome.id }, req);
+      return outcome.alreadyPublished
+        ? { success: true, id: outcome.id, alreadyPublished: true }
+        : { success: true, id: outcome.id };
     }
 
     // ══════════ KOLABORASI TENANT ══════════
@@ -1865,7 +1900,15 @@ async function switchAction(action, req) {
       // listSponsorLeads): struktur boleh dilihat, identitas PIC tidak.
       const isDemo = req.auth?.user?.role === DEMO_ROLE;
       const data = isDemo
-        ? rows.map(r => ({ ...r, contact_name: maskName(r.contact_name), phone: maskPhone(r.phone), email: maskEmail(r.email) }))
+        ? rows.map(r => ({
+          ...r,
+          contact_name: maskName(r.contact_name),
+          phone: maskPhone(r.phone),
+          email: maskEmail(r.email),
+          // Dokumen proposal berisi kontak tenant — jangan bocorkan URL-nya
+          // ke akun demo, cukup penanda bahwa lampiran ada.
+          proposal_file_url: r.proposal_file_url ? '***' : r.proposal_file_url,
+        }))
         : rows;
       return { success: true, data };
     }

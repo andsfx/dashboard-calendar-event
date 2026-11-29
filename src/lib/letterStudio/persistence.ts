@@ -50,3 +50,20 @@ export function clearDraft(): void {
     // ignore
   }
 }
+
+/**
+ * Hapus semua data letter-studio dari localStorage. Dipanggil saat logout
+ * dan 401 supaya dokumen SKE/SIK (berisi nama, jabatan, nomor HP) tidak
+ * tertinggal di peramban bersama akun yang sudah berakhir.
+ */
+export function clearLetterStudioStorage(): void {
+  const prefix = 'letter-studio:';
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(prefix)) localStorage.removeItem(key);
+    }
+  } catch {
+    // Storage diblokir: tidak ada yang bisa dibersihkan.
+  }
+}

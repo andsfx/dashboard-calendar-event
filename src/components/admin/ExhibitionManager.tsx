@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CalendarPlus, CheckCircle2, Link2, MessageCircle, Plus, Send, Trash2, Unlink, Users, Store } from 'lucide-react';
 import { Button } from '../shadcn/button';
 import { Badge } from '../shadcn/badge';
@@ -85,14 +85,33 @@ const ESTIMATE_LABELS: Record<string, string> = {
   unsure: 'Belum pasti',
 };
 
-const EMPTY_FORM: ExhibitionInput = {
+type FormConfigView = Omit<ExhibitionInput['formConfig'], 'show_participant_estimate'> & { showParticipantEstimate?: boolean };
+type ExhibitionFormView = Omit<ExhibitionInput, 'formConfig'> & { formConfig: FormConfigView };
+
+/**
+ * Boundary lokal: `ExhibitionFormConfig` memakai kunci snake_case karena
+ * dipakai bersama form publik dan disimpan apa adanya ke DB. Di komponen ini
+ * kunci itu dinormalisasi ke `showParticipantEstimate`, lalu dikonversi kembali
+ * saat payload dikirim ke `onSave` (kontrak server tidak diubah).
+ */
+function toFormConfigView(config: ExhibitionInput['formConfig']): FormConfigView {
+  const { show_participant_estimate, ...rest } = config;
+  return { ...rest, showParticipantEstimate: show_participant_estimate !== false };
+}
+
+function fromFormConfigView(config: FormConfigView): ExhibitionInput['formConfig'] {
+  const { showParticipantEstimate, ...rest } = config;
+  return { ...rest, show_participant_estimate: showParticipantEstimate !== false };
+}
+
+const EMPTY_FORM: ExhibitionFormView = {
   title: '', slug: '', subtitle: '', programType: 'pameran', theme: '', description: '',
   location: '', dateStart: '', dateEnd: '', scheduleNote: '',
   targetAudience: 'Terbuka untuk umum (semua usia)', collaborationBrief: '',
   lookingForSummary: '', lookingForTags: [], benefits: [], coverImageUrl: '',
   leasingPic: '', marcommPic: '', publication: 'draft', status: 'draft',
   isFeatured: false, acceptingApplications: false, defaultOrganizationType: 'komunitas',
-  formConfig: {},
+  formConfig: { showParticipantEstimate: true },
 };
 
 const inputClass = 'w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)]';
@@ -157,7 +176,7 @@ export function ExhibitionManager({
   onSave, onDelete, onReviewLead, onPublishLead, onTogglePublication, onSaveSlot, onDeleteSlot, onGenerateSlots,
   onLinkActivation, onUnlinkActivation, onConfirm, readOnly = false,
 }: Props) {
-  const [form, setForm] = useState<ExhibitionInput>(EMPTY_FORM);
+  const [form, setForm] = useState<ExhibitionFormView>(EMPTY_FORM);
   const [benefitsText, setBenefitsText] = useState('');
   const [tagsText, setTagsText] = useState('');
   const [formError, setFormError] = useState('');
@@ -210,7 +229,7 @@ export function ExhibitionManager({
       coverImageUrl: exhibition.coverImageUrl, leasingPic: exhibition.leasingPic,
       marcommPic: exhibition.marcommPic, publication: exhibition.publication, status: exhibition.status,
       isFeatured: exhibition.isFeatured, acceptingApplications: exhibition.acceptingApplications,
-      defaultOrganizationType: exhibition.defaultOrganizationType, formConfig: exhibition.formConfig,
+      defaultOrganizationType: exhibition.defaultOrganizationType, formConfig: toFormConfigView(exhibition.formConfig),
     });
     setBenefitsText(benefitsToText(exhibition));
     setTagsText(exhibition.lookingForTags.join(', '));
@@ -224,25 +243,40 @@ export function ExhibitionManager({
 
     const payload: ExhibitionInput = {
       ...form,
+      formConfig: fromFormConfigView(form.formConfig),
       benefits: textToBenefits(benefitsText),
       lookingForTags: tagsText.split(',').map(tag => tag.trim()).filter(Boolean).slice(0, 12),
     };
-    setFormError('');
     setIsSubmitting(true);
-    const ok = await onSave(payload, editingId || undefined);
-    setIsSubmitting(false);
-    if (ok) resetForm();
+    try {
+      const ok = await onSave(payload, editingId || undefined);
+      if (ok) resetForm();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan program');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleDelete = async (exhibition: AdminExhibition) => {
-    const ok = await onConfirm({
-      title: 'Hapus program kolaborasi?',
-      message: 'Pengajuan, slot, dan tautan aktivasi program ini ikut terhapus. Event di kalender tidak dihapus.',
-      subject: exhibition.title,
-    });
-    if (!ok) return;
-    const removed = await onDelete(exhibition.id);
-    if (removed && selectedId === exhibition.id) setSelectedId('');
+    let confirmed = false;
+    try {
+      confirmed = await onConfirm({
+        title: 'Hapus program kolaborasi?',
+        message: 'Pengajuan, slot, dan tautan aktivasi program ini ikut terhapus. Event di kalender tidak dihapus.',
+        subject: exhibition.title,
+      });
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal mengonfirmasi penghapusan');
+      return;
+    }
+    if (!confirmed) return;
+    try {
+      const removed = await onDelete(exhibition.id);
+      if (removed && selectedId === exhibition.id) setSelectedId('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal menghapus program');
+    }
   };
 
   const handleUnlink = async (eventId: string, title: string) => {
@@ -252,7 +286,12 @@ export function ExhibitionManager({
       subject: title,
       confirmLabel: 'Lepas',
     });
-    if (ok) await onUnlinkActivation(eventId);
+    if (!ok) return;
+    try {
+      await onUnlinkActivation(eventId);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal melepas event aktivasi');
+    }
   };
 
   const resetSlotForm = (exhibition: AdminExhibition | null) => {
@@ -266,8 +305,12 @@ export function ExhibitionManager({
 
   const submitSlot = async (exhibition: AdminExhibition) => {
     if (!slotForm.slotDate) { setFormError('Tanggal slot wajib diisi'); return; }
-    const ok = await onSaveSlot(exhibition.id, slotForm, editingSlotId || undefined);
-    if (ok) resetSlotForm(exhibition);
+    try {
+      const ok = await onSaveSlot(exhibition.id, slotForm, editingSlotId || undefined);
+      if (ok) resetSlotForm(exhibition);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan slot');
+    }
   };
 
   /** Buka program pemilik pengajuan lalu gulir ke kartunya. Detail kurasi
@@ -489,8 +532,8 @@ export function ExhibitionManager({
             <Label htmlFor="exh-show-estimate" className="flex max-sm:min-h-11 items-center gap-2 text-sm text-[var(--wf-ink)]">
               <Checkbox
                 id="exh-show-estimate"
-                checked={form.formConfig.show_participant_estimate !== false}
-                onCheckedChange={checked => setForm({ ...form, formConfig: { ...form.formConfig, show_participant_estimate: checked === true } })}
+                checked={form.formConfig.showParticipantEstimate !== false}
+                onCheckedChange={checked => setForm(prev => ({ ...prev, formConfig: { ...prev.formConfig, showParticipantEstimate: checked === true } }))}
               />
               Tanyakan perkiraan peserta
             </Label>
@@ -570,7 +613,7 @@ export function ExhibitionManager({
                         aria-label={isHiddenByRule
                           ? `Otomatis tersembunyi ${exhibition.title}`
                           : `${isVisible ? 'Sembunyikan' : 'Tayangkan'} ${exhibition.title}`}
-                        onClick={() => onTogglePublication(exhibition.id, !isVisible)}
+                        onClick={() => { void onTogglePublication(exhibition.id, !isVisible).catch(err => setFormError(err instanceof Error ? err.message : 'Gagal mengubah tayangan')); }}
                       >
                         {isHiddenByRule ? 'Otomatis tersembunyi' : isVisible ? 'Sembunyikan' : 'Tayangkan'}
                       </Button>
@@ -628,7 +671,12 @@ export function ExhibitionManager({
                                       message: 'Slot yang sudah dipakai pengajuan tidak bisa dihapus. Tutup slotnya lewat tombol Ubah.',
                                       subject: slot.slotDate,
                                     });
-                                    if (ok) await onDeleteSlot(slot.id);
+                                    if (!ok) return;
+                                    try {
+                                      await onDeleteSlot(slot.id);
+                                    } catch (err) {
+                                      setFormError(err instanceof Error ? err.message : 'Gagal menghapus slot');
+                                    }
                                   }}
                                 >
                                   <Trash2 className="size-3.5" aria-hidden="true" />
@@ -666,8 +714,12 @@ export function ExhibitionManager({
                               type="button"
                               variant="outline"
                               onClick={async () => {
-                                const ok = await onGenerateSlots(exhibition.id);
-                                if (ok) resetSlotForm(exhibition);
+                                try {
+                                  const ok = await onGenerateSlots(exhibition.id);
+                                  if (ok) resetSlotForm(exhibition);
+                                } catch (err) {
+                                  setFormError(err instanceof Error ? err.message : 'Gagal membuat slot');
+                                }
                               }}
                             >
                               <CalendarPlus className="size-4" aria-hidden="true" /> Generate Slot Tiap Hari Minggu
@@ -713,8 +765,12 @@ export function ExhibitionManager({
                           <Button
                             disabled={!linkEventId}
                             onClick={async () => {
-                              const ok = await onLinkActivation(exhibition.id, linkEventId);
-                              if (ok) setLinkEventId('');
+                              try {
+                                const ok = await onLinkActivation(exhibition.id, linkEventId);
+                                if (ok) setLinkEventId('');
+                              } catch (err) {
+                                setFormError(err instanceof Error ? err.message : 'Gagal menautkan event');
+                              }
                             }}
                           >
                             <Link2 className="size-4" aria-hidden="true" /> Tautkan
@@ -766,6 +822,8 @@ interface LeadReviewCardProps {
 }
 
 function LeadReviewCard({ lead, program, slot, readOnly, onReviewLead, onPublishLead }: LeadReviewCardProps) {
+  // State lokal dipakai untuk edit, tapi selalu disinkronkan dari prop `lead`
+  // setelah refetch/save sehingga kartu tidak menampilkan draft basi.
   const [status, setStatus] = useState<ExhibitionLead['status']>(lead.status);
   const [publicTitle, setPublicTitle] = useState(lead.publicActivityTitle);
   const [publicSummary, setPublicSummary] = useState(lead.publicActivitySummary);
@@ -773,15 +831,26 @@ function LeadReviewCard({ lead, program, slot, readOnly, onReviewLead, onPublish
   const [internalNotes, setInternalNotes] = useState(lead.internalNotes);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    setStatus(lead.status);
+    setPublicTitle(lead.publicActivityTitle);
+    setPublicSummary(lead.publicActivitySummary);
+    setIsPublicAgenda(lead.isPublicAgenda);
+    setInternalNotes(lead.internalNotes);
+  }, [lead]);
+
   const slotLabel = slot ? `${slot.slotDate} (${slot.startTime} - ${slot.endTime})` : lead.preferredDateNote;
 
   const save = async () => {
     setSaving(true);
-    await onReviewLead(lead.id, {
-      status, publicActivityTitle: publicTitle, publicActivitySummary: publicSummary,
-      isPublicAgenda, internalNotes,
-    });
-    setSaving(false);
+    try {
+      await onReviewLead(lead.id, {
+        status, publicActivityTitle: publicTitle, publicActivitySummary: publicSummary,
+        isPublicAgenda, internalNotes,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -868,8 +937,12 @@ function LeadReviewCard({ lead, program, slot, readOnly, onReviewLead, onPublish
             variant="outline"
             size="sm"
             onClick={async () => {
-              const ok = await onPublishLead(lead.id);
-              if (ok) setIsPublicAgenda(true);
+              try {
+                const ok = await onPublishLead(lead.id);
+                if (ok) setIsPublicAgenda(true);
+              } catch {
+                // Kegagalan terbit dilaporkan oleh pemanggil (refetch + banner error).
+              }
             }}
           >
             <Send className="size-4" aria-hidden="true" /> Terbitkan ke Jadwal Event
