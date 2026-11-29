@@ -72,10 +72,10 @@ export default function TenantSurveyTrendChart({
 
     // Definisi positif dipusatkan di surveyUtils — panel Analytics memakai
     // label opsi, TrendChart memakai kolom agregat; keduanya harus sepakat.
-    const latestTrafficPos = positiveSharePct(latest, POSITIVE_TRAFFIC_BUCKETS, latest.total_submissions);
-    const prevTrafficPos = positiveSharePct(previous, POSITIVE_TRAFFIC_BUCKETS, previous.total_submissions);
-    const latestSalesPos = positiveSharePct(latest, POSITIVE_SALES_BUCKETS, latest.total_submissions);
-    const prevSalesPos = positiveSharePct(previous, POSITIVE_SALES_BUCKETS, previous.total_submissions);
+    const latestTrafficPos = positiveSharePct(latest, POSITIVE_TRAFFIC_BUCKETS, latest.totalSubmissions);
+    const prevTrafficPos = positiveSharePct(previous, POSITIVE_TRAFFIC_BUCKETS, previous.totalSubmissions);
+    const latestSalesPos = positiveSharePct(latest, POSITIVE_SALES_BUCKETS, latest.totalSubmissions);
+    const prevSalesPos = positiveSharePct(previous, POSITIVE_SALES_BUCKETS, previous.totalSubmissions);
 
     return {
       latestTrafficPos,
@@ -84,14 +84,14 @@ export default function TenantSurveyTrendChart({
       prevSalesPos,
       trafficChange: latestTrafficPos - prevTrafficPos,
       salesChange: latestSalesPos - prevSalesPos,
-      latestSubmissions: latest.total_submissions,
-      prevSubmissions: previous.total_submissions,
-      submissionsChange: latest.total_submissions - previous.total_submissions,
+      latestSubmissions: latest.totalSubmissions,
+      prevSubmissions: previous.totalSubmissions,
+      submissionsChange: latest.totalSubmissions - previous.totalSubmissions,
     };
   }, [trend]);
 
   const maxTotal = useMemo(() => {
-    return Math.max(...trend.map(t => t.total_submissions), 1);
+    return Math.max(...trend.map(t => t.totalSubmissions), 1);
   }, [trend]);
 
   if (isLoading) {
@@ -161,9 +161,9 @@ export default function TenantSurveyTrendChart({
           <TrendBar
             key={t.period}
             label={t.period}
-            total={t.total_submissions}
-            v2={t.v2_count}
-            v3={t.v3_count}
+            total={t.totalSubmissions}
+            v2={t.v2Count}
+            v3={t.v3Count}
             maxTotal={maxTotal}
           />
         ))}

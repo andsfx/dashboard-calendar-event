@@ -29,8 +29,8 @@ export const POSITIVE_TRAFFIC_OPTIONS = ['Signifikan', 'Sedikit Naik'] as const;
  * memakai baris agregat dari server, jadi ia perlu daftar kolomnya — bukan
  * label opsinya. Keduanya harus berubah bersama.
  */
-export const POSITIVE_TRAFFIC_BUCKETS = ['traffic_signifikan', 'traffic_sedikit_naik'] as const;
-export const POSITIVE_SALES_BUCKETS = ['sales_lt_10', 'sales_10_30', 'sales_30_50', 'sales_gt_50'] as const;
+export const POSITIVE_TRAFFIC_BUCKETS = ['trafficSignifikan', 'trafficSedikitNaik'] as const;
+export const POSITIVE_SALES_BUCKETS = ['salesLt10', 'sales10_30', 'sales30_50', 'salesGt50'] as const;
 
 /** Jumlahkan bucket positif dari satu baris agregat; total 0 → 0 (hindari NaN). */
 export function positiveSharePct(

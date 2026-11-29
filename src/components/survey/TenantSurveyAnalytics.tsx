@@ -148,18 +148,18 @@ export default function TenantSurveyAnalyticsPanel({
 
   // ─── V2 aggregate (from RPC analytics) ──────────────────────────
   const aggregate = useMemo(() => {
-    const rated = analytics.filter(a => a.avg_overall_rating != null && a.submitted_surveys > 0);
+    const rated = analytics.filter(a => a.avgOverallRating != null && a.submittedSurveys > 0);
     if (rated.length === 0) return null;
 
-    const totalSurveys = rated.reduce((sum, a) => sum + a.submitted_surveys, 0);
+    const totalSurveys = rated.reduce((sum, a) => sum + a.submittedSurveys, 0);
     const totalTenants = rated.length;
 
     const fieldKeys = [
-      'avg_overall_rating',
-      'avg_venue_rating',
-      'avg_management_rating',
-      'avg_event_organization_rating',
-      'avg_booth_facility_rating',
+      'avgOverallRating',
+      'avgVenueRating',
+      'avgManagementRating',
+      'avgEventOrganizationRating',
+      'avgBoothFacilityRating',
     ] as const;
 
     const weightedAvgs: Record<string, number | null> = {};
@@ -169,8 +169,8 @@ export default function TenantSurveyAnalyticsPanel({
       for (const a of rated) {
         const val = a[key] as number | null;
         if (val != null) {
-          numSum += val * a.submitted_surveys;
-          denSum += a.submitted_surveys;
+          numSum += val * a.submittedSurveys;
+          denSum += a.submittedSurveys;
         }
       }
       weightedAvgs[key] = denSum > 0 ? +(numSum / denSum).toFixed(2) : null;
@@ -179,7 +179,7 @@ export default function TenantSurveyAnalyticsPanel({
     return {
       totalSurveys,
       totalTenants,
-      avgOverall: weightedAvgs.avg_overall_rating,
+      avgOverall: weightedAvgs.avgOverallRating,
       weightedAvgs,
     };
   }, [analytics]);
@@ -187,8 +187,8 @@ export default function TenantSurveyAnalyticsPanel({
   // ─── Top performers (v2 only) ───────────────────────────────────
   const topPerformers = useMemo(() => {
     return [...analytics]
-      .filter(a => a.avg_overall_rating != null && a.submitted_surveys > 0)
-      .sort((a, b) => (b.avg_overall_rating || 0) - (a.avg_overall_rating || 0))
+      .filter(a => a.avgOverallRating != null && a.submittedSurveys > 0)
+      .sort((a, b) => (b.avgOverallRating || 0) - (a.avgOverallRating || 0))
       .slice(0, 5);
   }, [analytics]);
 
@@ -301,10 +301,10 @@ export default function TenantSurveyAnalyticsPanel({
             </h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {([
-                ['avg_venue_rating', 'Tempat', <Building2 className="h-3.5 w-3.5" />],
-                ['avg_management_rating', 'Manajemen', <Users className="h-3.5 w-3.5" />],
-                ['avg_event_organization_rating', 'Organisasi event', <Star className="h-3.5 w-3.5" />],
-                ['avg_booth_facility_rating', 'Fasilitas booth', <ThumbsUp className="h-3.5 w-3.5" />],
+                ['avgVenueRating', 'Tempat', <Building2 className="h-3.5 w-3.5" />],
+                ['avgManagementRating', 'Manajemen', <Users className="h-3.5 w-3.5" />],
+                ['avgEventOrganizationRating', 'Organisasi event', <Star className="h-3.5 w-3.5" />],
+                ['avgBoothFacilityRating', 'Fasilitas booth', <ThumbsUp className="h-3.5 w-3.5" />],
               ] as const).map(([key, label, icon]) => {
                 const val = aggregate.weightedAvgs[key] as number | null;
                 return (
@@ -334,7 +334,7 @@ export default function TenantSurveyAnalyticsPanel({
               <div className="divide-y divide-[var(--wf-rule)]">
                 {topPerformers.map((a, i) => (
                   <div
-                    key={a.tenant_user_id || `v3-${i}`}
+                    key={a.tenantUserId || `v3-${i}`}
                     className="flex items-center gap-3 p-4"
                   >
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--wf-accent-soft)] text-xs font-bold text-[var(--wf-accent)]">
@@ -342,19 +342,19 @@ export default function TenantSurveyAnalyticsPanel({
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="truncate text-sm font-semibold text-[var(--wf-ink)]">
-                        {a.tenant_organization || 'Tenant'}
+                        {a.tenantOrganization || 'Tenant'}
                       </p>
                       <p className="text-xs text-[var(--wf-ink-muted)]">
-                        {a.submitted_surveys} survei terkirim
+                        {a.submittedSurveys} survei terkirim
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className={`text-sm font-bold ${ratingColor(a.avg_overall_rating)}`}>
-                        {a.avg_overall_rating?.toFixed(1)}
+                      <p className={`text-sm font-bold ${ratingColor(a.avgOverallRating)}`}>
+                        {a.avgOverallRating?.toFixed(1)}
                       </p>
-                      {a.avg_overall_rating != null && (
+                      {a.avgOverallRating != null && (
                         <p className="text-[11px] text-[var(--wf-ink-muted)]">
-                          {a.avg_venue_rating != null ? `${a.avg_venue_rating}/5 tempat` : ''}
+                          {a.avgVenueRating != null ? `${a.avgVenueRating}/5 tempat` : ''}
                         </p>
                       )}
                     </div>

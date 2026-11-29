@@ -64,23 +64,23 @@ describe('salesPositivePct / trafficPositivePct', () => {
 
 describe('positiveSharePct', () => {
   it('menjumlahkan bucket yang diberikan saja', () => {
-    const row = { sales_lt_10: 1, sales_10_30: 1, sales_30_50: 0, sales_gt_50: 0, sales_none: 2 };
+    const row = { salesLt10: 1, sales10_30: 1, sales30_50: 0, salesGt50: 0, sales_none: 2 };
     expect(positiveSharePct(row, POSITIVE_SALES_BUCKETS, 4)).toBe(50);
   });
 
   it('memperlakukan bucket yang hilang sebagai 0', () => {
-    expect(positiveSharePct({ traffic_signifikan: 3 }, POSITIVE_TRAFFIC_BUCKETS, 6)).toBe(50);
+    expect(positiveSharePct({ trafficSignifikan: 3 }, POSITIVE_TRAFFIC_BUCKETS, 6)).toBe(50);
   });
 
   it('mengembalikan 0 untuk total 0 atau negatif (hindari NaN/Infinity)', () => {
-    expect(positiveSharePct({ sales_lt_10: 2 }, POSITIVE_SALES_BUCKETS, 0)).toBe(0);
-    expect(positiveSharePct({ sales_lt_10: 2 }, POSITIVE_SALES_BUCKETS, -1)).toBe(0);
+    expect(positiveSharePct({ salesLt10: 2 }, POSITIVE_SALES_BUCKETS, 0)).toBe(0);
+    expect(positiveSharePct({ salesLt10: 2 }, POSITIVE_SALES_BUCKETS, -1)).toBe(0);
   });
 
   it('sepakat dengan versi berbasis label opsi untuk dataset yang sama', () => {
     // 3 dari 4 responden naik (termasuk satu "< 10%"); bucket dan label harus
     // menghasilkan angka yang identik.
-    const row = { sales_lt_10: 1, sales_10_30: 1, sales_30_50: 1, sales_gt_50: 0, total_submissions: 4 };
+    const row = { salesLt10: 1, sales10_30: 1, sales30_50: 1, salesGt50: 0, totalSubmissions: 4 };
     const surveys = [
       survey({ kenaikanSales: '< 10%' }),
       survey({ kenaikanSales: '10% - 30%' }),

@@ -443,6 +443,133 @@ export async function deleteTenantSurvey(id: string): Promise<void> {
 
 // ─── Tenant Survey Analytics ─────────────────────────────────────
 
+// ─── Analytics mappers (snake_case server → camelCase DTO) ───────
+
+interface DbAnalyticsBase {
+  total_surveys: number;
+  submitted_surveys: number;
+  avg_venue_rating: number | null;
+  avg_management_rating: number | null;
+  avg_event_organization_rating: number | null;
+  avg_booth_facility_rating: number | null;
+  avg_overall_rating: number | null;
+  traffic_signifikan: number;
+  traffic_sedikit_naik: number;
+  traffic_tidak_ada: number;
+  traffic_menurun: number;
+  sales_no_change: number;
+  sales_lt_10: number;
+  sales_10_30: number;
+  sales_30_50: number;
+  sales_gt_50: number;
+}
+
+interface DbTenantAnalyticsRow extends DbAnalyticsBase {
+  tenant_user_id: string | null;
+  tenant_organization: string;
+  last_survey_at: string | null;
+}
+
+interface DbEventAnalyticsRow extends DbAnalyticsBase {
+  event_id: string;
+  unique_tenants: number;
+  unique_categories: number;
+  last_survey_at: string | null;
+}
+
+interface DbMonthlyTrendRow {
+  period: string | null;
+  total_submissions: number;
+  v2_count: number;
+  v3_count: number;
+  avg_venue_rating: number | null;
+  avg_management_rating: number | null;
+  avg_event_organization_rating: number | null;
+  avg_booth_facility_rating: number | null;
+  avg_overall_rating: number | null;
+  traffic_signifikan: number;
+  traffic_sedikit_naik: number;
+  traffic_tidak_ada: number;
+  traffic_menurun: number;
+  sales_no_change: number;
+  sales_lt_10: number;
+  sales_10_30: number;
+  sales_30_50: number;
+  sales_gt_50: number;
+}
+
+function dbAnalyticsBaseToCamel(row: DbAnalyticsBase) {
+  return {
+    totalSurveys: row.total_surveys,
+    submittedSurveys: row.submitted_surveys,
+    avgVenueRating: row.avg_venue_rating,
+    avgManagementRating: row.avg_management_rating,
+    avgEventOrganizationRating: row.avg_event_organization_rating,
+    avgBoothFacilityRating: row.avg_booth_facility_rating,
+    avgOverallRating: row.avg_overall_rating,
+    trafficSignifikan: row.traffic_signifikan,
+    trafficSedikitNaik: row.traffic_sedikit_naik,
+    trafficTidakAda: row.traffic_tidak_ada,
+    trafficMenurun: row.traffic_menurun,
+    salesNoChange: row.sales_no_change,
+    salesLt10: row.sales_lt_10,
+    sales10_30: row.sales_10_30,
+    sales30_50: row.sales_30_50,
+    salesGt50: row.sales_gt_50,
+  };
+}
+
+function dbTenantAnalyticsToAnalytics(row: DbTenantAnalyticsRow): TenantSurveyAnalytics {
+  return {
+    tenantUserId: row.tenant_user_id,
+    tenantOrganization: row.tenant_organization || '',
+    lastSurveyAt: row.last_survey_at,
+    ...dbAnalyticsBaseToCamel(row),
+  };
+}
+
+function dbEventAnalyticsToEventAnalytics(row: DbEventAnalyticsRow): TenantSurveyEventAnalytics {
+  return {
+    eventId: row.event_id,
+    uniqueTenants: row.unique_tenants,
+    uniqueCategories: row.unique_categories,
+    lastSurveyAt: row.last_survey_at,
+    ...dbAnalyticsBaseToCamel(row),
+  };
+}
+
+function dbMonthlyTrendToTrend(row: DbMonthlyTrendRow): TenantSurveyMonthlyTrend {
+  return {
+    // `period` berasal dari `to_char(...)` SQL dan bisa null bila created_at
+    // dan submitted_at sama-sama kosong — dinormalkan ke string kosong.
+    period: typeof row.period === 'string' ? row.period : '',
+    totalSubmissions: row.total_submissions,
+    v2Count: row.v2_count,
+    v3Count: row.v3_count,
+    avgVenueRating: row.avg_venue_rating,
+    avgManagementRating: row.avg_management_rating,
+    avgEventOrganizationRating: row.avg_event_organization_rating,
+    avgBoothFacilityRating: row.avg_booth_facility_rating,
+    avgOverallRating: row.avg_overall_rating,
+    trafficSignifikan: row.traffic_signifikan,
+    trafficSedikitNaik: row.traffic_sedikit_naik,
+    trafficTidakAda: row.traffic_tidak_ada,
+    trafficMenurun: row.traffic_menurun,
+    salesNoChange: row.sales_no_change,
+    salesLt10: row.sales_lt_10,
+    sales10_30: row.sales_10_30,
+    sales30_50: row.sales_30_50,
+    salesGt50: row.sales_gt_50,
+  };
+}
+
+function mapAnalyticsRows<T>(data: unknown, map: (row: never) => T): T[] {
+  if (!Array.isArray(data)) return [];
+  return (data as unknown[]).map(row => map(row as never));
+}
+
+// ─── Tenant Survey Analytics ─────────────────────────────────────
+
 type AnalyticsGroupMode = 'tenant' | 'event' | 'month';
 interface AnalyticsFetchOptions { group?: AnalyticsGroupMode; eventId?: string; }
 
@@ -460,7 +587,10 @@ async function fetchTenantSurveyAnalyticsImpl(opts?: AnalyticsFetchOptions): Pro
   if (opts?.eventId) params.set('event_id', opts.eventId);
   const qs = params.toString();
   const data = await apiGet<unknown>(`/tenant/analytics${qs ? `?${qs}` : ''}`);
-  return Array.isArray(data) ? data : [];
+  const group = opts?.group ?? 'tenant';
+  if (group === 'event') return mapAnalyticsRows(data, dbEventAnalyticsToEventAnalytics);
+  if (group === 'month') return mapAnalyticsRows(data, dbMonthlyTrendToTrend);
+  return mapAnalyticsRows(data, dbTenantAnalyticsToAnalytics);
 }
 
 export function fetchTenantSurveyEventAnalytics(eventId?: string): Promise<TenantSurveyEventAnalytics[]> {
@@ -476,7 +606,7 @@ export async function fetchPublicTenantSurveyMonthlyTrend(eventId?: string): Pro
   if (eventId) params.set('event_id', eventId);
   try {
     const data = await apiGet<unknown>(`/tenant/results-analytics?${params.toString()}`);
-    return Array.isArray(data) ? data as TenantSurveyMonthlyTrend[] : [];
+    return mapAnalyticsRows(data, dbMonthlyTrendToTrend);
   } catch (err) {
     throw rewrapApiError(err, 'Gagal memuat tren bulanan');
   }

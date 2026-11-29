@@ -810,73 +810,73 @@ export interface TenantSurveyFormData {
   pic_phone?: string | null;
 }
 
-/** Analytics row (per tenant) — includes v3 bucket counts from RPC v4 */
+/** Analytics row (per tenant) — hasil mapper camelCase dari agregat server. */
 export interface TenantSurveyAnalytics {
-  tenant_user_id: string | null;
-  tenant_organization: string;
-  total_surveys: number;
-  submitted_surveys: number;
-  avg_venue_rating: number | null;
-  avg_management_rating: number | null;
-  avg_event_organization_rating: number | null;
-  avg_booth_facility_rating: number | null;
-  avg_overall_rating: number | null;
-  last_survey_at: string | null;
-  traffic_signifikan: number;
-  traffic_sedikit_naik: number;
-  traffic_tidak_ada: number;
-  traffic_menurun: number;
-  sales_no_change: number;
-  sales_lt_10: number;
-  sales_10_30: number;
-  sales_30_50: number;
-  sales_gt_50: number;
+  tenantUserId: string | null;
+  tenantOrganization: string;
+  totalSurveys: number;
+  submittedSurveys: number;
+  avgVenueRating: number | null;
+  avgManagementRating: number | null;
+  avgEventOrganizationRating: number | null;
+  avgBoothFacilityRating: number | null;
+  avgOverallRating: number | null;
+  lastSurveyAt: string | null;
+  trafficSignifikan: number;
+  trafficSedikitNaik: number;
+  trafficTidakAda: number;
+  trafficMenurun: number;
+  salesNoChange: number;
+  salesLt10: number;
+  sales10_30: number;
+  sales30_50: number;
+  salesGt50: number;
 }
 
-/** Per-event analytics row (group=event from RPC v4) */
+/** Per-event analytics row (group=event). */
 export interface TenantSurveyEventAnalytics {
-  event_id: string;
-  total_surveys: number;
-  submitted_surveys: number;
-  unique_tenants: number;
-  unique_categories: number;
-  avg_venue_rating: number | null;
-  avg_management_rating: number | null;
-  avg_event_organization_rating: number | null;
-  avg_booth_facility_rating: number | null;
-  avg_overall_rating: number | null;
-  last_survey_at: string | null;
-  traffic_signifikan: number;
-  traffic_sedikit_naik: number;
-  traffic_tidak_ada: number;
-  traffic_menurun: number;
-  sales_no_change: number;
-  sales_lt_10: number;
-  sales_10_30: number;
-  sales_30_50: number;
-  sales_gt_50: number;
+  eventId: string;
+  totalSurveys: number;
+  submittedSurveys: number;
+  uniqueTenants: number;
+  uniqueCategories: number;
+  avgVenueRating: number | null;
+  avgManagementRating: number | null;
+  avgEventOrganizationRating: number | null;
+  avgBoothFacilityRating: number | null;
+  avgOverallRating: number | null;
+  lastSurveyAt: string | null;
+  trafficSignifikan: number;
+  trafficSedikitNaik: number;
+  trafficTidakAda: number;
+  trafficMenurun: number;
+  salesNoChange: number;
+  salesLt10: number;
+  sales10_30: number;
+  sales30_50: number;
+  salesGt50: number;
 }
 
-/** Monthly trend row (group=month from RPC v4, last 12 months) */
+/** Monthly trend row (group=month, 12 bulan terakhir). */
 export interface TenantSurveyMonthlyTrend {
   period: string;
-  total_submissions: number;
-  v2_count: number;
-  v3_count: number;
-  avg_venue_rating: number | null;
-  avg_management_rating: number | null;
-  avg_event_organization_rating: number | null;
-  avg_booth_facility_rating: number | null;
-  avg_overall_rating: number | null;
-  traffic_signifikan: number;
-  traffic_sedikit_naik: number;
-  traffic_tidak_ada: number;
-  traffic_menurun: number;
-  sales_no_change: number;
-  sales_lt_10: number;
-  sales_10_30: number;
-  sales_30_50: number;
-  sales_gt_50: number;
+  totalSubmissions: number;
+  v2Count: number;
+  v3Count: number;
+  avgVenueRating: number | null;
+  avgManagementRating: number | null;
+  avgEventOrganizationRating: number | null;
+  avgBoothFacilityRating: number | null;
+  avgOverallRating: number | null;
+  trafficSignifikan: number;
+  trafficSedikitNaik: number;
+  trafficTidakAda: number;
+  trafficMenurun: number;
+  salesNoChange: number;
+  salesLt10: number;
+  sales10_30: number;
+  sales30_50: number;
+  salesGt50: number;
 }
 
 /** Result of checking if a tenant already submitted for an event */

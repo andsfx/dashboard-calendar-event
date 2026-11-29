@@ -215,16 +215,16 @@ describe('useTenantSurveyAnalytics', () => {
   it('should fetch analytics on mount', async () => {
     const mockAnalytics = [
       {
-        tenant_user_id: 'user-1',
-        tenant_organization: 'Test Org',
-        total_surveys: 5,
-        submitted_surveys: 5,
-        avg_venue_rating: 4.2,
-        avg_management_rating: 4.0,
-        avg_event_organization_rating: 4.4,
-        avg_booth_facility_rating: 3.8,
-        avg_overall_rating: 4.1,
-        last_survey_at: '2026-01-01T00:00:00Z',
+        tenantUserId: 'user-1',
+        tenantOrganization: 'Test Org',
+        totalSurveys: 5,
+        submittedSurveys: 5,
+        avgVenueRating: 4.2,
+        avgManagementRating: 4.0,
+        avgEventOrganizationRating: 4.4,
+        avgBoothFacilityRating: 3.8,
+        avgOverallRating: 4.1,
+        lastSurveyAt: '2026-01-01T00:00:00Z',
       },
     ];
     vi.mocked(fetchTenantSurveyAnalytics).mockResolvedValueOnce(mockAnalytics as never);
@@ -236,7 +236,7 @@ describe('useTenantSurveyAnalytics', () => {
     });
 
     expect(result.current.analytics).toHaveLength(1);
-    expect(result.current.analytics[0].avg_overall_rating).toBe(4.1);
+    expect(result.current.analytics[0].avgOverallRating).toBe(4.1);
   });
 });
 
