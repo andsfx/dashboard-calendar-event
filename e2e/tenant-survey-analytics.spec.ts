@@ -1,14 +1,15 @@
 import { test, expect } from '@playwright/test';
-import { setupSurveyApiMocks, mockAdminAuth, MOCK_MONTHLY_TREND } from './helpers';
+import { setupSurveyApiMocks, setupApiMocks, mockAdminAuth, MOCK_MONTHLY_TREND } from './helpers';
 
 // Asersi nilai tren, bukan hanya heading: bar chart memakai title
 // "YYYY-MM: N submissions" (TrendBar) — cek angka dari DTO camel hasil mapper.
-// setupSurveyApiMocks sudah memuat auth + seluruh route yang dibutuhkan tab
-// analitik (results-list, results-analytics, /tenant/analytics); setupApiMocks
-// justru menimpa /api/v1/events dengan handler lain dan membuat fetch analitik
-// gagal (terukur: "Gagal memuat analitik" saat keduanya dipasang).
+// Urutan setup: mockAdminAuth (cookie sesi) → setupApiMocks (route dasar
+// dashboard) → setupSurveyApiMocks (route survei, dipasang terakhir agar
+// menang). Tanpa setupSurveyApiMocks, /tenant/analytics tidak di-mock dan
+// request bocor ke backend lokal.
 test('analytics tab — trend chart menampilkan angka per bulan', async ({ page }) => {
   await mockAdminAuth(page);
+  await setupApiMocks(page);
   await setupSurveyApiMocks(page);
   await page.goto('/dashboard/tenant-surveys');
   await page.waitForLoadState('networkidle');
