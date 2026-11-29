@@ -11,13 +11,13 @@ import type { TenantEventSurvey } from '../../types';
 /** Survey v3 minimal — hanya field yang dibaca helper yang relevan. */
 function survey(overrides: Partial<TenantEventSurvey>): TenantEventSurvey {
   return {
-    id: 's', event_id: 'e', tenant_user_id: null,
-    tenant_name: '', tenant_organization: '', tenant_email: '', tenant_phone: '',
-    business_category: 'other', business_subcategory: '',
-    feedback_comment: '', improvement_suggestion: '',
-    status: 'submitted', submitted_at: null, reviewed_by: null, reviewed_at: null,
-    review_notes: '', created_at: '', updated_at: '',
-    kenaikan_traffic: 'Signifikan', kenaikan_sales: '< 10%',
+    id: 's', eventId: 'e', tenantUserId: null,
+    tenantName: '', tenantOrganization: '', tenantEmail: '', tenantPhone: '',
+    businessCategory: 'other', businessSubcategory: '',
+    feedbackComment: '', improvementSuggestion: '',
+    status: 'submitted', submittedAt: null, reviewedBy: null, reviewedAt: null,
+    reviewNotes: '', createdAt: '', updatedAt: '',
+    kenaikanTraffic: 'Signifikan', kenaikanSales: '< 10%',
     ...overrides,
   } as TenantEventSurvey;
 }
@@ -27,20 +27,20 @@ describe('salesPositivePct / trafficPositivePct', () => {
     // Regresi: panel Analytics dulu mengabaikan "< 10%" sementara TrendChart
     // menghitungnya — dataset sama, dua angka berbeda.
     const surveys = [
-      survey({ kenaikan_sales: '< 10%' }),
-      survey({ kenaikan_sales: '10% - 30%' }),
-      survey({ kenaikan_sales: 'Tidak ada kenaikan / Sama saja' }),
-      survey({ kenaikan_sales: 'Tidak ada kenaikan / Sama saja' }),
+      survey({ kenaikanSales: '< 10%' }),
+      survey({ kenaikanSales: '10% - 30%' }),
+      survey({ kenaikanSales: 'Tidak ada kenaikan / Sama saja' }),
+      survey({ kenaikanSales: 'Tidak ada kenaikan / Sama saja' }),
     ];
     expect(salesPositivePct(surveys)).toBe(50);
   });
 
   it('menghitung kedua opsi traffic positif', () => {
     const surveys = [
-      survey({ kenaikan_traffic: 'Signifikan' }),
-      survey({ kenaikan_traffic: 'Sedikit Naik' }),
-      survey({ kenaikan_traffic: 'Menurun' }),
-      survey({ kenaikan_traffic: 'Tidak Ada' }),
+      survey({ kenaikanTraffic: 'Signifikan' }),
+      survey({ kenaikanTraffic: 'Sedikit Naik' }),
+      survey({ kenaikanTraffic: 'Menurun' }),
+      survey({ kenaikanTraffic: 'Tidak Ada' }),
     ];
     expect(trafficPositivePct(surveys)).toBe(50);
   });
@@ -50,14 +50,14 @@ describe('salesPositivePct / trafficPositivePct', () => {
     expect(trafficPositivePct([])).toBe(0);
   });
 
-  it('mengabaikan survey v2 (tanpa kenaikan_traffic)', () => {
-    const v2 = survey({ kenaikan_traffic: '' });
+  it('mengabaikan survey v2 (tanpa kenaikanTraffic)', () => {
+    const v2 = survey({ kenaikanTraffic: '' });
     expect(salesPositivePct([v2])).toBe(0);
     expect(trafficPositivePct([v2])).toBe(0);
   });
 
   it('100% bila semua responden melaporkan kenaikan', () => {
-    const surveys = [survey({ kenaikan_sales: '> 50%' }), survey({ kenaikan_sales: '30% - 50%' })];
+    const surveys = [survey({ kenaikanSales: '> 50%' }), survey({ kenaikanSales: '30% - 50%' })];
     expect(salesPositivePct(surveys)).toBe(100);
   });
 });
@@ -82,10 +82,10 @@ describe('positiveSharePct', () => {
     // menghasilkan angka yang identik.
     const row = { sales_lt_10: 1, sales_10_30: 1, sales_30_50: 1, sales_gt_50: 0, total_submissions: 4 };
     const surveys = [
-      survey({ kenaikan_sales: '< 10%' }),
-      survey({ kenaikan_sales: '10% - 30%' }),
-      survey({ kenaikan_sales: '30% - 50%' }),
-      survey({ kenaikan_sales: 'Tidak ada kenaikan / Sama saja' }),
+      survey({ kenaikanSales: '< 10%' }),
+      survey({ kenaikanSales: '10% - 30%' }),
+      survey({ kenaikanSales: '30% - 50%' }),
+      survey({ kenaikanSales: 'Tidak ada kenaikan / Sama saja' }),
     ];
     expect(positiveSharePct(row, POSITIVE_SALES_BUCKETS, 4)).toBe(salesPositivePct(surveys));
   });

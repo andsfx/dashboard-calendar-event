@@ -38,6 +38,18 @@ vi.mock('../../db.js', () => ({
       }
       return { rows: [], rowCount: 1 };
     }),
+    // publishCollaborationToEvent kini atomik: SELECT ... FOR UPDATE + INSERT +
+    // UPDATE + INSERT aktivasi dijalankan lewat client transaksi.
+    withTransaction: vi.fn(async (fn) => fn({
+      query: async (sql, params) => {
+        dbState.queries.push({ sql, params: params || [] });
+        if (sql.includes('FROM exhibition_leads l')) {
+          return { rows: dbState.lead ? [dbState.lead] : [], rowCount: dbState.lead ? 1 : 0 };
+        }
+        if (sql.includes('INSERT INTO events')) return { rows: [{ id: 'ev_new' }], rowCount: 1 };
+        return { rows: [], rowCount: 1 };
+      },
+    })),
   },
 }));
 

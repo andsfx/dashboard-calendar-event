@@ -56,7 +56,7 @@ describe('ExportPdfModal — cakupan album', () => {
     renderModal();
     // ModalWrapper memuat md-dialog dengan React.lazy → render pertama async.
     expect(await screen.findByText('3 album pada periode ini')).toBeInTheDocument();
-    expect(screen.getByText('3 album siap diexport')).toBeInTheDocument();
+    expect(screen.getByText('3 album siap diekspor')).toBeInTheDocument();
   });
 
   it('menyaring album saat preset Bulan dipilih', () => {
@@ -66,7 +66,7 @@ describe('ExportPdfModal — cakupan album', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Bulan' }), { target: { value: '2026-09' } });
 
     expect(screen.getByText('2 album pada periode ini')).toBeInTheDocument();
-    expect(screen.getByText('2 album siap diexport')).toBeInTheDocument();
+    expect(screen.getByText('2 album siap diekspor')).toBeInTheDocument();
   });
 
   it('menerapkan rentang khusus', () => {
@@ -77,7 +77,7 @@ describe('ExportPdfModal — cakupan album', () => {
     fireEvent.change(screen.getByLabelText('Sampai tanggal'), { target: { value: '2026-03-31' } });
 
     expect(screen.getByText('1 album pada periode ini')).toBeInTheDocument();
-    expect(screen.getByText('1 album siap diexport')).toBeInTheDocument();
+    expect(screen.getByText('1 album siap diekspor')).toBeInTheDocument();
   });
 
   it('mengirim hanya album yang dicentang ke generator', async () => {
@@ -85,7 +85,7 @@ describe('ExportPdfModal — cakupan album', () => {
 
     // Matikan satu album sebelum masuk ke pemilih bagian.
     fireEvent.click(screen.getByRole('checkbox', { name: /Grand Sale Metropolitan/ }));
-    expect(screen.getByText('2 album siap diexport')).toBeInTheDocument();
+    expect(screen.getByText('2 album siap diekspor')).toBeInTheDocument();
 
     const dialog = await openSectionPicker();
     fireEvent.click(dialog.getByRole('button', { name: /Pratinjau PDF/ }));

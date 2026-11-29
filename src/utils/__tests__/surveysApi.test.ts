@@ -7,14 +7,14 @@ describe('isSurveyPromoted — aturan legacy-safe', () => {
   });
 
   it('menampilkan CTA saat event belum pernah diatur admin', () => {
-    expect(isSurveyPromoted({ is_active: false, has_config: false })).toBe(true);
+    expect(isSurveyPromoted({ isActive: false, hasConfig: false })).toBe(true);
   });
 
   it('menampilkan CTA saat admin menandai aktif', () => {
-    expect(isSurveyPromoted({ is_active: true, has_config: true })).toBe(true);
+    expect(isSurveyPromoted({ isActive: true, hasConfig: true })).toBe(true);
   });
 
   it('menyembunyikan CTA hanya saat admin menonaktifkan', () => {
-    expect(isSurveyPromoted({ is_active: false, has_config: true })).toBe(false);
+    expect(isSurveyPromoted({ isActive: false, hasConfig: true })).toBe(false);
   });
 });

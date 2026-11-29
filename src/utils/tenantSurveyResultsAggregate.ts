@@ -73,11 +73,11 @@ export function filterSurveys(
     // final only
     if (s.status !== 'submitted' && s.status !== 'reviewed') return false;
     if (filter.status !== 'all' && s.status !== filter.status) return false;
-    if (filter.eventId !== 'all' && s.event_id !== filter.eventId) return false;
-    if (filter.zona !== 'all' && s.lokasi_zona !== filter.zona) return false;
+    if (filter.eventId !== 'all' && s.eventId !== filter.eventId) return false;
+    if (filter.zona !== 'all' && s.lokasiZona !== filter.zona) return false;
     if (filter.kategori !== 'all' && s.kategori !== filter.kategori) return false;
 
-    const d = dayKey(s.submitted_at || s.created_at);
+    const d = dayKey(s.submittedAt || s.createdAt);
     if (filter.dateFrom && d && d < filter.dateFrom) return false;
     if (filter.dateTo && d && d > filter.dateTo) return false;
     return true;
@@ -91,27 +91,27 @@ export function aggregateResults(surveys: TenantEventSurvey[]): ResultsAggregate
   const kategoriLabels = [...SURVEY_OPTIONS.kategori];
   const zonaLabels = [...SURVEY_OPTIONS.lokasi_zona];
 
-  const trafficDist = countDist(v3.map((s) => s.kenaikan_traffic), trafficLabels);
-  const salesDist = countDist(v3.map((s) => s.kenaikan_sales), salesLabels);
+  const trafficDist = countDist(v3.map((s) => s.kenaikanTraffic), trafficLabels);
+  const salesDist = countDist(v3.map((s) => s.kenaikanSales), salesLabels);
   const kategoriDist = countDist(v3.map((s) => s.kategori), kategoriLabels);
-  const zonaDist = countDist(v3.map((s) => s.lokasi_zona), zonaLabels);
+  const zonaDist = countDist(v3.map((s) => s.lokasiZona), zonaLabels);
 
   const total = v3.length;
   let trafficPos = 0;
   let salesPos = 0;
   for (const s of v3) {
-    if (s.kenaikan_traffic && TRAFFIC_POS.has(s.kenaikan_traffic)) trafficPos += 1;
-    if (s.kenaikan_sales && SALES_POS.has(s.kenaikan_sales)) salesPos += 1;
+    if (s.kenaikanTraffic && TRAFFIC_POS.has(s.kenaikanTraffic)) trafficPos += 1;
+    if (s.kenaikanSales && SALES_POS.has(s.kenaikanSales)) salesPos += 1;
   }
 
   // top tenant by combined positive signals
   const byGerai = new Map<string, TopGeraiRow>();
   for (const s of v3) {
-    const name = (s.nama_gerai || s.tenant_name || 'Tanpa nama').trim() || 'Tanpa nama';
+    const name = (s.namaGerai || s.tenantName || 'Tanpa nama').trim() || 'Tanpa nama';
     const row = byGerai.get(name) || { nama_gerai: name, count: 0, trafficPos: 0, salesPos: 0, score: 0 };
     row.count += 1;
-    if (s.kenaikan_traffic && TRAFFIC_POS.has(s.kenaikan_traffic)) row.trafficPos += 1;
-    if (s.kenaikan_sales && SALES_POS.has(s.kenaikan_sales)) row.salesPos += 1;
+    if (s.kenaikanTraffic && TRAFFIC_POS.has(s.kenaikanTraffic)) row.trafficPos += 1;
+    if (s.kenaikanSales && SALES_POS.has(s.kenaikanSales)) row.salesPos += 1;
     row.score = row.trafficPos + row.salesPos;
     byGerai.set(name, row);
   }
@@ -122,29 +122,29 @@ export function aggregateResults(surveys: TenantEventSurvey[]): ResultsAggregate
   // cross-tab kategori × sales
   const crossMap = new Map<string, CrossTabCell>();
   for (const s of v3) {
-    if (!s.kategori || !s.kenaikan_sales) continue;
-    const key = `${s.kategori}||${s.kenaikan_sales}`;
-    const cell = crossMap.get(key) || { kategori: s.kategori, sales: s.kenaikan_sales, count: 0 };
+    if (!s.kategori || !s.kenaikanSales) continue;
+    const key = `${s.kategori}||${s.kenaikanSales}`;
+    const cell = crossMap.get(key) || { kategori: s.kategori, sales: s.kenaikanSales, count: 0 };
     cell.count += 1;
     crossMap.set(key, cell);
   }
   const crossTab = [...crossMap.values()].sort((a, b) => b.count - a.count);
 
   const feedback = v3
-    .filter((s) => (s.feedback_teks || '').trim().length > 0)
+    .filter((s) => (s.feedbackTeks || '').trim().length > 0)
     .map((s) => ({
       id: s.id,
-      gerai: (s.nama_gerai || s.tenant_name || 'Tenant').trim(),
-      event_id: s.event_id,
-      text: (s.feedback_teks || '').trim(),
-      at: s.submitted_at || s.created_at,
+      gerai: (s.namaGerai || s.tenantName || 'Tenant').trim(),
+      event_id: s.eventId,
+      text: (s.feedbackTeks || '').trim(),
+      at: s.submittedAt || s.createdAt,
     }))
     .sort((a, b) => (b.at || '').localeCompare(a.at || ''));
 
   return {
     rows: v3,
     total,
-    uniqueGerai: new Set(v3.map((s) => s.nama_gerai).filter(Boolean)).size,
+    uniqueGerai: new Set(v3.map((s) => s.namaGerai).filter(Boolean)).size,
     trafficPosPct: total > 0 ? Math.round((trafficPos / total) * 100) : 0,
     salesPosPct: total > 0 ? Math.round((salesPos / total) * 100) : 0,
     trafficDist,

@@ -1,3 +1,4 @@
+import { EventCrudActions, EventCrudPosterField } from './EventCrudSections';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Save, Calendar, Image, Trash2, Upload, Repeat } from 'lucide-react';
 import { EventItem, EventModel, DayTimeSlot, EventType, RecurrenceRule, RecurrenceFrequency, EventArea } from '../../types';
@@ -55,72 +56,10 @@ function getPlaceholder(values: string[], fallback: string) {
   return values.slice(0, 3).join(' / ');
 }
 
-function dateToMeta(dateStr: string) {
-  const DAY_ID = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-  const MONTH_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  const d = parseDateStrLocal(dateStr) || new Date();
-  return {
-    day: DAY_ID[d.getDay()],
-    tanggal: `${d.getDate()} ${MONTH_ID[d.getMonth()]} ${d.getFullYear()}`,
-    month: MONTH_ID[d.getMonth()],
-  };
-}
-
-const EMPTY: {
-  dateStr: string;
-  dateEnd: string;
-  isMultiDay: boolean;
-  dayTimeSlots: DayTimeSlot[];
-  jam: string;
-  acara: string;
-  lokasi: string;
-  eo: string;
-  pic: string;
-  phone: string;
-  keterangan: string;
-  categories: string[];
-  category: string;
-  priority: 'high' | 'medium' | 'low';
-  eventModel: EventModel;
-  eventNominal: string;
-  eventModelNotes: string;
-  eventType: EventType;
-  recurrenceFrequency: RecurrenceFrequency;
-  recurrenceDaysOfWeek: number[];
-  recurrenceDayOfMonth: number;
-  recurrenceInterval: number;
-  recurrenceEndDate: string;
-  posterUrl: string;
-  organizationId: string;
-  areaId: string | null;
-} = {
-  dateStr: '',
-  dateEnd: '',
-  isMultiDay: false,
-  dayTimeSlots: [],
-  jam: '',
-  acara: '',
-  lokasi: '',
-  eo: '',
-  pic: '',
-  phone: '',
-  keterangan: '',
-  categories: [],
-  category: '',
-  priority: 'medium',
-  eventModel: '',
-  eventNominal: '',
-  eventModelNotes: '',
-  eventType: 'single' as EventType,
-  recurrenceFrequency: 'weekly' as RecurrenceFrequency,
-  recurrenceDaysOfWeek: [] as number[],
-  recurrenceDayOfMonth: 1,
-  recurrenceInterval: 7,
-  recurrenceEndDate: '',
-  posterUrl: '',
-  organizationId: '',
-  areaId: null,
-};
+import { EMPTY } from './eventCrudConstants';
+import type { EventFormState } from './eventCrudConstants';
+import { validateEventForm } from './eventCrudValidate';
+import { useEventCrudSubmit } from './eventCrudSubmit';
 
 export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEvent, events, eventAreas, initialData, organizationOptions = [] }: Props) {
   const [form, setForm] = useState(EMPTY);
@@ -420,140 +359,10 @@ export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEv
     setErrors(prev => ({ ...prev, categories: '', category: '' }));
   };
 
-  const validate = () => {
-    const errs: Record<string, string> = {};
-    if (!form.acara.trim()) errs.acara = 'Nama acara wajib diisi';
-    if (!form.dateStr) errs.dateStr = 'Tanggal wajib diisi';
-    if (!form.lokasi.trim()) errs.lokasi = 'Lokasi wajib diisi';
-    if (form.categories.length === 0) errs.categories = 'Minimal pilih satu jenis acara';
-    if ((form.eventModel === 'bayar' || form.eventModel === 'support') && !form.eventNominal.trim()) errs.eventNominal = 'Nominal wajib diisi';
-    if ((form.eventModel === 'bayar' || form.eventModel === 'support') && !form.eventModelNotes.trim()) errs.eventModelNotes = 'Keterangan model event wajib diisi';
-    
-    // Multi-day validation
-    if (form.eventType === 'multi_day') {
-      if (!form.dateEnd) errs.dateEnd = 'Tanggal selesai wajib diisi untuk rangkaian acara';
-      if (form.dateEnd && form.dateStr && form.dateEnd < form.dateStr) {
-        errs.dateEnd = 'Tanggal selesai harus >= tanggal mulai';
-      }
-    }
-
-    // Recurring validation
-    if (form.eventType === 'recurring') {
-      if (!form.recurrenceEndDate) {
-        errs.recurrenceEndDate = 'Tanggal akhir recurring wajib diisi';
-      } else if (form.dateStr && form.recurrenceEndDate <= form.dateStr) {
-        errs.recurrenceEndDate = 'Tanggal akhir harus setelah tanggal mulai';
-      }
-      if ((form.recurrenceFrequency === 'weekly' || form.recurrenceFrequency === 'biweekly') && form.recurrenceDaysOfWeek.length === 0) {
-        errs.recurrenceDaysOfWeek = 'Pilih minimal 1 hari';
-      }
-      if (form.recurrenceFrequency === 'custom' && form.recurrenceInterval < 1) {
-        errs.recurrenceInterval = 'Interval minimal 1 hari';
-      }
-    }
-    
-    return errs;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
-
-    // Anti double-booking: blok simpan bila ada konflik area dan belum di-override.
-    // `conflictEvents` sudah mencakup semua tanggal rekuransi, bukan cuma dasar.
-    if (conflictEvents.length > 0 && !overrideAck) {
-      setErrors(prev => ({
-        ...prev,
-        areaConflict: 'Area ini sudah dipakai event lain pada tanggal tersebut. Centang izin bentrok atau ubah area/tanggal.',
-      }));
-      return;
-    }
-
-    const formData = form;
-
-    // Handle recurring events
-    if (formData.eventType === 'recurring' && !editingEvent) {
-      const rule: RecurrenceRule = {
-        frequency: formData.recurrenceFrequency,
-        daysOfWeek: formData.recurrenceDaysOfWeek,
-        dayOfMonth: formData.recurrenceDayOfMonth,
-        interval: formData.recurrenceInterval,
-        endDate: formData.recurrenceEndDate,
-      };
-
-      const template: Omit<EventItem, 'id' | 'rowIndex' | 'status' | 'dateStr' | 'day' | 'tanggal' | 'month'> = {
-        jam: formData.jam,
-        acara: formData.acara,
-        lokasi: formData.lokasi,
-        eo: formData.eo,
-        pic: formData.pic,
-        phone: formData.phone,
-        keterangan: formData.keterangan,
-        categories: formData.categories,
-        category: formData.categories[0] || 'Umum',
-        priority: formData.priority,
-        eventModel: formData.eventModel,
-        eventNominal: formData.eventNominal,
-        eventModelNotes: formData.eventModelNotes,
-        organizationId: formData.organizationId || undefined,
-        areaId: areaId || null,
-        posterUrl: formData.posterUrl || '',
-      };
-
-      const recurringEvents = createRecurringEvents(template, formData.dateStr, rule);
-      if (recurringEvents.length === 0) {
-        setErrors({ recurrenceEndDate: 'Tidak ada tanggal yang dihasilkan dari aturan ini' });
-        return;
-      }
-
-      setIsSubmitting(true);
-        }
-      }
-      return;
-    }
-
-    // Handle single and multi_day events (existing behavior)
-    // dateEnd/dayTimeSlots dikirim eksplisit (''/[]) saat non-multi-day
-    // agar mapper menulis NULL/empty ke DB — undefined di-skip mapper
-    // dan nilai lama bertahan (bug: rangkaian tidak bisa diubah ke biasa).
-    // Keanggotaan series reguler (is_recurring/recurrence_group_id) tidak pernah
-    // diubah secara diam-diam oleh edit biasa: pertahankan nilai event asli
-    // (idempotent). Detach hanya terjadi bila user mencentang "Lepas dari
-    // series" ATAU mengubah tipe ke rangkaian acara (multi-day dan recurring
-    // mutually exclusive) — kirim eksplisit false/'' agar mapper menulis NULL
-    // ke DB, undefined akan di-skip dan nilai lama bertahan.
-    const detach = detachSeries || formData.eventType === 'multi_day';
-    const seriesMembership = editingEvent?.isRecurring
-      ? {
-          isRecurring: !detach,
-          recurrenceGroupId: detach ? '' : editingEvent.recurrenceGroupId || '',
-        }
-      : {};
-    const normalizedFormData = {
-      ...formData,
-      ...seriesMembership,
-      categories: formData.categories,
-      category: formData.categories[0] || 'Umum',
-      isMultiDay: formData.isMultiDay,
-      dateEnd: formData.isMultiDay ? formData.dateEnd : '',
-      dayTimeSlots: formData.isMultiDay ? formData.dayTimeSlots : [],
-    };
-    const meta = formData.dateStr ? dateToMeta(formData.dateStr) : { day: '', tanggal: '', month: '' };
-    // Status lifecycle = kebalikan switch visibilitas (bukan menebak dari
-    // status lama), supaya payload jujur: sembunyikan → 'draft', tampilkan →
-    // status temporal yang diturunkan dari tanggal (ADR 002).
-    const finalStatus = visible
-      ? getStatus(
-          formData.dateStr,
-          formData.jam || '',
-          normalizedFormData.dateEnd,
-          normalizedFormData.dayTimeSlots,
-        )
-      : 'draft';
-
-    setIsSubmitting(true);
-  };
+  const handleSubmit = useEventCrudSubmit({
+    form, editingEvent, areaId, visible, detachSeries, conflictEvents, overrideAck,
+    onSave, onSaveBatch, setErrors, setIsSubmitting, validate: () => validateEventForm(form),
+  });
 
   const isEdit = !!editingEvent;
 
@@ -759,93 +568,19 @@ export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEv
             </p>
           </div>
 
-          {/* Poster / Flyer */}
-          <div>
-            <Label className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--wf-ink-muted)]">
-              <Image className="h-3.5 w-3.5 text-[var(--wf-live)]" />
-              Poster / Flyer Event
-            </Label>
-            {form.posterUrl ? (
-              <div className="relative overflow-hidden rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)]">
-                <img
-                  src={form.posterUrl}
-                  alt="Poster acara"
-                  className="max-h-48 w-full object-contain"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
-                <div className="flex gap-2 border-t border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-2 backdrop-blur-sm">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => posterInputRef.current?.click()}
-                    disabled={posterUploading}
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    Ganti
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={handleRemovePoster}
-                    disabled={posterUploading}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Hapus
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => posterInputRef.current?.click()}
-                disabled={posterUploading}
-                className="w-full"
-              >
-                {posterUploading ? (
-                  <>
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--wf-rule)] border-t-[var(--wf-live)]" />
-                    <span className="text-xs font-medium">Mengunggah…</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-5 w-5" />
-                    <span className="text-xs font-medium">Klik untuk mengunggah poster / flyer</span>
-                    <span className="text-[10px]">JPG, PNG, WebP · maks. 10 MB</span>
-                  </>
-                )}
-              </Button>
-            )}
-            <input
-              ref={posterInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handlePosterChange}
-            />
-            {posterError && <p className="mt-1 text-xs text-red-700 dark:text-red-300">{posterError}</p>}
-          </div>
+          <EventCrudPosterField
+            posterUrl={form.posterUrl}
+            posterBroken={posterBroken}
+            posterUploading={posterUploading}
+            posterError={posterError}
+            posterInputRef={posterInputRef}
+            onUploadClick={() => posterInputRef.current?.click()}
+            onRemove={handleRemovePoster}
+            onBroken={() => setPosterBroken(true)}
+            onFileChange={handlePosterChange}
+          />
 
-          {/* Actions */}
-          <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="flex-1"
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1"
-            >
-              <Save className="h-4 w-4" />
-              {isSubmitting ? 'Menyimpan…' : isEdit ? 'Simpan Perubahan' : 'Tambahkan Acara'}
-            </Button>
-          </div>
+          <EventCrudActions onClose={onClose} isSubmitting={isSubmitting} isEdit={isEdit} />
         </form>
       </div>
     </ModalWrapper>

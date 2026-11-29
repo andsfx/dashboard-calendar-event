@@ -202,7 +202,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
   const handleEditDraft = useCallback((survey: TenantEventSurvey) => {
     setActiveTab('list');
     setEditingSurvey(survey);
-    setSelectedEventId(survey.event_id);
+    setSelectedEventId(survey.eventId);
     setFormStatus('idle');
     setFormError(null);
     setViewMode('form');
@@ -211,8 +211,8 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
   const handleViewDetail = useCallback((survey: TenantEventSurvey) => {
     setActiveTab('list');
     setEditingSurvey(survey);
-    setSelectedEventId(survey.event_id);
-    setReviewNotes(survey.review_notes || '');
+    setSelectedEventId(survey.eventId);
+    setReviewNotes(survey.reviewNotes || '');
     setReviewOpen(false);
     setConfirmDelete(false);
     setActionError(null);
@@ -223,7 +223,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
     // Draft: anyone; submitted/reviewed: admin only
     if (survey.status !== 'draft' && !isAdmin) return;
     setEditingSurvey(survey);
-    setSelectedEventId(survey.event_id);
+    setSelectedEventId(survey.eventId);
     setFormStatus('idle');
     setFormError(null);
     setDuplicateError(null);
@@ -489,7 +489,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
               surveys={
                 analyticsEventFilter === 'all'
                   ? surveys
-                  : surveys.filter(s => s.event_id === analyticsEventFilter)
+                  : surveys.filter(s => s.eventId === analyticsEventFilter)
               }
               isLoading={analyticsLoading}
               error={analyticsError}
@@ -685,12 +685,12 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
               <div className="ui-dashboard-muted flex flex-col items-center rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] px-3 py-3">
                 <Store className="mb-1 size-4 text-[var(--wf-ink-muted)]" />
                 <span className="text-xs text-[var(--wf-ink-muted)]">Tenant</span>
-                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.nama_gerai || '-'}</span>
+                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.namaGerai || '-'}</span>
               </div>
               <div className="ui-dashboard-muted flex flex-col items-center rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] px-3 py-3">
                 <MapPin className="mb-1 size-4 text-[var(--wf-ink-muted)]" />
                 <span className="text-xs text-[var(--wf-ink-muted)]">Lokasi</span>
-                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.lokasi_zona || '-'}</span>
+                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.lokasiZona || '-'}</span>
               </div>
               <div className="ui-dashboard-muted flex flex-col items-center rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] px-3 py-3">
                 <Tag className="mb-1 size-4 text-[var(--wf-ink-muted)]" />
@@ -700,31 +700,31 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
               <div className="ui-dashboard-muted flex flex-col items-center rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] px-3 py-3">
                 <TrendingUp className="mb-1 size-4 text-[var(--wf-ink-muted)]" />
                 <span className="text-xs text-[var(--wf-ink-muted)]">Kunjungan</span>
-                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.kenaikan_traffic || '-'}</span>
+                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.kenaikanTraffic || '-'}</span>
               </div>
               <div className="ui-dashboard-muted flex flex-col items-center rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] px-3 py-3">
                 <DollarSign className="mb-1 size-4 text-[var(--wf-ink-muted)]" />
                 <span className="text-xs text-[var(--wf-ink-muted)]">Penjualan</span>
-                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.kenaikan_sales || '-'}</span>
+                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.kenaikanSales || '-'}</span>
               </div>
               <div className="ui-dashboard-muted flex flex-col items-center rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] px-3 py-3">
                 <User className="mb-1 size-4 text-[var(--wf-ink-muted)]" />
                 <span className="text-xs text-[var(--wf-ink-muted)]">PIC</span>
-                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.pic_name || '-'}</span>
+                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.picName || '-'}</span>
               </div>
               <div className="ui-dashboard-muted flex flex-col items-center rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] px-3 py-3">
                 <Phone className="mb-1 size-4 text-[var(--wf-ink-muted)]" />
                 <span className="text-xs text-[var(--wf-ink-muted)]">Telepon PIC</span>
-                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.pic_phone || '-'}</span>
+                <span className="mt-1 text-sm font-bold text-[var(--wf-ink)]">{editingSurvey.picPhone || '-'}</span>
               </div>
             </div>
           ) : (
             <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {([
-                ['venue_rating', 'Tempat'],
-                ['management_rating', 'Manajemen'],
-                ['event_organization_rating', 'Organisasi'],
-                ['booth_facility_rating', 'Fasilitas booth'],
+                ['venueRating', 'Tempat'],
+                ['managementRating', 'Manajemen'],
+                ['eventOrganizationRating', 'Organisasi'],
+                ['boothFacilityRating', 'Fasilitas booth'],
               ] as const).map(([key, label]) => {
                 const val = editingSurvey[key];
                 return (
@@ -748,30 +748,30 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
 
           {/* Comments (v2) / Feedback (v3) */}
           {isV3Survey(editingSurvey) ? (
-              editingSurvey.feedback_teks && (
+              editingSurvey.feedbackTeks && (
               <div>
                 <h4 className="text-xs font-semibold text-[var(--wf-live)]">Umpan balik</h4>
                 <p className="mt-1 whitespace-pre-line text-sm text-[var(--wf-ink)]">
-                  {editingSurvey.feedback_teks}
+                  {editingSurvey.feedbackTeks}
                 </p>
               </div>
             )
           ) : (
-            (editingSurvey.feedback_comment || editingSurvey.improvement_suggestion) && (
+            (editingSurvey.feedbackComment || editingSurvey.improvementSuggestion) && (
               <div className="space-y-3">
-                {editingSurvey.feedback_comment && (
+                {editingSurvey.feedbackComment && (
                   <div>
                     <h4 className="text-xs font-semibold text-[var(--wf-live)]">Umpan balik</h4>
                     <p className="mt-1 whitespace-pre-line text-sm text-[var(--wf-ink)]">
-                      {editingSurvey.feedback_comment}
+                      {editingSurvey.feedbackComment}
                     </p>
                   </div>
                 )}
-                {editingSurvey.improvement_suggestion && (
+                {editingSurvey.improvementSuggestion && (
                   <div>
                     <h4 className="text-xs font-semibold text-[var(--wf-accent)]">Saran perbaikan</h4>
                     <p className="mt-1 whitespace-pre-line text-sm text-[var(--wf-ink)]">
-                      {editingSurvey.improvement_suggestion}
+                      {editingSurvey.improvementSuggestion}
                     </p>
                   </div>
                 )}
@@ -780,11 +780,11 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
           )}
 
           {/* Review notes */}
-          {editingSurvey.status === 'reviewed' && editingSurvey.review_notes && !reviewOpen && (
+          {editingSurvey.status === 'reviewed' && editingSurvey.reviewNotes && !reviewOpen && (
             <div className="mt-4 rounded-[var(--wf-radius-board)] bg-[var(--wf-accent-soft)] p-4">
               <h4 className="text-xs font-semibold text-[var(--wf-accent)]">Tinjauan admin</h4>
               <p className="mt-1 text-sm text-[var(--wf-ink)]">
-                {editingSurvey.review_notes}
+                {editingSurvey.reviewNotes}
               </p>
             </div>
           )}
@@ -908,16 +908,16 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
       <TenantSurveyForm
         event={selectedEvent}
         initialData={editingSurvey ? {
-          event_id: editingSurvey.event_id,
-          tenant_id: editingSurvey.tenant_id ?? '',
-          nama_gerai: editingSurvey.nama_gerai,
-          lokasi_zona: editingSurvey.lokasi_zona,
+          event_id: editingSurvey.eventId,
+          tenant_id: editingSurvey.tenantId ?? '',
+          nama_gerai: editingSurvey.namaGerai,
+          lokasi_zona: editingSurvey.lokasiZona,
           kategori: editingSurvey.kategori,
-          kenaikan_traffic: editingSurvey.kenaikan_traffic,
-          kenaikan_sales: editingSurvey.kenaikan_sales,
-          feedback_teks: editingSurvey.feedback_teks,
-          pic_name: editingSurvey.pic_name,
-          pic_phone: editingSurvey.pic_phone,
+          kenaikan_traffic: editingSurvey.kenaikanTraffic,
+          kenaikan_sales: editingSurvey.kenaikanSales,
+          feedback_teks: editingSurvey.feedbackTeks,
+          pic_name: editingSurvey.picName,
+          pic_phone: editingSurvey.picPhone,
         } : undefined}
         onSubmit={handleFormSubmit}
         onCancel={handleCancelForm}

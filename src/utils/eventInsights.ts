@@ -430,9 +430,9 @@ function tenantRatingInsight(surveys: TenantEventSurvey[], now: Date): EventInsi
   const recent: number[] = [];
   const previous: number[] = [];
   for (const survey of surveys) {
-    const rating = survey.overall_rating;
+    const rating = survey.overallRating;
     if (typeof rating !== 'number' || Number.isNaN(rating)) continue;
-    const date = new Date(survey.created_at);
+    const date = new Date(survey.createdAt);
     if (Number.isNaN(date.getTime()) || date > today || date < previousStart) continue;
     if (date >= windowStart) recent.push(rating);
     else previous.push(rating);

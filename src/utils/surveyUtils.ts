@@ -9,7 +9,7 @@ import type { TenantEventSurvey } from '../types';
  * Truthy check handles null, undefined, and '' (empty draft) uniformly.
  */
 export function isV3Survey(survey: TenantEventSurvey): boolean {
-  return !!survey.kenaikan_traffic;
+  return !!survey.kenaikanTraffic;
 }
 
 /**
@@ -51,7 +51,7 @@ export function positiveSharePct(
 export function salesPositivePct(surveys: TenantEventSurvey[]): number {
   const v3 = surveys.filter(isV3Survey);
   if (v3.length === 0) return 0;
-  const positive = v3.filter(s => (POSITIVE_SALES_OPTIONS as readonly string[]).includes(s.kenaikan_sales ?? '')).length;
+  const positive = v3.filter(s => (POSITIVE_SALES_OPTIONS as readonly string[]).includes(s.kenaikanSales ?? '')).length;
   return Math.round((positive / v3.length) * 100);
 }
 
@@ -59,6 +59,6 @@ export function salesPositivePct(surveys: TenantEventSurvey[]): number {
 export function trafficPositivePct(surveys: TenantEventSurvey[]): number {
   const v3 = surveys.filter(isV3Survey);
   if (v3.length === 0) return 0;
-  const positive = v3.filter(s => (POSITIVE_TRAFFIC_OPTIONS as readonly string[]).includes(s.kenaikan_traffic ?? '')).length;
+  const positive = v3.filter(s => (POSITIVE_TRAFFIC_OPTIONS as readonly string[]).includes(s.kenaikanTraffic ?? '')).length;
   return Math.round((positive / v3.length) * 100);
 }

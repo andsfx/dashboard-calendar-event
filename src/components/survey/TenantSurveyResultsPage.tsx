@@ -148,8 +148,8 @@ export default function TenantSurveyResultsPage({
     // Fallback: event_id from surveys not yet in events prop (e.g. partial load)
     const known = new Set(list.map((e) => e.id));
     for (const s of surveys) {
-      if (known.has(s.event_id)) continue;
-      const found = events.find((e) => e.id === s.event_id);
+      if (known.has(s.eventId)) continue;
+      const found = events.find((e) => e.id === s.eventId);
       if (found) {
         list.push(found);
         known.add(found.id);
@@ -157,8 +157,8 @@ export default function TenantSurveyResultsPage({
       }
       // Minimal stub so share row still shows when only survey data loaded
       list.push({
-        id: s.event_id,
-        acara: `Event ${s.event_id.slice(0, 8)}…`,
+        id: s.eventId,
+        acara: `Event ${s.eventId.slice(0, 8)}…`,
         status: 'past',
         dateStr: '',
         tanggal: '',
@@ -178,7 +178,7 @@ export default function TenantSurveyResultsPage({
         eventModelNotes: '',
         rowIndex: 0,
       } as EventItem);
-      known.add(s.event_id);
+      known.add(s.eventId);
     }
     return list;
   }, [events, surveys]);
@@ -187,7 +187,7 @@ export default function TenantSurveyResultsPage({
     const m = new Map<string, number>();
     for (const s of surveys) {
       if (s.status !== 'submitted' && s.status !== 'reviewed') continue;
-      m.set(s.event_id, (m.get(s.event_id) || 0) + 1);
+      m.set(s.eventId, (m.get(s.eventId) || 0) + 1);
     }
     return m;
   }, [surveys]);
@@ -196,8 +196,8 @@ export default function TenantSurveyResultsPage({
     // Prefer shareable list so filter shows event names even before responses exist
     const byId = new Map(shareableEvents.map((e) => [e.id, e]));
     for (const s of surveys) {
-      if (!byId.has(s.event_id)) {
-        const found = events.find((e) => e.id === s.event_id);
+      if (!byId.has(s.eventId)) {
+        const found = events.find((e) => e.id === s.eventId);
         if (found) byId.set(found.id, found);
       }
     }
@@ -245,8 +245,8 @@ export default function TenantSurveyResultsPage({
     const ids = new Set<string>();
     const names = new Set<string>();
     for (const s of filtered) {
-      if (s.tenant_id) ids.add(String(s.tenant_id));
-      const n = (s.nama_gerai || s.tenant_name || '').trim().toLowerCase();
+      if (s.tenantId) ids.add(String(s.tenantId));
+      const n = (s.namaGerai || s.tenantName || '').trim().toLowerCase();
       if (n) names.add(n);
     }
     return { ids, names };
@@ -1165,17 +1165,17 @@ export default function TenantSurveyResultsPage({
                 <article key={s.id} className="space-y-1.5 px-3 py-3">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 text-sm font-semibold text-[var(--wf-ink)] [overflow-wrap:anywhere]">
-                      {s.nama_gerai || s.tenant_name || '-'}
+                      {s.namaGerai || s.tenantName || '-'}
                     </p>
                     <StatusBadge status={s.status} />
                   </div>
                   <p className="text-[11px] text-[var(--wf-ink-muted)] [overflow-wrap:anywhere]">
-                    {eventMap.get(s.event_id) || s.event_id}
+                    {eventMap.get(s.eventId) || s.eventId}
                   </p>
                   <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
                     <div>
                       <dt className="text-[var(--wf-ink-muted)]">Zona</dt>
-                      <dd className="font-medium text-[var(--wf-ink)]">{s.lokasi_zona || '-'}</dd>
+                      <dd className="font-medium text-[var(--wf-ink)]">{s.lokasiZona || '-'}</dd>
                     </div>
                     <div>
                       <dt className="text-[var(--wf-ink-muted)]">Kategori</dt>
@@ -1185,11 +1185,11 @@ export default function TenantSurveyResultsPage({
                     </div>
                     <div>
                       <dt className="text-[var(--wf-ink-muted)]">Kunjungan</dt>
-                      <dd className="font-medium text-[var(--wf-ink)]">{s.kenaikan_traffic || '-'}</dd>
+                      <dd className="font-medium text-[var(--wf-ink)]">{s.kenaikanTraffic || '-'}</dd>
                     </div>
                     <div>
                       <dt className="text-[var(--wf-ink-muted)]">Penjualan</dt>
-                      <dd className="font-medium text-[var(--wf-ink)]">{s.kenaikan_sales || '-'}</dd>
+                      <dd className="font-medium text-[var(--wf-ink)]">{s.kenaikanSales || '-'}</dd>
                     </div>
                   </dl>
                 </article>
@@ -1234,22 +1234,22 @@ export default function TenantSurveyResultsPage({
                       } hover:bg-[var(--wf-accent-soft)]`}
                     >
                       <TableCell className="max-w-[140px] truncate px-4 py-2 font-medium text-[var(--wf-ink)]">
-                        {s.nama_gerai || s.tenant_name || '-'}
+                        {s.namaGerai || s.tenantName || '-'}
                       </TableCell>
                       <TableCell className="max-w-[140px] truncate px-2 py-2 text-[var(--wf-ink-muted)]">
-                        {eventMap.get(s.event_id) || s.event_id}
+                        {eventMap.get(s.eventId) || s.eventId}
                       </TableCell>
                       <TableCell className="px-2 py-2 text-[var(--wf-ink-muted)]">
-                        {s.lokasi_zona || '-'}
+                        {s.lokasiZona || '-'}
                       </TableCell>
                       <TableCell className="max-w-[120px] truncate px-2 py-2 text-[var(--wf-ink-muted)]">
                         {s.kategori || '-'}
                       </TableCell>
                       <TableCell className="px-2 py-2 text-[var(--wf-ink-muted)]">
-                        {s.kenaikan_traffic || '-'}
+                        {s.kenaikanTraffic || '-'}
                       </TableCell>
                       <TableCell className="px-2 py-2 text-[var(--wf-ink-muted)]">
-                        {s.kenaikan_sales || '-'}
+                        {s.kenaikanSales || '-'}
                       </TableCell>
                       <TableCell className="px-4 py-2">
                         <StatusBadge status={s.status} />

@@ -121,11 +121,11 @@ export default function TenantSurveyAnalyticsPanel({
     const salesLabels = [...SURVEY_OPTIONS.kenaikan_sales];
     const kategoriLabels = [...SURVEY_OPTIONS.kategori];
 
-    const trafficDist = countDist(v3Surveys.map(s => s.kenaikan_traffic), trafficLabels);
-    const salesDist = countDist(v3Surveys.map(s => s.kenaikan_sales), salesLabels);
+    const trafficDist = countDist(v3Surveys.map(s => s.kenaikanTraffic), trafficLabels);
+    const salesDist = countDist(v3Surveys.map(s => s.kenaikanSales), salesLabels);
     const kategoriDist = countDist(v3Surveys.map(s => s.kategori), kategoriLabels);
 
-    const uniqueGerai = new Set(v3Surveys.map(s => s.nama_gerai).filter(Boolean)).size;
+    const uniqueGerai = new Set(v3Surveys.map(s => s.namaGerai).filter(Boolean)).size;
 
     const total = v3Surveys.length;
     const trafficPos = (trafficDist['Signifikan'] || 0) + (trafficDist['Sedikit Naik'] || 0);

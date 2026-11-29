@@ -19,6 +19,9 @@ import { usePageMeta } from '../utils/pageMeta';
 import { ApiError } from '../lib/rest';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
+import { EMPTY_FORM, resolveBoothArea } from './TenantParticipationShared';
+import { TenantParticipationFormCard } from './TenantParticipationForm';
+import { TenantParticipationStatusCard, userFacingError } from './TenantParticipationStatus';
 
 interface Props {
   isDark: boolean;
@@ -37,6 +40,7 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
   const [form, setForm] = useState<TenantParticipationInput>({ ...EMPTY_FORM });
   const [events, setEvents] = useState<TenantParticipationEligibleEvent[]>([]);
   const [eventsFailed, setEventsFailed] = useState(false);
+  /** Naik tiap kali "Coba lagi" ditekan supaya efek fetch event di bawah jalan lagi. */
   const [eventsRetry, setEventsRetry] = useState(0);
   const [areaOptions, setAreaOptions] = useState<string[]>([]);
   // Opsi form (skema/ukuran booth, jenis/format voucher) dikelola admin.
@@ -282,9 +286,9 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
       if (code === '429') {
         setError('Terlalu banyak pengajuan dari jaringan ini. Tunggu sebentar, lalu kirim ulang.');
       } else if (code === '400' || code === '422') {
-        setError(err instanceof Error ? err.message : 'Ada data yang belum sesuai. Periksa kembali lalu kirim ulang.');
+        setError(userFacingError(err, 'Ada data yang belum sesuai. Periksa kembali lalu kirim ulang.'));
       } else {
-        setError(err instanceof Error ? err.message : 'Gagal mengirim pengajuan. Coba lagi.');
+        setError(userFacingError(err, 'Gagal mengirim pengajuan. Coba lagi.'));
       }
     } finally {
       setSubmitting(false);
@@ -298,6 +302,15 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch { /* clipboard bisa ditolak browser — kode tetap terbaca di layar */ }
+  };
+
+  const resetSubmission = () => {
+    setSubmittedCode(null);
+    setForm({ ...EMPTY_FORM });
+    setSelectedTenant(null);
+    setManualEntry(false);
+    setAutoFilled({ unitNumber: false, tenantCategory: false, boothArea: false });
+    setCopied(false);
   };
 
   return (

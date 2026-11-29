@@ -37,7 +37,7 @@ describe('badge status kartu agenda (bukan label tetap)', () => {
       ev('c', 'Konser Amal', 'ongoing', '2026-11-20'),
     ]);
 
-    const konser = screen.getByText('Konser Amal').closest('button');
+    const konser = screen.getByText('Konser Amal').closest('article');
     expect(konser).not.toBeNull();
     expect(konser!).toHaveTextContent('Berlangsung');
     expect(konser!).not.toHaveTextContent('Mendatang');
@@ -52,7 +52,7 @@ describe('badge status kartu agenda (bukan label tetap)', () => {
       ev('b', 'Pameran Seni', 'upcoming', '2026-11-26'),
     ]);
 
-    const pameran = screen.getByText('Pameran Seni').closest('button');
+    const pameran = screen.getByText('Pameran Seni').closest('article');
     expect(pameran).not.toBeNull();
     expect(pameran!).toHaveTextContent('Mendatang');
     expect(pameran!).not.toHaveTextContent('Berlangsung');

@@ -735,41 +735,47 @@ export interface TenantSurveyRatings {
 }
 
 /** Full survey record as stored in VPS Postgres (tabel tenant_event_surveys) */
-export interface TenantEventSurvey extends TenantSurveyRatings {
+/** Hasil mapper API (camelCase); wire server tetap snake_case. */
+export interface TenantEventSurvey {
+  venueRating?: number | null;
+  managementRating?: number | null;
+  eventOrganizationRating?: number | null;
+  boothFacilityRating?: number | null;
+  overallRating?: number | null;
   id: string;
-  event_id: string;
-  tenant_user_id: string | null;
-  tenant_name: string;
-  tenant_organization: string;
-  tenant_email: string;
-  tenant_phone: string;
+  eventId: string;
+  tenantUserId: string | null;
+  tenantName: string;
+  tenantOrganization: string;
+  tenantEmail: string;
+  tenantPhone: string;
   /**
    * `null` = server tidak mengirim kolom ini (SELECT publik `/tenant/results-list`
    * memang tidak memuatnya) atau nilainya kosong di DB. Jangan diisi 'other'
    * di mapper — itu nilai karangan.
    */
-  business_category: 'fnb' | 'retail' | 'jasa' | 'other' | null;
-  business_subcategory: string;
-  sales_lift_pct?: number | null;
-  traffic_lift_pct?: number | null;
-  feedback_comment: string;
-  improvement_suggestion: string;
+  businessCategory: 'fnb' | 'retail' | 'jasa' | 'other' | null;
+  businessSubcategory: string;
+  salesLiftPct?: number | null;
+  trafficLiftPct?: number | null;
+  feedbackComment: string;
+  improvementSuggestion: string;
   status: TenantSurveyStatus;
-  submitted_at: string | null;
-  reviewed_by: string | null;
-  reviewed_at: string | null;
-  review_notes: string;
-  created_at: string;
-  updated_at: string;
-  nama_gerai?: string | null;
-  lokasi_zona?: string | null;
+  submittedAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNotes: string;
+  createdAt: string;
+  updatedAt: string;
+  namaGerai?: string | null;
+  lokasiZona?: string | null;
   kategori?: string | null;
-  kenaikan_traffic?: string | null;
-  kenaikan_sales?: string | null;
-  feedback_teks?: string | null;
-  tenant_id?: string | null;
-  pic_name?: string | null;
-  pic_phone?: string | null;
+  kenaikanTraffic?: string | null;
+  kenaikanSales?: string | null;
+  feedbackTeks?: string | null;
+  tenantId?: string | null;
+  picName?: string | null;
+  picPhone?: string | null;
 }
 
 /**

@@ -297,7 +297,7 @@ export default function TenantSurveyForm({
               onTenantSelect={handleTenantSelect}
               disabled={disabled}
               required
-              error={fieldLevelErrors.nama_gerai}
+              error={fieldLevelErrors.namaGerai}
             />
             {selectedTenant && (
               <div className="mt-2 flex items-center gap-3 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-live)]/10 px-3 py-2">
@@ -353,7 +353,7 @@ export default function TenantSurveyForm({
               disabled={disabled}
               required
               aria-label="Zona"
-              aria-invalid={!!fieldLevelErrors.lokasi_zona || undefined}
+              aria-invalid={!!fieldLevelErrors.lokasiZona || undefined}
               className="w-full [&>select]:min-h-11 sm:[&>select]:min-h-0"
             >
               <option value="">Pilih zona</option>
@@ -361,9 +361,9 @@ export default function TenantSurveyForm({
                 <option key={z} value={z}>{z}</option>
               ))}
             </NativeSelect>
-            {fieldLevelErrors.lokasi_zona && (
+            {fieldLevelErrors.lokasiZona && (
               <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
-                {fieldLevelErrors.lokasi_zona}
+                {fieldLevelErrors.lokasiZona}
               </p>
             )}
           </div>
@@ -404,7 +404,7 @@ export default function TenantSurveyForm({
             labels={TRAFFIC_LABELS}
             disabled={disabled}
             required
-            error={fieldLevelErrors.kenaikan_traffic}
+            error={fieldLevelErrors.kenaikanTraffic}
           />
 
           <RadioGroup
@@ -414,7 +414,7 @@ export default function TenantSurveyForm({
             onChange={updateField('kenaikan_sales')}
             disabled={disabled}
             required
-            error={fieldLevelErrors.kenaikan_sales}
+            error={fieldLevelErrors.kenaikanSales}
           />
         </div>
       </section>

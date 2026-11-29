@@ -75,8 +75,8 @@ function StatusBadge({ status }: { status: TenantSurveyStatus }) {
 }
 
 function tenantLabel(survey: TenantEventSurvey): string {
-  if (isV3Survey(survey)) return survey.nama_gerai || survey.tenant_name || '-';
-  return survey.tenant_name || survey.tenant_organization || '-';
+  if (isV3Survey(survey)) return survey.namaGerai || survey.tenantName || '-';
+  return survey.tenantName || survey.tenantOrganization || '-';
 }
 
 function formatShortDate(iso: string | null | undefined): string {
@@ -129,7 +129,7 @@ export default function TenantSurveyList({
   }, [surveys]);
 
   const eventsInData = useMemo(() => {
-    const ids = new Set(surveys.map((s) => s.event_id));
+    const ids = new Set(surveys.map((s) => s.eventId));
     return events.filter((e) => ids.has(e.id));
   }, [surveys, events]);
 
@@ -149,23 +149,23 @@ export default function TenantSurveyList({
       result = result.filter((s) => s.status === statusFilter);
     }
     if (eventFilter !== 'all') {
-      result = result.filter((s) => s.event_id === eventFilter);
+      result = result.filter((s) => s.eventId === eventFilter);
     }
     if (kategoriFilter !== 'all') {
       result = result.filter((s) => s.kategori === kategoriFilter);
     }
     if (q) {
       result = result.filter((s) => {
-        const ev = eventMap.get(s.event_id);
+        const ev = eventMap.get(s.eventId);
         const hay = [
           tenantLabel(s),
-          s.tenant_organization,
-          s.pic_name,
-          s.pic_phone,
+          s.tenantOrganization,
+          s.picName,
+          s.picPhone,
           s.kategori,
-          s.lokasi_zona,
-          s.kenaikan_traffic,
-          s.kenaikan_sales,
+          s.lokasiZona,
+          s.kenaikanTraffic,
+          s.kenaikanSales,
           ev?.acara,
           ev?.dateStr,
         ]
@@ -177,8 +177,8 @@ export default function TenantSurveyList({
     }
 
     return [...result].sort((a, b) => {
-      const ta = new Date(a.submitted_at || a.updated_at || a.created_at).getTime();
-      const tb = new Date(b.submitted_at || b.updated_at || b.created_at).getTime();
+      const ta = new Date(a.submittedAt || a.updatedAt || a.createdAt).getTime();
+      const tb = new Date(b.submittedAt || b.updatedAt || b.createdAt).getTime();
       return tb - ta;
     });
   }, [surveys, statusFilter, eventFilter, kategoriFilter, search, eventMap]);
@@ -228,7 +228,7 @@ export default function TenantSurveyList({
   const availableEvents = useMemo(() => {
     return events
       .filter((ev) => {
-        const forEvent = surveys.filter((s) => s.event_id === ev.id);
+        const forEvent = surveys.filter((s) => s.eventId === ev.id);
         if (forEvent.length === 0) return true;
         // Hide only when a non-public (admin/v2) survey already exists for event
         return forEvent.every((s) => isV3Survey(s));
@@ -474,7 +474,7 @@ export default function TenantSurveyList({
           {/* Mobile cards */}
           <div className="space-y-2 md:hidden">
             {pageItems.map((survey) => {
-              const ev = eventMap.get(survey.event_id);
+              const ev = eventMap.get(survey.eventId);
               const v3 = isV3Survey(survey);
               return (
                 <div
@@ -487,7 +487,7 @@ export default function TenantSurveyList({
                         {tenantLabel(survey)}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-[var(--wf-ink-muted)]">
-                        {ev?.acara || survey.event_id}
+                        {ev?.acara || survey.eventId}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
@@ -509,28 +509,28 @@ export default function TenantSurveyList({
                             {survey.kategori}
                           </span>
                         )}
-                        {survey.kenaikan_traffic && (
+                        {survey.kenaikanTraffic && (
                           <span className="inline-flex items-center gap-1">
                             <TrendingUp className="h-3 w-3" />
-                            {survey.kenaikan_traffic}
+                            {survey.kenaikanTraffic}
                           </span>
                         )}
-                        {survey.kenaikan_sales && (
+                        {survey.kenaikanSales && (
                           <span className="inline-flex items-center gap-1">
                             <DollarSign className="h-3 w-3" />
-                            {survey.kenaikan_sales}
+                            {survey.kenaikanSales}
                           </span>
                         )}
                       </>
                     ) : (
-                      survey.overall_rating != null && (
-                        <span className={`inline-flex items-center gap-1 font-semibold ${ratingColor(survey.overall_rating)}`}>
+                      survey.overallRating != null && (
+                        <span className={`inline-flex items-center gap-1 font-semibold ${ratingColor(survey.overallRating)}`}>
                           <Star className="h-3 w-3 fill-current" />
-                          {survey.overall_rating}/5
+                          {survey.overallRating}/5
                         </span>
                       )
                     )}
-                    <span>{formatShortDate(survey.submitted_at || survey.created_at)}</span>
+                    <span>{formatShortDate(survey.submittedAt || survey.createdAt)}</span>
                   </div>
 
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -568,7 +568,7 @@ export default function TenantSurveyList({
               </TableHeader>
             <TableBody className="divide-y divide-[var(--wf-rule)]">
               {pageItems.map((survey) => {
-                  const ev = eventMap.get(survey.event_id);
+                  const ev = eventMap.get(survey.eventId);
                   const v3 = isV3Survey(survey);
                   return (
                     <TableRow
@@ -583,10 +583,10 @@ export default function TenantSurveyList({
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--wf-ink-muted)]">
                             {v3 ? (
                               <>
-                                {survey.lokasi_zona && (
+                                {survey.lokasiZona && (
                                   <span className="inline-flex items-center gap-0.5">
                                     <MapPin className="h-3 w-3" />
-                                    {survey.lokasi_zona}
+                                    {survey.lokasiZona}
                                   </span>
                                 )}
                                 {survey.kategori && (
@@ -595,22 +595,22 @@ export default function TenantSurveyList({
                                     {survey.kategori}
                                   </span>
                                 )}
-                                {survey.pic_name && (
+                                {survey.picName && (
                                   <span className="inline-flex items-center gap-0.5">
                                     <User className="h-3 w-3" />
-                                    {survey.pic_name}
+                                    {survey.picName}
                                   </span>
                                 )}
                               </>
                             ) : (
                               <>
-                                {survey.tenant_organization && (
-                                  <span>{survey.tenant_organization}</span>
+                                {survey.tenantOrganization && (
+                                  <span>{survey.tenantOrganization}</span>
                                 )}
-                                {survey.pic_phone && (
+                                {survey.picPhone && (
                                   <span className="inline-flex items-center gap-0.5">
                                     <Phone className="h-3 w-3" />
-                                    {survey.pic_phone}
+                                    {survey.picPhone}
                                   </span>
                                 )}
                               </>
@@ -620,7 +620,7 @@ export default function TenantSurveyList({
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         <p className="max-w-[14rem] truncate text-[var(--wf-ink)]">
-                          {ev?.acara || survey.event_id}
+                          {ev?.acara || survey.eventId}
                         </p>
                         <p className="text-[11px] text-[var(--wf-ink-muted)]">{ev?.dateStr || '-'}</p>
                       </TableCell>
@@ -629,17 +629,17 @@ export default function TenantSurveyList({
                           <div className="space-y-0.5 text-[11px]">
                             <p className="inline-flex items-center gap-1 text-[var(--wf-ink-muted)]">
                               <TrendingUp className="h-3 w-3 text-[var(--wf-ink-muted)]" />
-                              {survey.kenaikan_traffic || '-'}
+                              {survey.kenaikanTraffic || '-'}
                             </p>
                             <p className="inline-flex items-center gap-1 text-[var(--wf-ink-muted)]">
                               <DollarSign className="h-3 w-3 text-[var(--wf-ink-muted)]" />
-                              {survey.kenaikan_sales || '-'}
+                              {survey.kenaikanSales || '-'}
                             </p>
                           </div>
                         ) : (
-                          <span className={`inline-flex items-center gap-1 text-sm font-bold tabular-nums ${ratingColor(survey.overall_rating)}`}>
+                          <span className={`inline-flex items-center gap-1 text-sm font-bold tabular-nums ${ratingColor(survey.overallRating)}`}>
                             <Star className="h-3.5 w-3.5 fill-current" />
-                            {survey.overall_rating != null ? `${survey.overall_rating}/5` : '-'}
+                            {survey.overallRating != null ? `${survey.overallRating}/5` : '-'}
                           </span>
                         )}
                       </TableCell>
@@ -654,7 +654,7 @@ export default function TenantSurveyList({
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3 text-xs tabular-nums text-[var(--wf-ink-muted)]">
-                        {formatShortDate(survey.submitted_at || survey.created_at)}
+                        {formatShortDate(survey.submittedAt || survey.createdAt)}
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">

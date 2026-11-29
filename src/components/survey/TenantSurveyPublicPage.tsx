@@ -523,7 +523,7 @@ export default function TenantSurveyPublicPage() {
                 onChange={updateField('nama_gerai')}
                 onTenantSelect={handleTenantSelect}
                 required
-                error={fieldErrorMap.nama_gerai}
+                error={fieldErrorMap.namaGerai}
               />
               {selectedTenant && (
                 <div className="mt-2 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-800 dark:bg-emerald-950/30">
@@ -577,8 +577,8 @@ export default function TenantSurveyPublicPage() {
                 value={formData.lokasi_zona}
                 onChange={(e) => updateField('lokasi_zona')(e.target.value)}
                 aria-required="true"
-                aria-invalid={!!fieldErrorMap.lokasi_zona || undefined}
-                aria-describedby={fieldErrorMap.lokasi_zona ? 'tenant-survey-lokasi-error' : undefined}
+                aria-invalid={!!fieldErrorMap.lokasiZona || undefined}
+                aria-describedby={fieldErrorMap.lokasiZona ? 'tenant-survey-lokasi-error' : undefined}
                 className="w-full [&>select]:h-auto [&>select]:rounded-xl [&>select]:border-[var(--wf-rule-strong)] [&>select]:bg-[var(--wf-board)] [&>select]:px-3 [&>select]:py-2 [&>select]:pr-9 [&>select]:text-sm [&>select]:text-[var(--wf-ink)] [&>select:hover]:border-[var(--wf-rule-control)] [&>select:focus]:border-[var(--wf-accent)] [&>select:focus]:ring-1 [&>select:focus]:ring-[var(--wf-accent)]"
               >
                 <option value="">Pilih zona</option>
@@ -586,10 +586,10 @@ export default function TenantSurveyPublicPage() {
                   <option key={z} value={z}>{z}</option>
                 ))}
               </NativeSelect>
-              {fieldErrorMap.lokasi_zona && (
+              {fieldErrorMap.lokasiZona && (
                 <p id="tenant-survey-lokasi-error" className="mt-1 flex items-center gap-1 text-xs text-red-600 dark:text-red-400" role="alert">
                   <AlertTriangle className="h-3 w-3" />
-                  {fieldErrorMap.lokasi_zona}
+                  {fieldErrorMap.lokasiZona}
                 </p>
               )}
             </div>
@@ -672,7 +672,7 @@ export default function TenantSurveyPublicPage() {
               onChange={updateField('kenaikan_traffic')}
               labels={TRAFFIC_LABELS}
               required
-              error={fieldErrorMap.kenaikan_traffic}
+              error={fieldErrorMap.kenaikanTraffic}
             />
 
             <RadioGroup
@@ -681,7 +681,7 @@ export default function TenantSurveyPublicPage() {
               value={formData.kenaikan_sales}
               onChange={updateField('kenaikan_sales')}
               required
-              error={fieldErrorMap.kenaikan_sales}
+              error={fieldErrorMap.kenaikanSales}
             />
           </div>
         </section>

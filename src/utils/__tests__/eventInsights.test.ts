@@ -408,8 +408,8 @@ describe('buildEventInsights', () => {
     it('melaporkan tren rating tenant dari survey', () => {
       const survey = (id: string, rating: number, createdAt: string) => ({
         id,
-        overall_rating: rating,
-        created_at: createdAt,
+        overallRating: rating,
+        createdAt: createdAt,
       } as unknown as TenantEventSurvey);
       const result = buildEventInsights({
         events: [],

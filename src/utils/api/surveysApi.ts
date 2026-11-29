@@ -281,22 +281,22 @@ interface DbTenantSurvey {
 
 function dbTenantSurveyToTenantSurvey(row: DbTenantSurvey): TenantEventSurvey {
   return {
-    id: row.id, event_id: row.event_id, tenant_user_id: row.tenant_user_id,
-    tenant_name: row.tenant_name || '', tenant_organization: row.tenant_organization || '',
-    tenant_email: row.tenant_email || '', tenant_phone: row.tenant_phone || '',
-    business_category: row.business_category ?? null, business_subcategory: row.business_subcategory || '',
-    sales_lift_pct: row.sales_lift_pct ?? null, traffic_lift_pct: row.traffic_lift_pct ?? null,
-    venue_rating: row.venue_rating, management_rating: row.management_rating,
-    event_organization_rating: row.event_organization_rating,
-    booth_facility_rating: row.booth_facility_rating, overall_rating: row.overall_rating,
-    feedback_comment: row.feedback_comment || '', improvement_suggestion: row.improvement_suggestion || '',
+    id: row.id, eventId: row.event_id, tenantUserId: row.tenant_user_id,
+    tenantName: row.tenant_name || '', tenantOrganization: row.tenant_organization || '',
+    tenantEmail: row.tenant_email || '', tenantPhone: row.tenant_phone || '',
+    businessCategory: row.business_category ?? null, businessSubcategory: row.business_subcategory || '',
+    salesLiftPct: row.sales_lift_pct ?? null, trafficLiftPct: row.traffic_lift_pct ?? null,
+    venueRating: row.venue_rating, managementRating: row.management_rating,
+    eventOrganizationRating: row.event_organization_rating,
+    boothFacilityRating: row.booth_facility_rating, overallRating: row.overall_rating,
+    feedbackComment: row.feedback_comment || '', improvementSuggestion: row.improvement_suggestion || '',
     status: (row.status as TenantEventSurvey['status']) || 'draft',
-    submitted_at: row.submitted_at, reviewed_by: row.reviewed_by, reviewed_at: row.reviewed_at,
-    review_notes: row.review_notes || '', created_at: row.created_at, updated_at: row.updated_at,
-    nama_gerai: row.nama_gerai, lokasi_zona: row.lokasi_zona, kategori: row.kategori,
-    kenaikan_traffic: row.kenaikan_traffic, kenaikan_sales: row.kenaikan_sales,
-    feedback_teks: row.feedback_teks, tenant_id: row.tenant_id,
-    pic_name: row.pic_name, pic_phone: row.pic_phone,
+    submittedAt: row.submitted_at, reviewedBy: row.reviewed_by, reviewedAt: row.reviewed_at,
+    reviewNotes: row.review_notes || '', createdAt: row.created_at, updatedAt: row.updated_at,
+    namaGerai: row.nama_gerai, lokasiZona: row.lokasi_zona, kategori: row.kategori,
+    kenaikanTraffic: row.kenaikan_traffic, kenaikanSales: row.kenaikan_sales,
+    feedbackTeks: row.feedback_teks, tenantId: row.tenant_id,
+    picName: row.pic_name, picPhone: row.pic_phone,
   };
 }
 
@@ -309,7 +309,7 @@ function tenantSurveyFormToDbRow(data: TenantSurveyFormData, userId?: string): R
     kategori: data.kategori || null, kenaikan_traffic: data.kenaikan_traffic || null,
     kenaikan_sales: data.kenaikan_sales || null, feedback_teks: data.feedback_teks || '',
     tenant_id: data.tenant_id || null, pic_name: data.pic_name || '', pic_phone: data.pic_phone || '',
-    business_category: data.business_category || 'other', business_subcategory: data.business_subcategory || '',
+    business_category: data.business_category || null, business_subcategory: data.business_subcategory || '',
     sales_lift_pct: data.sales_lift_pct ?? null, traffic_lift_pct: data.traffic_lift_pct ?? null,
     venue_rating: data.venue_rating ?? null, management_rating: data.management_rating ?? null,
     event_organization_rating: data.event_organization_rating ?? null,
@@ -387,10 +387,19 @@ export async function updateTenantSurvey(id: string, updates: Partial<TenantSurv
   const dbUpdates: Record<string, unknown> = {};
   const ratingKeys = ['venue_rating', 'management_rating', 'event_organization_rating', 'booth_facility_rating', 'overall_rating'] as const;
   for (const key of ratingKeys) { if (key in updates) dbUpdates[key] = (updates as Record<string, unknown>)[key] ?? null; }
-  const textKeys = ['tenant_name', 'tenant_organization', 'tenant_email', 'tenant_phone', 'nama_gerai', 'lokasi_zona', 'kategori', 'kenaikan_traffic', 'kenaikan_sales', 'business_category', 'business_subcategory', 'feedback_comment', 'improvement_suggestion', 'feedback_teks', 'pic_name', 'pic_phone'] as const;
+  const liftKeys = ['sales_lift_pct', 'traffic_lift_pct'] as const;
+  for (const key of liftKeys) { if (key in updates) dbUpdates[key] = (updates as Record<string, unknown>)[key] ?? null; }
+  const textKeys = ['tenant_name', 'tenant_organization', 'tenant_email', 'tenant_phone', 'nama_gerai', 'lokasi_zona', 'kategori', 'kenaikan_traffic', 'kenaikan_sales', 'business_category', 'business_subcategory', 'feedback_comment', 'improvement_suggestion', 'feedback_teks', 'tenant_id', 'pic_name', 'pic_phone'] as const;
   for (const key of textKeys) {
     if (key in updates) {
-      dbUpdates[key] = (key === 'business_category' || key === 'business_subcategory') ? ((updates as Record<string, unknown>)[key] ?? '') : ((updates as Record<string, unknown>)[key] || '');
+      const value = (updates as Record<string, unknown>)[key];
+      // Enum Postgres menolak '' — field opsional yang kosong harus NULL,
+      // bukan string kosong (22P02 → 400 opak).
+      dbUpdates[key] = key === 'business_category'
+        ? (value || null)
+        : key === 'tenant_id'
+          ? (value || null)
+          : (value || '');
     }
   }
   if (updates.status !== undefined) { dbUpdates.status = updates.status; if (updates.status === 'submitted') dbUpdates.submitted_at = new Date().toISOString(); }

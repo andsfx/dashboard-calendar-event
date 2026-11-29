@@ -25,9 +25,9 @@ vi.mock('../../../utils/tenantSurveyResultsPdf', () => ({
 
 const SURVEYS = [
   {
-    id: 's1', event_id: 'e1', nama_gerai: 'Kopi A', lokasi_zona: 'Lantai 1', kategori: 'F&B',
-    kenaikan_traffic: 'Naik', kenaikan_sales: '> 50%', feedback: 'Pelayanan baik',
-    status: 'reviewed', created_at: '2026-08-02T00:00:00Z',
+    id: 's1', eventId: 'e1', namaGerai: 'Kopi A', lokasiZona: 'Lantai 1', kategori: 'F&B',
+    kenaikanTraffic: 'Naik', kenaikanSales: '> 50%', feedbackTeks: 'Pelayanan baik',
+    status: 'reviewed', createdAt: '2026-08-02T00:00:00Z',
   },
 ] as never[];
 
