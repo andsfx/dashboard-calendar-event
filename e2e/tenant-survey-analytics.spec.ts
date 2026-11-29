@@ -3,6 +3,10 @@ import { setupSurveyApiMocks, mockAdminAuth, MOCK_MONTHLY_TREND } from './helper
 
 // Asersi nilai tren, bukan hanya heading: bar chart memakai title
 // "YYYY-MM: N submissions" (TrendBar) — cek angka dari DTO camel hasil mapper.
+// setupSurveyApiMocks sudah memuat auth + seluruh route yang dibutuhkan tab
+// analitik (results-list, results-analytics, /tenant/analytics); setupApiMocks
+// justru menimpa /api/v1/events dengan handler lain dan membuat fetch analitik
+// gagal (terukur: "Gagal memuat analitik" saat keduanya dipasang).
 test('analytics tab — trend chart menampilkan angka per bulan', async ({ page }) => {
   await mockAdminAuth(page);
   await setupSurveyApiMocks(page);
