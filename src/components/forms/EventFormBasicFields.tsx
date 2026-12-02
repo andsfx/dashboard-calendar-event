@@ -71,7 +71,7 @@ export const EventFormBasicFields = memo(function EventFormBasicFields({
             className={`w-full rounded-xl border bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:ring-2 dark:[color-scheme:dark] ${
               errors.dateStr
                 ? 'border-red-400 focus:ring-red-100'
-                : 'border-[var(--wf-rule)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
+                : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
             }`}
           />
           {errors.dateStr && <p id={dateErrorId} className="mt-1 text-xs text-red-700 dark:text-red-300" role="alert">{errors.dateStr}</p>}
@@ -84,7 +84,7 @@ export const EventFormBasicFields = memo(function EventFormBasicFields({
             onChange={e => onFieldChange('jam', e.target.value)}
             placeholder={jamPlaceholder}
             list={`${datalistId}-jam-suggestions`}
-            className="w-full rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:border-[var(--wf-accent)] focus:ring-2 focus:ring-[var(--wf-accent-soft)]"
+            className="w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:border-[var(--wf-accent)] focus:ring-2 focus:ring-[var(--wf-accent-soft)]"
           />
           <datalist id={`${datalistId}-jam-suggestions`}>
             {jamSuggestions.map(item => <option key={item} value={item} />)}
@@ -169,7 +169,7 @@ export const EventFormBasicFields = memo(function EventFormBasicFields({
           className={`w-full rounded-xl border bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:ring-2 ${
             errors.lokasi
               ? 'border-red-400 focus:ring-red-100'
-              : 'border-[var(--wf-rule)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
+              : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
           }`}
         />
         <datalist id={`${datalistId}-lokasi-suggestions`}>

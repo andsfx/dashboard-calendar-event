@@ -89,7 +89,7 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
                   ? 'border-[var(--wf-accent)] bg-[var(--wf-tint)] shadow-sm hover:bg-[var(--wf-tint)]'
                   : error
                     ? 'border-[var(--wf-error)] bg-[var(--wf-board)] hover:border-[var(--wf-error)] hover:bg-[var(--wf-board)]'
-                    : 'border-[var(--wf-rule)] bg-[var(--wf-board)] hover:border-[var(--wf-rule-strong)] hover:bg-[var(--wf-board-2)] hover:shadow-sm'
+                    : 'border-[var(--wf-rule-control)] bg-[var(--wf-board)] hover:bg-[var(--wf-board-2)] hover:shadow-sm'
               }`}
             >
               <div className={`flex size-10 items-center justify-center rounded-[var(--radius-control)] ${TONE_CLASS[opt.tone]}`}>

@@ -538,7 +538,7 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
                             setNewDate(e.target.value);
                             if (!isCustomEvent) setSelectedThemeId(autoMatchTheme(e.target.value));
                           }}
-                          className="w-full rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition-colors focus-visible:border-[var(--wf-accent)] focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)] dark:[color-scheme:dark]"
+                          className="w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition-colors focus-visible:border-[var(--wf-accent)] focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)] dark:[color-scheme:dark]"
                         />
                       </div>
                       <div>

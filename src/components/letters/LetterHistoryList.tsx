@@ -83,7 +83,7 @@ export function LetterHistoryList({
           value={q}
           onChange={(e) => handleQuery(e.target.value)}
           placeholder="Cari dokumen…"
-          className="h-auto w-full rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] py-2 pl-9 pr-3 text-sm"
+          className="h-auto w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] py-2 pl-9 pr-3 text-sm"
           aria-label="Cari riwayat"
         />
       </div>

@@ -52,7 +52,7 @@ export function EventsFilterBar({
                 onChange={(e) => onSearchInputChange(e.target.value)}
                 aria-label="Cari event"
                 placeholder="Cari nama lomba, workshop, kajian..."
-                className="ui-focus-ring h-11! w-full! rounded-lg border border-[var(--wf-rule)]! bg-[var(--wf-board)]! pl-9! pr-8! text-sm! text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-accent)]! dark:bg-[var(--wf-board)]!"
+                className="ui-focus-ring h-11! w-full! rounded-lg border border-[var(--wf-rule-control)]! bg-[var(--wf-board)]! pl-9! pr-8! text-sm! text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-accent)]! dark:bg-[var(--wf-board)]!"
               />
               {searchInput && (
                 <div className="absolute right-1.5 top-1/2 -translate-y-1/2">

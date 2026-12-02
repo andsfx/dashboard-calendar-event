@@ -66,7 +66,7 @@ export const EventFormDetailsFields = memo(function EventFormDetailsFields({
           onChange={e => onFieldChange('eo', e.target.value)}
           placeholder={eoPlaceholder}
           list={`${datalistId}-eo-suggestions`}
-          className="w-full rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:border-[var(--wf-accent)] focus:ring-2 focus:ring-[var(--wf-accent-soft)]"
+          className="w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:border-[var(--wf-accent)] focus:ring-2 focus:ring-[var(--wf-accent-soft)]"
         />
         <datalist id={`${datalistId}-eo-suggestions`}>
           {eoSuggestions.map(item => <option key={item} value={item} />)}
@@ -108,7 +108,7 @@ export const EventFormDetailsFields = memo(function EventFormDetailsFields({
             className={`w-full rounded-xl border bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:ring-2 ${
               errors.pic
                 ? 'border-red-400 focus:ring-red-100'
-                : 'border-[var(--wf-rule)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
+                : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
             }`}
           />
           {picSuggestions.length > 0 && (
@@ -133,7 +133,7 @@ export const EventFormDetailsFields = memo(function EventFormDetailsFields({
             className={`w-full rounded-xl border bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:ring-2 ${
               errors.phone
                 ? 'border-red-400 focus:ring-red-100'
-                : 'border-[var(--wf-rule)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
+                : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
             }`}
           />
           {phoneSuggestions.length > 0 && (

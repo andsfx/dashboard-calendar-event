@@ -118,7 +118,7 @@ export function RecurringEventFields({
           className={`w-full rounded-xl border bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition focus:ring-2 dark:[color-scheme:dark] ${
             errors.recurrenceEndDate
               ? 'border-red-400 focus:border-red-400 focus:ring-red-100'
-              : 'border-[var(--wf-rule)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
+              : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'
           }`}
         />
         {errors.recurrenceEndDate && <p id="recurrence-end-error" className="mt-1 text-xs text-red-700 dark:text-red-300" role="alert">{errors.recurrenceEndDate}</p>}

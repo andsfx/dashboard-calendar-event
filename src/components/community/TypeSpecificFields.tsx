@@ -79,7 +79,7 @@ function SelectField({ id, label, value, options, onChange, labelClass, required
         value={value}
         onChange={e => onChange(e.target.value)}
         required={required}
-        className="w-full [&_select]:!h-auto [&_select]:!min-h-[50px] [&_select]:!rounded-[var(--radius-control)] [&_select]:!border-[var(--wf-rule)] [&_select]:!bg-[var(--wf-board-2)] [&_select]:!px-4 [&_select]:!py-3 [&_select]:!text-base [&_select]:!text-[var(--wf-ink)]"
+        className="w-full [&_select]:!h-auto [&_select]:!min-h-[50px] [&_select]:!rounded-[var(--radius-control)] [&_select]:!border-[var(--wf-rule-control)] [&_select]:!bg-[var(--wf-board-2)] [&_select]:!px-4 [&_select]:!py-3 [&_select]:!text-base [&_select]:!text-[var(--wf-ink)]"
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
       >

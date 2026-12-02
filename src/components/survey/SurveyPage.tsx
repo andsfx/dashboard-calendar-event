@@ -315,7 +315,7 @@ export default function SurveyPage() {
               onChange={(e) => setComments(prev => ({ ...prev, mall: e.target.value }))}
               maxLength={1000}
               rows={2}
-              className="min-h-0! field-sizing-fixed w-full rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:border-[var(--wf-accent)]!"
+              className="min-h-0! field-sizing-fixed w-full rounded-xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:border-[var(--wf-accent)]!"
             />
           </section>
 
@@ -352,7 +352,7 @@ export default function SurveyPage() {
                 onChange={(e) => setComments(prev => ({ ...prev, eo: e.target.value }))}
                 maxLength={1000}
                 rows={2}
-                className="min-h-0! field-sizing-fixed w-full rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:border-[var(--wf-accent)]!"
+                className="min-h-0! field-sizing-fixed w-full rounded-xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:border-[var(--wf-accent)]!"
               />
             </section>
           )}
@@ -369,7 +369,7 @@ export default function SurveyPage() {
               onChange={(e) => setComments(prev => ({ ...prev, general: e.target.value }))}
               maxLength={1000}
               rows={3}
-              className="min-h-0! field-sizing-fixed w-full rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:border-[var(--wf-accent)]!"
+              className="min-h-0! field-sizing-fixed w-full rounded-xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:border-[var(--wf-accent)]!"
             />
           </section>
 
@@ -477,7 +477,7 @@ function TypeCard({ title, desc, icon, onClick }: { title: string; desc: string;
       type="button"
       variant="ghost"
       onClick={onClick}
-      className="flex! h-auto! items-start! justify-start! gap-3 whitespace-normal! rounded-2xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] p-4! text-left! font-normal! transition-colors hover:border-[var(--wf-accent)]! hover:bg-[var(--wf-board)]! hover:shadow-md! focus:outline-none focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! active:translate-y-0!"
+      className="flex! h-auto! items-start! justify-start! gap-3 whitespace-normal! rounded-2xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] p-4! text-left! font-normal! transition-colors hover:border-[var(--wf-accent)]! hover:bg-[var(--wf-board)]! hover:shadow-md! focus:outline-none focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! active:translate-y-0!"
     >
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--wf-accent-soft)] text-[var(--wf-accent)]">
         {icon}
@@ -510,7 +510,7 @@ function InputField({ id, label, icon, placeholder, value, onChange, type = 'tex
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={maxLength}
-        className="h-auto w-full rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] py-2.5 pl-10 pr-3 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! focus:border-[var(--wf-accent)]! focus:outline-none focus:ring-2! focus:ring-[var(--wf-accent)]!"
+        className="h-auto w-full rounded-xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] py-2.5 pl-10 pr-3 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! focus:border-[var(--wf-accent)]! focus:outline-none focus:ring-2! focus:ring-[var(--wf-accent)]!"
       />
     </div>
   );

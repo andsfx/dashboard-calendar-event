@@ -579,7 +579,7 @@ export default function TenantSurveyPublicPage() {
                 aria-required="true"
                 aria-invalid={!!fieldErrorMap.lokasiZona || undefined}
                 aria-describedby={fieldErrorMap.lokasiZona ? 'tenant-survey-lokasi-error' : undefined}
-                className="w-full [&>select]:h-auto [&>select]:rounded-xl [&>select]:border-[var(--wf-rule-strong)] [&>select]:bg-[var(--wf-board)] [&>select]:px-3 [&>select]:py-2 [&>select]:pr-9 [&>select]:text-sm [&>select]:text-[var(--wf-ink)] [&>select:hover]:border-[var(--wf-rule-control)] [&>select:focus]:border-[var(--wf-accent)] [&>select:focus]:ring-1 [&>select:focus]:ring-[var(--wf-accent)]"
+                className="w-full [&>select]:h-auto [&>select]:rounded-xl [&>select]:border-[var(--wf-rule-control)] [&>select]:bg-[var(--wf-board)] [&>select]:px-3 [&>select]:py-2 [&>select]:pr-9 [&>select]:text-sm [&>select]:text-[var(--wf-ink)] [&>select:hover]:border-[var(--wf-rule-control)] [&>select:focus]:border-[var(--wf-accent)] [&>select:focus]:ring-1 [&>select:focus]:ring-[var(--wf-accent)]"
               >
                 <option value="">Pilih zona</option>
                 {SURVEY_OPTIONS.lokasi_zona.map((z) => (
@@ -630,7 +630,7 @@ export default function TenantSurveyPublicPage() {
                     placeholder="Nama penanggung jawab"
                     maxLength={100}
                     autoComplete="name"
-                    className="h-auto w-full rounded-xl border border-[var(--wf-rule-strong)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)]"
+                    className="h-auto w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)]"
                   />
                 </div>
                 <div>
@@ -647,7 +647,7 @@ export default function TenantSurveyPublicPage() {
                   placeholder="08xxx"
                   maxLength={20}
                   autoComplete="tel"
-                  className="h-auto w-full rounded-xl border border-[var(--wf-rule-strong)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)]"
+                  className="h-auto w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)]"
                 />
               </div>
             </div>
@@ -704,7 +704,7 @@ export default function TenantSurveyPublicPage() {
               placeholder="Ceritakan kesan atau saran kamu tentang event ini (opsional)"
               rows={5}
               maxLength={2000}
-              className="w-full rounded-xl border border-[var(--wf-rule-strong)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)]"
+              className="w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)]"
             />
             <p className="mt-1 text-right text-[10px] text-[var(--wf-ink-muted)]">
               {2000 - formData.feedback_teks.length} karakter tersisa

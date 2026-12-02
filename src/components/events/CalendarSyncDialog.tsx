@@ -120,7 +120,7 @@ export function CalendarSyncDialog({ isOpen, onClose, events }: Props) {
                     value={feedUrl}
                     title={feedUrl}
                     onFocus={(event) => event.currentTarget.select()}
-                    className="h-auto min-h-9 flex-1 rounded-lg border-[var(--wf-rule)]! bg-[var(--wf-board-2)]! px-3 py-2 font-mono text-[11px] md:text-[11px]"
+                    className="h-auto min-h-9 flex-1 rounded-lg border-[var(--wf-rule-control)]! bg-[var(--wf-board-2)]! px-3 py-2 font-mono text-[11px] md:text-[11px]"
                   />
                   <Button
                     type="button"

@@ -127,7 +127,7 @@ export default function TenantSurveyEventPicker() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Cari nama event, lokasi, atau penyelenggara…"
-            className="h-auto w-full rounded-xl border border-[var(--wf-rule-strong)]! bg-[var(--wf-board)] py-3 pl-11 pr-4 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! focus:border-[var(--wf-accent)]! focus:outline-none focus:ring-2! focus:ring-[var(--wf-accent)]!"
+            className="h-auto w-full rounded-xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] py-3 pl-11 pr-4 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! focus:border-[var(--wf-accent)]! focus:outline-none focus:ring-2! focus:ring-[var(--wf-accent)]!"
           />
         </div>
         <span className="shrink-0 rounded-full bg-[var(--wf-accent-soft)] px-3 py-1.5 text-xs font-bold text-[var(--wf-accent)]">

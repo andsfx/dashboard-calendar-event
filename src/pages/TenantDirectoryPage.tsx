@@ -116,7 +116,7 @@ export function TenantDirectoryPage({ isDark, onToggleDark }: Props) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari nama tenant, kategori, atau lantai…"
                 aria-label="Cari tenant"
-                className="ui-focus-ring min-h-11 w-full rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] py-2.5 pl-9! pr-3! text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-rule)]!"
+                className="ui-focus-ring min-h-11 w-full rounded-xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] py-2.5 pl-9! pr-3! text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-accent)]!"
               />
             </div>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter kategori">

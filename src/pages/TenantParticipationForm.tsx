@@ -200,7 +200,7 @@ export function TenantParticipationFormCard({
                     className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border px-4 py-3 leading-normal select-text! transition-colors focus-within:ring-2 focus-within:ring-[var(--brand-tosca)] ${
                       selected
                         ? 'border-[var(--wf-accent)] bg-[var(--wf-accent-soft)]'
-                        : 'border-[var(--wf-rule-strong)] bg-[var(--wf-board)] hover:border-[var(--wf-rule-control)]'
+                        : 'border-[var(--wf-rule-control)] bg-[var(--wf-board)] hover:border-[var(--wf-rule-control)]'
                     }`}
                   >
                     <Input

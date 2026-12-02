@@ -70,7 +70,7 @@ import {
  * dipasang pada elemen `<select>` di dalamnya lewat `[&>select]:*`.
  */
 const SELECT_FIELD =
-  'w-full [&>select]:h-auto [&>select]:rounded-lg [&>select]:border-[var(--wf-rule)] [&>select]:bg-[var(--wf-board)] [&>select]:px-2.5 [&>select]:py-2 [&>select]:pr-8 [&>select]:text-sm [&>select]:text-[var(--wf-ink)]';
+  'w-full [&>select]:h-auto [&>select]:rounded-lg [&>select]:border-[var(--wf-rule-control)] [&>select]:bg-[var(--wf-board)] [&>select]:px-2.5 [&>select]:py-2 [&>select]:pr-8 [&>select]:text-sm [&>select]:text-[var(--wf-ink)]';
 
 interface Props {
   events: EventItem[];
@@ -737,7 +737,7 @@ export default function TenantSurveyResultsPage({
                 value={shareSearch}
                 onChange={(e) => setShareSearch(e.target.value)}
                 placeholder="Cari nama event…"
-                className="ui-focus-ring h-auto w-full rounded-lg border border-[var(--wf-rule)] bg-[var(--wf-board)] py-1.5 pl-7 pr-2 text-xs text-[var(--wf-ink)]"
+                className="ui-focus-ring h-auto w-full rounded-lg border border-[var(--wf-rule-control)] bg-[var(--wf-board)] py-1.5 pl-7 pr-2 text-xs text-[var(--wf-ink)]"
                 aria-label="Cari event untuk dibagikan"
               />
             </div>
@@ -827,7 +827,7 @@ export default function TenantSurveyResultsPage({
                 value={rosterQ}
                 onChange={(e) => setRosterQ(e.target.value)}
                 placeholder="Cari tenant…"
-                className="ui-focus-ring h-auto w-full rounded-lg border border-[var(--wf-rule)] bg-[var(--wf-board)] py-1.5 pl-7 pr-2 text-xs text-[var(--wf-ink)]"
+                className="ui-focus-ring h-auto w-full rounded-lg border border-[var(--wf-rule-control)] bg-[var(--wf-board)] py-1.5 pl-7 pr-2 text-xs text-[var(--wf-ink)]"
               />
             </div>
           </div>

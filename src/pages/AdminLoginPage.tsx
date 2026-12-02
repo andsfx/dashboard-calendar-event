@@ -120,7 +120,7 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
                   onChange={e => { setEmail(e.target.value); setError(''); }}
                   placeholder="admin@example.com"
                   autoFocus
-                  className="w-full rounded-xl border border-[var(--wf-rule)] h-auto bg-[var(--wf-board)] px-4 py-2.5 text-sm text-[var(--wf-ink)] outline-none transition focus:border-[var(--wf-accent)] focus:ring-2 focus:ring-[var(--wf-accent)]"
+                  className="w-full rounded-xl border border-[var(--wf-rule-control)] h-auto bg-[var(--wf-board)] px-4 py-2.5 text-sm text-[var(--wf-ink)] outline-none transition focus:border-[var(--wf-accent)] focus:ring-2 focus:ring-[var(--wf-accent)]"
                 />
               </div>
               <div>
@@ -137,7 +137,7 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
                     className={`w-full rounded-xl border h-auto bg-[var(--wf-board)] px-4 py-2.5 pr-10 text-sm text-[var(--wf-ink)] outline-none transition focus:ring-2   ${
                       error
                         ? 'border-red-400 focus:border-red-400 focus:ring-red-100 dark:focus:ring-red-900/30'
-                        : 'border-[var(--wf-rule)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent)]'
+                        : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent)]'
                     }`}
                   />
                   <Button

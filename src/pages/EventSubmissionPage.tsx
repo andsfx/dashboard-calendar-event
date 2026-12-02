@@ -53,7 +53,7 @@ const EMPTY_FORM: FormState = {
 };
 
 const inputClass = 'w-full rounded-xl border bg-[var(--wf-board-2)]! px-3 py-2 text-sm outline-none transition ui-focus-ring h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]!';
-const okInput = 'border-[var(--wf-rule)]! focus-visible:border-[var(--wf-accent)]!';
+const okInput = 'border-[var(--wf-rule-control)]! focus-visible:border-[var(--wf-accent)]!';
 const errInput = 'border-red-500! focus-visible:border-red-600! dark:focus-visible:border-red-300!';
 const labelClass = 'mb-1 block! text-xs font-semibold leading-normal text-[var(--wf-ink-muted)]';
 
@@ -364,7 +364,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
                     id="sub-category"
                     value={form.category}
                     onChange={e => setField('category', e.target.value)}
-                    className="w-full [&>select]:h-auto [&>select]:rounded-xl [&>select]:border-[var(--wf-rule)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-2 [&>select]:pl-3 [&>select]:focus-visible:border-[var(--wf-accent)]!"
+                    className="w-full [&>select]:h-auto [&>select]:rounded-xl [&>select]:border-[var(--wf-rule-control)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-2 [&>select]:pl-3 [&>select]:focus-visible:border-[var(--wf-accent)]!"
                   >
                     <option value="">Pilih kategori</option>
                     {Object.keys(CATEGORY_COLORS).map(cat => (

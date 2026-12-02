@@ -29,7 +29,7 @@ import {
 const SurveyQRCode = lazy(() => import('./SurveyQRCode'));
 
 export const FIELD =
-  'ui-focus-ring w-full rounded-lg border border-[var(--wf-rule)] bg-[var(--wf-board)] px-2.5 py-2 text-sm text-[var(--wf-ink)]';
+  'ui-focus-ring w-full rounded-lg border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-2.5 py-2 text-sm text-[var(--wf-ink)]';
 
 export const TRAFFIC_COLORS: Record<string, string> = {
   Signifikan: 'bg-[var(--wf-live)]',
@@ -505,7 +505,7 @@ export function EventFilterSearch({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari nama event…"
-                className="ui-focus-ring h-auto w-full rounded-lg border border-[var(--wf-rule)] bg-[var(--wf-board)] py-2 pl-8 pr-2 text-xs text-[var(--wf-ink)]"
+                className="ui-focus-ring h-auto w-full rounded-lg border border-[var(--wf-rule-control)] bg-[var(--wf-board)] py-2 pl-8 pr-2 text-xs text-[var(--wf-ink)]"
                 aria-label="Cari event"
               />
             </div>

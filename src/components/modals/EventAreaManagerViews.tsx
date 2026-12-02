@@ -230,7 +230,7 @@ export function AreaMappingView({
                     ))}
                   </NativeSelect>
                   {chosen && (
-                    <Label className="flex w-full cursor-pointer flex-col gap-1.5 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3 py-2 sm:w-64">
+                    <Label className="flex w-full cursor-pointer flex-col gap-1.5 rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board-2)] px-3 py-2 sm:w-64">
                       <span className="flex items-center gap-2 text-[11px] font-semibold text-[var(--wf-ink-muted)]">
                         <Checkbox
                           checked={Boolean(rename[row.lokasi])}

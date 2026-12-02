@@ -164,7 +164,7 @@ export function ExportScopePicker<T>({
                 name="export-scope-start"
                 value={scope.customStart}
                 onChange={(event) => scope.setCustomStart(event.target.value)}
-                className="mt-1 h-auto w-full rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3 py-2 text-sm outline-none ring-[var(--wf-accent)] transition focus:ring-2"
+                className="mt-1 h-auto w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-3 py-2 text-sm outline-none ring-[var(--wf-accent)] transition focus:ring-2"
               />
             </Label>
             <Label className="block">
@@ -174,7 +174,7 @@ export function ExportScopePicker<T>({
                 name="export-scope-end"
                 value={scope.customEnd}
                 onChange={(event) => scope.setCustomEnd(event.target.value)}
-                className="mt-1 h-auto w-full rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3 py-2 text-sm outline-none ring-[var(--wf-accent)] transition focus:ring-2"
+                className="mt-1 h-auto w-full rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-3 py-2 text-sm outline-none ring-[var(--wf-accent)] transition focus:ring-2"
               />
             </Label>
           </div>

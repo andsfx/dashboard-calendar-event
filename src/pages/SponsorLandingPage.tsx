@@ -38,7 +38,7 @@ interface LeadForm {
 const INITIAL_FORM: LeadForm = { eventId: '', companyName: '', contactName: '', phone: '', email: '', message: '' };
 
 const inputClass =
-  'w-full rounded-2xl border border-[var(--wf-rule)]! bg-[var(--wf-board-2)]! px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! dark:placeholder:text-[var(--wf-ink-muted)]';
+  'w-full rounded-2xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board-2)]! px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! dark:placeholder:text-[var(--wf-ink-muted)]';
 
 const labelClass = 'mb-1.5 block! text-xs font-semibold leading-normal text-[var(--wf-ink-muted)]';
 
@@ -335,7 +335,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       value={form.eventId}
                       onChange={e => setField('eventId', e.target.value)}
                       required
-                      className="w-full [&>select]:h-auto [&>select]:rounded-2xl [&>select]:border-[var(--wf-rule)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:focus-visible:ring-2! [&>select]:focus-visible:ring-[var(--brand-tosca)]!"
+                      className="w-full [&>select]:h-auto [&>select]:rounded-2xl [&>select]:border-[var(--wf-rule-control)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:focus-visible:ring-2! [&>select]:focus-visible:ring-[var(--brand-tosca)]!"
                       aria-invalid={!!fieldErrors.eventId}
                       aria-describedby={fieldErrors.eventId ? 'sp-event-err' : 'sp-event-hint'}
                     >

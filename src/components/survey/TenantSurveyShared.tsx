@@ -269,7 +269,7 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
           aria-required={required || undefined}
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
-          className={cn('h-auto w-full min-h-11 rounded-xl border border-[var(--wf-rule-strong)] bg-[var(--wf-board)] py-2 pl-9 pr-9 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)] disabled:opacity-60 sm:min-h-0', className)}
+          className={cn('h-auto w-full min-h-11 rounded-xl border border-[var(--wf-rule-control)] bg-[var(--wf-board)] py-2 pl-9 pr-9 text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)] transition-colors hover:border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--wf-accent)] disabled:opacity-60 sm:min-h-0', className)}
         />
         {query && !disabled && (
           <Button

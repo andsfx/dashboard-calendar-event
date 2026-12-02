@@ -114,7 +114,7 @@ const EMPTY_FORM: ExhibitionFormView = {
   formConfig: { showParticipantEstimate: true },
 };
 
-const inputClass = 'w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)]';
+const inputClass = 'w-full rounded-[var(--radius-control)] border border-[var(--wf-rule-control)] bg-[var(--wf-board)] h-auto px-3 py-2 text-sm text-[var(--wf-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)]';
 const labelClass = 'mb-1 block text-xs font-semibold text-[var(--wf-ink-muted)]';
 
 function benefitsToText(input: ExhibitionInput): string {

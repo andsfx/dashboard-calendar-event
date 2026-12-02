@@ -413,7 +413,7 @@ export function RegistrationForm() {
 
   // `Input`/`Textarea` shadcn membawa tinggi bawaan (h-8); `h-auto` + padding asli
   // mempertahankan tinggi field lama.
-  const inputClass = 'h-auto min-h-[50px] w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-base text-[var(--wf-ink)] outline-none transition placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:ring-0';
+  const inputClass = 'h-auto min-h-[50px] w-full rounded-[var(--radius-control)] border border-[var(--wf-rule-control)] bg-[var(--wf-board-2)] px-4 py-3 text-base text-[var(--wf-ink)] outline-none transition placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:ring-0';
   const labelClass = 'mb-2 block text-sm font-semibold text-[var(--wf-ink)]';
   const hintClass = 'mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]';
 

@@ -217,7 +217,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
                   value={query}
                   onChange={event => setQuery(event.target.value)}
                   placeholder="Cari fitur, mis. kalender, sponsor, survei…"
-                  className="min-h-11 w-full rounded-full border border-[var(--wf-rule)]! bg-[var(--wf-board)]! py-2.5 pl-10 pr-4 text-sm text-[var(--wf-ink)] outline-none transition focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! dark:placeholder:text-[var(--wf-ink-muted)] h-auto"
+                  className="min-h-11 w-full rounded-full border border-[var(--wf-rule-control)]! bg-[var(--wf-board)]! py-2.5 pl-10 pr-4 text-sm text-[var(--wf-ink)] outline-none transition focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! dark:placeholder:text-[var(--wf-ink-muted)] h-auto"
                 />
               </div>
               <p className="mt-2 text-xs text-[var(--wf-ink-muted)]" role="status" aria-live="polite">

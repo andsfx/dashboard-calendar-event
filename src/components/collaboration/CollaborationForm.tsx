@@ -53,8 +53,8 @@ const TECHNICAL_OPTIONS: { value: TechnicalNeed; label: string }[] = [
 ];
 
 const labelClass = 'mb-1.5 block! text-xs font-semibold leading-normal text-[var(--wf-ink-muted)]';
-const inputClass = 'w-full rounded-[var(--radius-control)]! border border-[var(--wf-rule)]! bg-[var(--wf-board)]! px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]!';
-const selectClass = 'w-full [&>select]:h-auto [&>select]:rounded-[var(--radius-control)]! [&>select]:border-[var(--wf-rule)]! [&>select]:bg-[var(--wf-board)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:focus-visible:ring-2! [&>select]:focus-visible:ring-[var(--brand-tosca)]!';
+const inputClass = 'w-full rounded-[var(--radius-control)]! border border-[var(--wf-rule-control)]! bg-[var(--wf-board)]! px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]!';
+const selectClass = 'w-full [&>select]:h-auto [&>select]:rounded-[var(--radius-control)]! [&>select]:border-[var(--wf-rule-control)]! [&>select]:bg-[var(--wf-board)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:focus-visible:ring-2! [&>select]:focus-visible:ring-[var(--brand-tosca)]!';
 const ctaClass = 'h-auto items-center gap-2 rounded-full bg-[var(--wf-accent)]! px-6 py-3 text-sm font-bold! text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]! active:translate-y-0!';
 
 const WEEKDAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
