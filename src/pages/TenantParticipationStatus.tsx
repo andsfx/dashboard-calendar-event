@@ -4,10 +4,18 @@ import type { TenantParticipationOptionPublic, TenantParticipationStatusResult }
 import { fetchTenantParticipationStatus, tenantParticipationOptionLabel } from '../utils/domainApi';
 import { formatDateRange } from '../utils/eventUtils';
 import { ApiError } from '../lib/rest';
+import { MARCOMM_WHATSAPP } from '../constants/sop';
 import { Button } from '../components/shadcn/button';
 import { Input } from '../components/shadcn/input';
 import { Label } from '../components/shadcn/label';
 import { STATUS_LABELS, STATUS_TONE, focusRing, inputClass, labelClass } from './TenantParticipationShared';
+
+const STATUS_HINT: Record<string, string> = {
+  pending: 'Pengajuan Anda sudah masuk dan sedang dicek oleh tim kami. Mohon tunggu kabar konfirmasi ya.',
+  contacted: 'Tim kami sedang menghubungi PIC gerai Anda untuk koordinasi lanjutan.',
+  approved: 'Selamat! Partisipasi gerai Anda telah disetujui dan tampil pada halaman event. Tim kami akan menginformasikan detail teknis H-1.',
+  rejected: 'Mohon maaf, pengajuan ini belum dapat disetujui untuk jadwal terpilih. Hubungi tim kami bila ingin mendiskusikan jadwal lain.',
+};
 
 interface Props {
   options: TenantParticipationOptionPublic[];
@@ -23,7 +31,7 @@ export function TenantParticipationStatusCard({ options }: Props) {
   const handleCheckStatus = async (event: FormEvent) => {
     event.preventDefault();
     if (statusCode.trim().length < 4 || statusPhone.trim().length < 8) {
-      setStatusError('Isi kode pengajuan dan nomor telepon yang dipakai saat mengajukan.');
+      setStatusError('Isi kode partisipasi dan nomor WhatsApp PIC yang dipakai saat mengajukan.');
       setStatusResult(null);
       return;
     }
@@ -33,12 +41,15 @@ export function TenantParticipationStatusCard({ options }: Props) {
     try {
       const result = await fetchTenantParticipationStatus(statusCode.trim(), statusPhone.trim());
       if (!result) {
-        setStatusError('Pengajuan tidak ditemukan. Periksa kembali kode dan nomor teleponnya.');
+        setStatusError('Kode TPR dan nomor WhatsApp tidak cocok. Periksa kembali penulisan kode (TPR-XXXXXX) dan nomor HP yang Anda gunakan saat mendaftar.');
       } else {
         setStatusResult(result);
       }
     } catch (err) {
-      setStatusError(userFacingError(err, 'Gagal memeriksa status. Coba lagi.'));
+      const notFound = err instanceof ApiError && err.code === '404';
+      setStatusError(notFound
+        ? 'Kode TPR dan nomor WhatsApp tidak cocok. Periksa kembali penulisan kode (TPR-XXXXXX) dan nomor HP yang Anda gunakan saat mendaftar.'
+        : userFacingError(err, 'Gagal memeriksa status. Coba lagi.'));
     } finally {
       setStatusChecking(false);
     }
@@ -47,35 +58,35 @@ export function TenantParticipationStatusCard({ options }: Props) {
   return (
     <section aria-labelledby="status-title" className="mt-8 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
       <h2 id="status-title" className="flex items-center gap-2 font-display text-lg font-bold">
-        <ClipboardCheck className="h-5 w-5" aria-hidden="true" /> Cek status pengajuan
+        <ClipboardCheck className="h-5 w-5" aria-hidden="true" /> Cek progres partisipasi gerai Anda
       </h2>
       <p className="mt-2 text-sm ui-text-secondary">
-        Masukkan kode pengajuan (format <span className="font-mono">TPR-XXXXXX</span>) dan nomor telepon yang dipakai saat mengajukan.
+        Masukkan kode partisipasi (format <span className="font-mono">TPR-XXXXXX</span>) dan nomor WhatsApp PIC yang dipakai saat mendaftar.
       </p>
       <div aria-busy={statusChecking}>
         <form onSubmit={handleCheckStatus} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" noValidate>
           <div>
-            <Label className={labelClass} htmlFor="tp-status-code">Kode pengajuan</Label>
+            <Label className={labelClass} htmlFor="tp-status-code">Kode Partisipasi <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span></Label>
             <Input
               id="tp-status-code"
               className={`${inputClass} font-mono uppercase`}
               value={statusCode}
               onChange={(e) => setStatusCode(e.target.value.toUpperCase())}
               maxLength={30}
-              placeholder="TPR-XXXXXX"
+              placeholder="Contoh: TPR-849201"
               autoComplete="off"
               aria-invalid={Boolean(statusError)}
               aria-describedby={statusError ? 'tp-status-error' : undefined}
             />
           </div>
           <div>
-            <Label className={labelClass} htmlFor="tp-status-phone">Nomor telepon</Label>
+            <Label className={labelClass} htmlFor="tp-status-phone">Nomor WhatsApp PIC <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span></Label>
             <Input
               id="tp-status-phone"
               className={inputClass}
               value={statusPhone}
               onChange={(e) => setStatusPhone(e.target.value)}
-              placeholder="08xxxxxxxxxx"
+              placeholder="Nomor HP yang dipakai saat mendaftar"
               autoComplete="tel"
               aria-invalid={Boolean(statusError)}
               aria-describedby={statusError ? 'tp-status-error' : undefined}
@@ -88,9 +99,23 @@ export function TenantParticipationStatusCard({ options }: Props) {
             className={`${focusRing} inline-flex h-auto min-h-11 items-center justify-center gap-2 whitespace-normal! rounded-full! border border-[var(--brand-tosca-600)] px-5 py-3 text-sm font-bold! text-[var(--brand-tosca-600)] transition hover:bg-[var(--wf-accent-soft)]! hover:text-[var(--brand-tosca-600)]! focus-visible:border-[var(--brand-tosca-600)]! dark:hover:bg-[var(--wf-accent-soft)]! dark:hover:text-[var(--brand-tosca-600)]! active:translate-y-0! disabled:opacity-60`}
           >
             <Search className="size-4" aria-hidden="true" />
-            {statusChecking ? 'Memeriksa…' : 'Cek status'}
+            {statusChecking ? 'Mencari data...' : 'Cek status'}
           </Button>
         </form>
+
+        <p className="mt-3 text-xs leading-5 text-[var(--wf-ink-muted)]">
+          Lupa kode TPR Anda?{' '}
+          <a
+            href={`${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(
+              `Halo tim Marcomm Metmal Bekasi, saya lupa kode TPR untuk pendaftaran partisipasi tenant. Nomor WA yang saya daftarkan adalah ${statusPhone || '[nomor]'}. Mohon bantuannya ya.`,
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[var(--brand-tosca-600)] underline-offset-2 hover:underline dark:text-[var(--brand-tosca-soft)]"
+          >
+            Minta bantuan tim Marcomm via WhatsApp
+          </a>
+        </p>
 
         {statusError && (
           <p id="tp-status-error" role="alert" className="mt-3 text-sm text-rose-700 dark:text-rose-400">{statusError}</p>
@@ -130,11 +155,7 @@ export function TenantParticipationStatusCard({ options }: Props) {
                 Format: {tenantParticipationOptionLabel('voucher_format', statusResult.voucherFormat, options)}
               </p>
             )}
-            {statusResult.status === 'approved' && (
-              <p className="mt-3 text-xs opacity-80">
-                Partisipasi kamu tampil di halaman event. Tim akan menghubungi PIC untuk detail teknis bila diperlukan.
-              </p>
-            )}
+            <p className="mt-2 text-xs opacity-90">{STATUS_HINT[statusResult.status] ?? ''}</p>
           </div>
         )}
       </div>

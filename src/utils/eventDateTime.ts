@@ -32,6 +32,37 @@ export function getTodayIsoLocal(now = new Date()): string {
   const d = String(now.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
+
+/** `en-CA` menghasilkan `YYYY-MM-DD`; zona dikunci ke WIB, bukan zona browser. */
+const WIB_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Tanggal hari ini di Asia/Jakarta (WIB). Validasi tanggal publik wajib memakai ini. */
+export function getTodayIsoWib(now = new Date()): string {
+  return WIB_DATE_FORMATTER.format(now);
+}
+
+/** Selisih hari kalender antara dua ISO date (positif = `toIso` lebih akhir). */
+export function daysBetweenIso(fromIso: string, toIso: string): number {
+  const from = Date.parse(`${fromIso}T00:00:00Z`);
+  const to = Date.parse(`${toIso}T00:00:00Z`);
+  if (Number.isNaN(from) || Number.isNaN(to)) return Number.NaN;
+  return Math.round((to - from) / 86_400_000);
+}
+
+/**
+ * Batas partisipasi tenant: H-1 pukul 23.59 WIB sebelum hari H event.
+ * `true` bila pendaftaran untuk `eventDateIso` sudah ditutup.
+ */
+export function isPastParticipationCutoff(eventDateIso: string, now = new Date()): boolean {
+  const cutoff = Date.parse(`${eventDateIso}T00:00:00+07:00`) - 60_000;
+  if (Number.isNaN(cutoff)) return false;
+  return now.getTime() >= cutoff;
+}
 /** ISO besok (lokal, bukan UTC) — untuk preset filter "Besok" di /events. */
 export function getTomorrowIsoLocal(now = new Date()): string {
   const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);

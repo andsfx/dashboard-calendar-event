@@ -113,7 +113,7 @@ describe('label statistik komunitas (C2)', () => {
     const amount = screen.getByText(/232\+/);
     const badge = amount.closest('.community-hero-in');
     expect(badge).toBeTruthy();
-    expect(badge).toHaveTextContent(COMMUNITY_STAT_LABELS.completed);
+    expect(badge).toHaveTextContent(/Event komunitas sudah digelar/);
     expect(badge).not.toHaveTextContent(COMMUNITY_STAT_LABELS.total);
   });
 

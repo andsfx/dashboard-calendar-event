@@ -49,8 +49,8 @@ interface CommunityLandingProps {
 
 export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, events = [], onEventDetail, heroImageUrl, albums = [], areas = [], isLoading = false, stats }: CommunityLandingProps) {
   usePageMeta({
-    title: 'Ruang Event - Metropolitan Mall Bekasi',
-    description: 'Ajukan Proposal Event komunitas, kampus, perusahaan, atau instansi di Metropolitan Mall Bekasi. Venue dan peralatan tanpa biaya sewa sesuai review tim.',
+    title: 'Venue Event Gratis & Jadwal Acara - Metropolitan Mall Bekasi',
+    description: 'Bikin acaramu di venue dan area gratis Metropolitan Mall Bekasi. Cek jadwal event terbaru dan ajukan konsep acaramu di sini.',
   });
   const [cachedIgPosts, setCachedIgPosts] = useState<CachedInstagramPost[]>([]);
   /** CTA lengket di ponsel tampil setelah hero terlewati. */
@@ -108,7 +108,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
         href="#register"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
       >
-        Langsung ke formulir pendaftaran
+        Langsung ke formulir pengajuan event
       </a>
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
       <main id="konten-utama" tabIndex={-1} className="pb-20 sm:pb-0 outline-none">
@@ -147,16 +147,16 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
                 {/* Banner ajakan, bukan judul section: DESIGN.md membatasi heading
                     section ke `text-4xl`–`sm:text-5xl`, dan sebagai heading level 3
                     ia sejajar dengan sub-judul kartu lain di halaman. */}
-                <h3 className="font-display text-2xl font-bold leading-tight sm:text-3xl">Punya ide event?</h3>
+                <h3 className="font-display text-2xl font-bold leading-tight sm:text-3xl">Punya ide acara seru?</h3>
                 <p className="mt-3 text-base leading-7">
-                  Ajukan acara komunitas, kampus, bisnis, atau instansi kamu di Metmal Bekasi.
+                  Yuk, wujudkan kegiatan komunitas, kampus, bisnis, atau instansi kamu di Metropolitan Mall Bekasi.
                 </p>
               </div>
               <Link
                 to="#register"
                 className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-[var(--wf-accent-ink)] px-5 py-3 text-sm font-bold text-[var(--wf-accent)] transition hover:opacity-90 ui-focus-ring"
               >
-                Daftar event
+                Ajukan acaramu
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -171,7 +171,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
               to="/daftar"
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold whitespace-nowrap text-[var(--wf-accent-ink)] shadow-lg hover:bg-[var(--wf-accent-hover)]"
             >
-              Daftar event
+              Ajukan event
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -182,7 +182,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
           <LogoMark className="h-auto w-[102px] opacity-90" />
           <div className="flex flex-col gap-2 sm:items-end">
             <Link to="/daftar" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline">
-              Daftar event
+              Ajukan event
             </Link>
             <p className="text-sm font-medium text-[var(--wf-ink-muted)]">
               &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi

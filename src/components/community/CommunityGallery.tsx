@@ -195,10 +195,10 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[var(--wf-ink)]">
-            Lihat suasana acaranya.
+            Intip serunya acara yang sudah jalan
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
-            Dokumentasi event dan kabar terbaru dari Metropolitan Mall Bekasi.
+            Dokumentasi kegiatan komunitas dan momen seru di Metropolitan Mall Bekasi.
           </p>
         </div>
 

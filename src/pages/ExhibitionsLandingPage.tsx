@@ -28,20 +28,20 @@ const TYPE_LABELS: Record<ExhibitionProgramType, string> = {
 
 const TYPE_BADGE: Record<ExhibitionProgramType, string> = {
   aktivasi_marcomm: 'bg-[var(--brand-pink)]/10 text-[var(--brand-pink-600)]',
-  pameran: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-600)]',
+  pameran: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]',
 };
 
 const STATUS_META: Record<ExhibitionProgramStatus, { label: string; className: string }> = {
   draft: { label: 'Draft', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
-  open: { label: 'Dibuka untuk Kolaborasi', className: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-600)]' },
-  full: { label: 'Slot Penuh', className: 'bg-[var(--brand-pink)]/10 text-[var(--brand-pink-600)]' },
-  ongoing: { label: 'Sedang Berlangsung', className: 'bg-[var(--wf-accent)] text-[var(--wf-accent-ink)]' },
-  completed: { label: 'Selesai', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
+  open: { label: 'Pendaftaran Dibuka', className: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]' },
+  full: { label: 'Pendaftaran Ditutup', className: 'bg-[var(--brand-pink)]/10 text-[var(--brand-pink-600)]' },
+  ongoing: { label: 'Slot Terbatas', className: 'bg-[var(--wf-accent)] text-[var(--wf-accent-ink)]' },
+  completed: { label: 'Program Selesai', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
   archived: { label: 'Diarsipkan', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
 };
 
 const SLOT_META: Record<ExhibitionSlot['slotStatus'], { label: string; className: string }> = {
-  open: { label: 'Slot Tersedia', className: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-600)]' },
+  open: { label: 'Slot Tersedia', className: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]' },
   limited: { label: 'Tersisa 1 Slot', className: 'bg-[var(--brand-pink)]/10 text-[var(--brand-pink-600)]' },
   full: { label: 'Penuh', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
   closed: { label: 'Ditutup', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
@@ -148,7 +148,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
         {!isLoading && !loadError && !id && (
           <>
             <RevealSection as="div" refreshKey={`${list.length}:${list[0]?.id ?? ''}`}>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-600)]">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">
                 Pameran &amp; Aktivasi Marcomm
               </p>
               <h1 className="mt-3 max-w-3xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
@@ -156,7 +156,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
                 Ikut meramaikan program rutin, pameran, dan aktivasi akhir pekan yang diselenggarakan oleh
-                Metropolitan Mall Bekasi. Pilih program yang cocok dengan komunitas, UMKM, atau brand Anda.
+                Metropolitan Mall Bekasi. Pilih program yang cocok dengan komunitas, UMKM, atau brand kamu.
               </p>
             </RevealSection>
 
@@ -174,7 +174,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
                     onClick={() => setFilter(tab.value)}
                     className={`h-auto rounded-full px-4 py-2 text-sm font-semibold active:translate-y-0 ${
                       filter === tab.value
-                        ? 'border-[var(--wf-accent)]! bg-[var(--wf-accent-soft)]! text-[var(--brand-tosca-600)]!'
+                        ? 'border-[var(--wf-accent)]! bg-[var(--wf-accent-soft)]! text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]!'
                         : 'border-[var(--wf-rule)]! bg-[var(--wf-board)]! text-[var(--wf-ink-muted)]!'
                     }`}
                   >
@@ -187,7 +187,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
               <div className="mt-8 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6">
                 <h2 className="font-display text-lg font-bold">Belum ada program di kategori ini</h2>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--wf-ink-muted)]">
-                  Program pameran dan aktivasi baru akan segera dibuka. Sementara itu, Anda tetap bisa
+                  Program pameran dan aktivasi baru akan segera dibuka. Sementara itu, kamu tetap bisa
                   mengajukan rencana acara mandiri.
                 </p>
               </div>
@@ -226,11 +226,11 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
             <section className="mt-10 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-accent-soft)] p-6">
               <h2 className="font-display text-lg font-bold">Punya konsep acara sendiri di luar daftar di atas?</h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--wf-ink-muted)]">
-                Jika komunitas atau organisasi Anda ingin mengadakan acara mandiri di area Metropolitan Mall Bekasi,
-                silakan ajukan lewat formulir pendaftaran event.
+                Kalau komunitas atau organisasimu ingin mengadakan acara mandiri di area Metropolitan Mall Bekasi,
+                ajukan lewat formulir pengajuan event.
               </p>
               <Button asChild variant="ghost" className={`mt-4 ${ctaClass}`}>
-                <Link to="/daftar">Ajukan Event Mandiri</Link>
+                <Link to="/daftar">Ajukan acaramu</Link>
               </Button>
             </section>
           </>
@@ -303,7 +303,7 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
 
       {canApply && (
         <Button asChild variant="ghost" className={`mt-5 ${ctaClass}`}>
-          <a href="#form-kolaborasi"><Handshake className="h-4 w-4" aria-hidden="true" /> Langsung Isi Formulir</a>
+          <a href="#form-kolaborasi"><Handshake className="h-4 w-4" aria-hidden="true" /> Langsung isi formulir</a>
         </Button>
       )}
 
@@ -316,7 +316,7 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {exhibition.benefits.slice(0, 5).map(benefit => (
                 <li key={benefit.title} className="flex items-start gap-2 text-sm text-[var(--wf-ink)]">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-tosca-600)]" aria-hidden="true" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
                   <span>
                     <strong className="font-semibold">{benefit.title}</strong>
                     {benefit.description && <>: {benefit.description}</>}
@@ -336,7 +336,7 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
         {exhibition.lookingForTags.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2">
             {exhibition.lookingForTags.map(tag => (
-              <li key={tag} className="rounded-full bg-[var(--wf-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-tosca-600)]">{tag}</li>
+              <li key={tag} className="rounded-full bg-[var(--wf-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">{tag}</li>
             ))}
           </ul>
         )}
@@ -346,13 +346,13 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
         <h2 className="font-display text-xl font-bold">Jadwal &amp; Agenda Aktivasi</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--wf-ink-muted)]">
           {canApply
-            ? 'Lihat jadwal kegiatan yang sudah terkonfirmasi atau pilih tanggal yang masih tersedia untuk komunitas Anda.'
+            ? 'Lihat jadwal kegiatan yang sudah terkonfirmasi atau pilih tanggal yang masih tersedia untuk komunitasmu.'
             : 'Jadwal dan agenda kegiatan program ini.'}
         </p>
         {slots.length === 0 && (
           <p className="mt-4 rounded-xl bg-[var(--wf-board)] p-4 text-sm text-[var(--wf-ink-muted)]">
             {canApply
-              ? 'Jadwal tanggal akan diumumkan. Anda tetap bisa mengajukan tanggal fleksibel di formulir bawah.'
+              ? 'Jadwal tanggal akan diumumkan. Kamu tetap bisa mengajukan tanggal fleksibel di formulir bawah.'
               : 'Belum ada jadwal tanggal yang ditampilkan untuk program ini.'}
           </p>
         )}
@@ -413,11 +413,11 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
         </h2>
         {canApply && (
           <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
-            Isi data singkat di bawah ini.
+            Tertarik gabung di program ini? Pilih slot yang masih tersedia dan kirim data singkatmu untuk masuk proses kurasi tim Metmal Bekasi.
           </p>
         )}
         {copiedNotice && chosenSlotId && (
-          <p role="status" className="mt-2 text-sm font-medium text-[var(--brand-tosca-600)]">
+          <p role="status" className="mt-2 text-sm font-medium text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">
             Tanggal sudah dipilih. Lengkapi data di bawah untuk mengirim pengajuan.
           </p>
         )}
@@ -427,7 +427,7 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
               <>
                 <p className="text-sm font-semibold text-[var(--wf-ink)]">Slot periode ini sudah penuh</p>
                 <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">
-                  Terima kasih atas minat Anda. Silakan lihat program lain yang masih membuka kolaborasi.
+                  Terima kasih atas minatmu. Silakan lihat program lain yang masih membuka kolaborasi.
                 </p>
               </>
             ) : (

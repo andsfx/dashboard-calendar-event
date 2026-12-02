@@ -9,6 +9,8 @@ import type {
 } from '../../types';
 import { submitExhibitionLead } from '../../utils/api/exhibitionsApi';
 import { validateEmail, validatePhone } from '../../utils/validation';
+import { MARCOMM_WHATSAPP } from '../../constants/sop';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { Button } from '../shadcn/button';
 import { Checkbox } from '../shadcn/checkbox';
 import { Input } from '../shadcn/input';
@@ -71,7 +73,13 @@ function isSelectable(slot: ExhibitionSlot): boolean {
 }
 
 function slotOptionLabel(slot: ExhibitionSlot): string {
-  const status = slot.slotStatus === 'limited' ? 'Tersisa 1 Slot' : 'Slot Tersedia';
+  const status = slot.slotStatus === 'limited'
+    ? 'Tersisa 1 Slot'
+    : slot.slotStatus === 'open'
+      ? 'Slot Tersedia'
+      : slot.slotStatus === 'full'
+        ? 'Penuh'
+        : 'Ditutup';
   return `${longDate(slot.slotDate)} (${slot.startTime} - ${slot.endTime} WIB) - ${status}`;
 }
 
@@ -111,12 +119,18 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
   const [result, setResult] = useState<ExhibitionSubmissionResult | null>(null);
   const [copied, setCopied] = useState(false);
 
+  useUnsavedChangesGuard(
+    !result && Boolean(
+      form.organizationName.trim() || form.conceptDescription.trim() || form.contactName.trim() ||
+      form.phone.trim() || form.email.trim() || form.preferredSlotId,
+    ),
+  );
+
   useEffect(() => {
     if (!chosenSlotId) return;
     setForm(prev => ({ ...prev, preferredSlotId: chosenSlotId, flexibleDate: false }));
   }, [chosenSlotId]);
 
-  const selectableSlots = slots.filter(isSelectable);
   const allowed = exhibition.formConfig.allowed_contributions;
   const contributionOptions = allowed && allowed.length > 0
     ? CONTRIBUTION_OPTIONS.filter(option => allowed.includes(option.value))
@@ -152,19 +166,19 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
   const handleSubmit = async (event: { preventDefault: () => void }) => {
     event.preventDefault();
     const errors: Record<string, string> = {};
-    if (form.organizationName.trim().length < 3) errors.organizationName = 'Mohon isi nama komunitas, brand, atau tim Anda.';
+    if (form.organizationName.trim().length < 3) errors.organizationName = 'Nama brand, UMKM, atau komunitasmu wajib diisi (minimal 3 karakter).';
     if (!form.preferredSlotId && !form.flexibleDate) {
-      errors.preferredSlotId = 'Mohon pilih salah satu tanggal yang tersedia atau pilih tanggal fleksibel.';
+      errors.preferredSlotId = 'Pilih salah satu slot yang tersedia terlebih dahulu ya.';
     }
     if (form.conceptDescription.trim().length < 20) {
-      errors.conceptDescription = 'Ceritakan sedikit lebih jelas rencana kegiatan Anda (minimal 20 karakter).';
+      errors.conceptDescription = 'Ceritakan sedikit gambaran produk atau kegiatanmu (minimal 20 karakter).';
     }
-    if (form.contactName.trim().length < 3) errors.contactName = 'Mohon isi nama penanggung jawab (PIC).';
+    if (form.contactName.trim().length < 3) errors.contactName = 'Nama lengkap PIC wajib diisi (minimal 3 karakter).';
     if (!validatePhone(form.phone).valid) {
-      errors.phone = 'Mohon masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890).';
+      errors.phone = 'Masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890).';
     }
     if (form.email.trim() && !validateEmail(form.email).valid) {
-      errors.email = 'Format email belum sesuai, mohon periksa kembali.';
+      errors.email = 'Format email belum pas. Cek kembali tanda @ dan domainnya ya.';
     }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
@@ -180,9 +194,16 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
     } catch (err) {
       // ApiError/AdminError membawa pesan dari server (sudah berbahasa
       // Indonesia). Error fetch/network lain jangan ditampilkan mentah.
-      setSubmitError(err instanceof ApiError || err instanceof AdminError
-        ? err.message
-        : 'Maaf, pengajuan belum berhasil terkirim. Mohon periksa koneksi internet Anda lalu coba kirim ulang.');
+      const code = err instanceof ApiError ? err.code : undefined;
+      if (code === '409') {
+        setSubmitError('Yah, slot yang kamu pilih baru saja penuh. Coba pilih slot lain yang masih tersedia, atau hubungi tim kami untuk daftar tunggu.');
+      } else if (code === '429') {
+        setSubmitError('Terlalu banyak percobaan pengiriman. Mohon tunggu sekitar 1 menit sebelum mengirim pengajuan berikutnya.');
+      } else {
+        setSubmitError(err instanceof ApiError || err instanceof AdminError
+          ? err.message
+          : 'Pengajuan belum berhasil terkirim. Koneksi ke server sedang terganggu. Isian formulir di halaman ini belum hilang, silakan coba kirim ulang beberapa saat lagi.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -193,57 +214,60 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
     try {
       await navigator.clipboard.writeText(result.referenceCode);
       setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
   };
 
   if (result) {
+    const waText = `Halo tim Marcomm Metmal Bekasi, saya ${form.contactName} dari ${form.organizationName} baru saja mendaftar program ${exhibition.title} dengan kode ${result.referenceCode || ''}. Mohon info proses kurasinya ya!`;
     return (
       <div className="mt-4 rounded-xl bg-[var(--wf-accent-soft)] p-5">
-        <div className="flex items-start gap-3">
-          <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[var(--brand-tosca-600)]" aria-hidden="true" />
-          <div className="min-w-0">
-            <h3 className="font-display text-lg font-bold text-[var(--wf-ink)]">Pengajuan Anda Sudah Kami Terima!</h3>
-            <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Simpan kode ini untuk menanyakan status pengajuan.</p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-[var(--wf-board)] px-4 py-2 font-mono text-base font-bold tracking-wide text-[var(--brand-tosca-600)]">
-                {result.referenceCode || 'Kode belum tersedia'}
-              </span>
-              {result.referenceCode && (
-                <Button type="button" variant="outline" onClick={copyCode} className="h-auto rounded-full px-3 py-2 text-sm active:translate-y-0">
-                  <Copy className="h-4 w-4" aria-hidden="true" /> {copied ? 'Tersalin' : 'Salin Kode'}
-                </Button>
-              )}
-            </div>
-            <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-              <div><dt className="text-[var(--wf-ink-muted)]">Komunitas / usaha</dt><dd className="font-semibold">{form.organizationName}</dd></div>
-              <div><dt className="text-[var(--wf-ink-muted)]">Program</dt><dd className="font-semibold">{exhibition.title}</dd></div>
-              <div><dt className="text-[var(--wf-ink-muted)]">Tanggal pilihan</dt><dd className="font-semibold">{selectedSlot ? longDate(selectedSlot.slotDate) : 'Tanggal fleksibel'}</dd></div>
-              <div><dt className="text-[var(--wf-ink-muted)]">WhatsApp</dt><dd className="font-semibold">{form.phone}</dd></div>
-            </dl>
-            <div className="mt-4 rounded-xl bg-[var(--wf-board)] p-4">
-              <h4 className="text-sm font-bold">Apa langkah selanjutnya?</h4>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-[var(--wf-ink-muted)]">
-                <li>Tim Metropolitan Mall Bekasi meninjau konsep kegiatan Anda (maksimal 2-3 hari kerja).</li>
-                <li>Kami akan menghubungi PIC melalui WhatsApp untuk konfirmasi jadwal dan teknis lapangan.</li>
-                <li>Setelah disepakati, kegiatan Anda akan masuk ke jadwal resmi Agenda Aktivasi.</li>
-              </ol>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button asChild variant="ghost" className={ctaClass}>
-                <Link to="/kolaborasi">Kembali ke Daftar Program</Link>
+        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--wf-board)] px-3 py-1 text-xs font-bold text-[var(--brand-tosca-600)]">
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          Pendaftaran Masuk Kurasi
+        </span>
+        <h3 className="mt-3 font-display text-lg font-bold text-[var(--wf-ink)]">Pendaftaranmu untuk {exhibition.title} sudah masuk!</h3>
+        <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+          Terima kasih{form.contactName ? `, ${form.contactName}` : ''}. Data dari {form.organizationName || 'brand/komunitasmu'} untuk slot {selectedSlot ? longDate(selectedSlot.slotDate) : 'tanggal fleksibel'} sudah kami terima dan masuk tahap kurasi tim Metmal Bekasi.
+        </p>
+        <div className="mt-4 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--wf-ink-muted)]">Kode pendaftaran kolaborasimu</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="rounded-lg bg-[var(--wf-board-2)] px-4 py-2 font-mono text-base font-bold tracking-wide text-[var(--brand-tosca-600)]">
+              {result.referenceCode || 'Kode belum tersedia'}
+            </span>
+            {result.referenceCode && (
+              <Button type="button" variant="outline" onClick={copyCode} className="h-auto rounded-full px-3 py-2 text-sm active:translate-y-0">
+                <Copy className="h-4 w-4" aria-hidden="true" /> {copied ? 'Kode tersalin!' : 'Salin kode'}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => { setResult(null); setForm(initialForm(exhibition)); setCopied(false); }}
-                className="h-auto rounded-full px-4 py-2 text-sm font-semibold active:translate-y-0"
-              >
-                Ajukan Kolaborasi Lainnya
-              </Button>
-            </div>
+            )}
           </div>
+          <p className="mt-2 text-xs leading-5 text-[var(--wf-ink-muted)]">
+            Simpan kode ini ya. Slot baru resmi terkunci setelah kamu menerima konfirmasi kelulusan kurasi dari tim kami lewat WhatsApp.
+          </p>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <a
+            href={`${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(waText)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex min-h-11 items-center gap-2 ${ctaClass}`}
+          >
+            Konfirmasi via WhatsApp
+          </a>
+          <Button asChild variant="outline" className="h-auto rounded-full px-4 py-2 text-sm font-semibold active:translate-y-0">
+            <Link to="/kolaborasi">Lihat program kolaborasi lainnya</Link>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => { setResult(null); setForm(initialForm(exhibition)); setCopied(false); }}
+            className="h-auto rounded-full px-4 py-2 text-sm font-semibold active:translate-y-0"
+          >
+            Daftar program lain
+          </Button>
         </div>
       </div>
     );
@@ -252,28 +276,28 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
   return (
     <form onSubmit={handleSubmit} className="mt-4 space-y-6" noValidate>
       <fieldset className="rounded-xl border border-[var(--wf-rule)] p-4 sm:p-5">
-        <legend className="px-2 font-display text-base font-bold">1. Tentang Komunitas atau Usaha Anda</legend>
+        <legend className="px-2 font-display text-base font-bold">1. Tentang komunitas atau usahamu</legend>
         <div className="mt-3 space-y-4">
           <div>
             <Label htmlFor="kolaborasi-org" className={labelClass}>
-              Nama komunitas, brand, atau tim <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+              Nama brand / komunitas / UMKM <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             </Label>
             <Input
               id="kolaborasi-org"
               className={inputClass}
               value={form.organizationName}
               onChange={e => set('organizationName', e.target.value)}
-              placeholder="Contoh: Komunitas Senam Bekasi, Kopi Pagi, atau nama pribadi"
+              placeholder="Contoh: Dapur Kue Bekasi atau Komunitas Senam Pagi"
               aria-invalid={!!fieldErrors.organizationName}
               aria-describedby={fieldErrors.organizationName ? 'kolaborasi-org-err' : 'kolaborasi-org-hint'}
             />
-            <p id="kolaborasi-org-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Tulis nama grup, komunitas, UMKM, atau organisasi Anda.</p>
+            <p id="kolaborasi-org-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Nama yang akan ditampilkan jika pengajuanmu lolos kurasi.</p>
             {fieldErrors.organizationName && <p id="kolaborasi-org-err" className="mt-1 text-xs text-[var(--wf-danger)]" role="alert">{fieldErrors.organizationName}</p>}
           </div>
 
           <div>
             <Label htmlFor="kolaborasi-org-type" className={labelClass}>
-              Anda mendaftar sebagai <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+              Kamu mendaftar sebagai <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             </Label>
             <NativeSelect
               id="kolaborasi-org-type"
@@ -286,22 +310,22 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
           </div>
 
           <div>
-            <Label htmlFor="kolaborasi-social" className={labelClass}>Akun Instagram atau media sosial (opsional)</Label>
+            <Label htmlFor="kolaborasi-social" className={labelClass}>Akun Instagram / katalog produk</Label>
             <Input
               id="kolaborasi-social"
               className={inputClass}
               value={form.socialMediaHandle}
               onChange={e => set('socialMediaHandle', e.target.value)}
-              placeholder="Contoh: @komunitasbekasi atau link TikTok"
+              placeholder="Contoh: @dapurkuebekasi"
               aria-describedby="kolaborasi-social-hint"
             />
-            <p id="kolaborasi-social-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Bantu tim kami mengenal kegiatan Anda lebih cepat.</p>
+            <p id="kolaborasi-social-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Opsional, tapi sangat membantu tim kami melihat produk atau kegiatanmu.</p>
           </div>
         </div>
       </fieldset>
 
       <fieldset className="rounded-xl border border-[var(--wf-rule)] p-4 sm:p-5">
-        <legend className="px-2 font-display text-base font-bold">2. Rencana Kegiatan yang Ingin Diisi</legend>
+        <legend className="px-2 font-display text-base font-bold">2. Rencana kegiatan yang ingin kamu bawa</legend>
         <div className="mt-3 space-y-5">
           <div>
             <p className={labelClass}>
@@ -326,7 +350,7 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
 
           <div>
             <Label htmlFor="kolaborasi-slot" className={labelClass}>
-              Pilih tanggal yang diminati <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+              Pilih slot / kategori partisipasi <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             </Label>
             <NativeSelect
               id="kolaborasi-slot"
@@ -341,14 +365,19 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
                 }
               }}
               aria-invalid={!!fieldErrors.preferredSlotId}
-              aria-describedby={fieldErrors.preferredSlotId ? 'kolaborasi-slot-err' : undefined}
+              aria-describedby={fieldErrors.preferredSlotId ? 'kolaborasi-slot-err' : 'kolaborasi-slot-hint'}
             >
-              <option value="">Pilih tanggal...</option>
-              {selectableSlots.map(slot => (
-                <option key={slot.id} value={slot.id}>{slotOptionLabel(slot)}</option>
+              <option value="">Pilih slot yang tersedia</option>
+              {slots.map(slot => (
+                <option key={slot.id} value={slot.id} disabled={!isSelectable(slot)}>
+                  {slotOptionLabel(slot)}
+                </option>
               ))}
               <option value="fleksibel">Tanggal fleksibel / diskusikan dengan tim nanti</option>
             </NativeSelect>
+            <p id="kolaborasi-slot-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">
+              Menampilkan sisa kuota atau detail periode tiap slot. Slot yang penuh tidak bisa dipilih.
+            </p>
             {form.flexibleDate && (
               <div className="mt-2">
                 <Label htmlFor="kolaborasi-date-note" className={labelClass}>Catatan tanggal (opsional)</Label>
@@ -366,7 +395,7 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
 
           <div>
             <Label htmlFor="kolaborasi-concept" className={labelClass}>
-              Ceritakan rencana kegiatan Anda <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+              Gambaran produk / aktivitas <span className="text-[var(--brand-pink-600)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
             </Label>
             <Textarea
               id="kolaborasi-concept"
@@ -378,7 +407,7 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
               aria-invalid={!!fieldErrors.conceptDescription}
               aria-describedby={fieldErrors.conceptDescription ? 'kolaborasi-concept-err' : 'kolaborasi-concept-hint'}
             />
-            <p id="kolaborasi-concept-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Tidak perlu bahasa formal. Cukup tulis kegiatannya apa dan kira-kira berapa lama.</p>
+            <p id="kolaborasi-concept-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Minimal 20 karakter agar tim kurasi memahami konsep partisipasimu.</p>
             {fieldErrors.conceptDescription && <p id="kolaborasi-concept-err" className="mt-1 text-xs text-[var(--wf-danger)]" role="alert">{fieldErrors.conceptDescription}</p>}
           </div>
 
@@ -431,7 +460,7 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
       </fieldset>
 
       <fieldset className="rounded-xl border border-[var(--wf-rule)] p-4 sm:p-5">
-        <legend className="px-2 font-display text-base font-bold">3. Kontak Penanggung Jawab (PIC)</legend>
+        <legend className="px-2 font-display text-base font-bold">3. Kontak penanggung jawab (PIC)</legend>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="kolaborasi-pic" className={labelClass}>
@@ -442,10 +471,11 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
               className={inputClass}
               value={form.contactName}
               onChange={e => set('contactName', e.target.value)}
-              placeholder="Nama orang yang bisa kami hubungi"
+              placeholder="Contoh: Sari Wulandari"
               aria-invalid={!!fieldErrors.contactName}
-              aria-describedby={fieldErrors.contactName ? 'kolaborasi-pic-err' : undefined}
+              aria-describedby={fieldErrors.contactName ? 'kolaborasi-pic-err' : 'kolaborasi-pic-hint'}
             />
+            <p id="kolaborasi-pic-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Penanggung jawab utama yang bisa dihubungi tim kami.</p>
             {fieldErrors.contactName && <p id="kolaborasi-pic-err" className="mt-1 text-xs text-[var(--wf-danger)]" role="alert">{fieldErrors.contactName}</p>}
           </div>
           <div>
@@ -459,11 +489,11 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
               className={inputClass}
               value={form.phone}
               onChange={e => set('phone', e.target.value)}
-              placeholder="081234567890"
+              placeholder="Contoh: 081234567890"
               aria-invalid={!!fieldErrors.phone}
               aria-describedby={fieldErrors.phone ? 'kolaborasi-phone-err' : 'kolaborasi-phone-hint'}
             />
-            <p id="kolaborasi-phone-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Tim kami akan menghubungi nomor ini untuk konfirmasi jadwal dan teknis.</p>
+            <p id="kolaborasi-phone-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Info hasil kurasi dan detail teknis program dikirim lewat WhatsApp ini.</p>
             {fieldErrors.phone && <p id="kolaborasi-phone-err" className="mt-1 text-xs text-[var(--wf-danger)]" role="alert">{fieldErrors.phone}</p>}
           </div>
           <div className="sm:col-span-2">
@@ -478,7 +508,7 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
               aria-invalid={!!fieldErrors.email}
               aria-describedby={fieldErrors.email ? 'kolaborasi-email-err' : 'kolaborasi-email-hint'}
             />
-            <p id="kolaborasi-email-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Opsional, dipakai jika perlu pengiriman surat atau jadwal tertulis.</p>
+            <p id="kolaborasi-email-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Opsional, dipakai bila perlu pengiriman jadwal tertulis.</p>
             {fieldErrors.email && <p id="kolaborasi-email-err" className="mt-1 text-xs text-[var(--wf-danger)]" role="alert">{fieldErrors.email}</p>}
           </div>
         </div>
@@ -486,12 +516,12 @@ export function CollaborationForm({ exhibition, slots, chosenSlotId }: Props) {
 
       <div className="rounded-xl bg-[var(--wf-board-2)] p-4">
         <p className="text-xs leading-5 text-[var(--wf-ink-muted)]">
-          Data kontak Anda aman dan hanya digunakan oleh tim Metropolitan Mall Bekasi untuk menindaklanjuti pengajuan kolaborasi ini.
+          Data kontakmu aman dan hanya digunakan oleh tim Metropolitan Mall Bekasi untuk menindaklanjuti pengajuan kolaborasi ini.
         </p>
         {submitError && <p role="alert" className="mt-2 text-sm text-[var(--wf-danger)]">{submitError}</p>}
         <Button type="submit" disabled={submitting} className={`mt-3 w-full sm:w-auto ${ctaClass} disabled:opacity-60`}>
           <Handshake className="h-4 w-4" aria-hidden="true" />
-          {submitting ? 'Sedang mengirim pengajuan...' : 'Kirim Pengajuan Kolaborasi'}
+          {submitting ? 'Mengirim pendaftaran...' : 'Daftar program kolaborasi'}
         </Button>
       </div>
     </form>

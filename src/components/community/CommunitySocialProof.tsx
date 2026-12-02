@@ -38,7 +38,7 @@ export function CommunitySocialProof({ totalCompleted = 0, totalOrganizers = 0, 
     <RevealSection className="px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto grid max-w-7xl gap-6 border-y border-[var(--wf-rule)] py-7 md:grid-cols-[minmax(0,0.8fr)_1.2fr] md:items-center md:gap-10 md:py-9">
         <div className="max-w-xs">
-          <h2 className="text-xl font-semibold leading-snug tracking-tight text-[var(--wf-ink)]">Dipercaya oleh penyelenggara acara di Bekasi.</h2>
+          <h2 className="text-xl font-semibold leading-snug tracking-tight text-[var(--wf-ink)]">Sudah jadi rumah bagi ratusan penyelenggara acara di Bekasi</h2>
         </div>
         <div className="grid grid-cols-2 gap-x-5 gap-y-4" aria-live="polite" aria-busy={isLoading}>
           {isLoading ? (

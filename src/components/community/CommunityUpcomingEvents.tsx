@@ -16,14 +16,14 @@ function EmptyEvents() {
         <CalendarDays className="h-8 w-8 text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
       </EmptyMedia>
       <EmptyHeader>
-        <EmptyTitle className="text-base font-semibold text-[var(--wf-ink-muted)]">Belum ada event mendatang</EmptyTitle>
-        <EmptyDescription className="max-w-xs text-sm text-[var(--wf-ink-muted)]">Event baru akan segera hadir. Pantau terus halaman ini atau hubungi kami untuk info terkini.</EmptyDescription>
+        <EmptyTitle className="text-base font-semibold text-[var(--wf-ink-muted)]">Jadwal baru sedang disiapkan</EmptyTitle>
+        <EmptyDescription className="max-w-sm text-sm text-[var(--wf-ink-muted)]">Punya rencana kegiatan? Jadilah yang pertama mengisi jadwal bulan depan.</EmptyDescription>
       </EmptyHeader>
       <a
-        href="#contact"
+        href="#register"
         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
       >
-        Hubungi kami <ArrowRight className="h-4 w-4" />
+        Ajukan acaramu <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </a>
     </Empty>
   );
@@ -99,8 +99,11 @@ function UpcomingEventsSkeleton() {
     <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
-          Agenda event
+          Event yang siap meramaikan Metmal Bekasi
         </h2>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
+          Intip beragam kegiatan komunitas, hiburan, sampai olahraga pagi yang segera berlangsung. Acaramu juga bisa tampil di jadwal ini.
+        </p>
         <div className="mt-8 overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board)]" aria-hidden="true">
           <div className="p-6 sm:p-10 lg:p-12">
             <span className="inline-block h-6 w-36 animate-pulse rounded-full bg-[var(--wf-rule)] motion-reduce:animate-none" />
@@ -145,8 +148,11 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
       <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
-            Agenda event
+            Event yang siap meramaikan Metmal Bekasi
           </h2>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
+            Intip beragam kegiatan komunitas, hiburan, sampai olahraga pagi yang segera berlangsung. Acaramu juga bisa tampil di jadwal ini.
+          </p>
           <EmptyEvents />
         </div>
       </RevealSection>
@@ -173,8 +179,11 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
             bagian ini berubah setiap kali jadwal berganti — sementara state
             skeleton dan kosong sudah memakai "Agenda event". */}
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
-          Agenda event
+          Event yang siap meramaikan Metmal Bekasi
         </h2>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
+          Intip beragam kegiatan komunitas, hiburan, sampai olahraga pagi yang segera berlangsung. Acaramu juga bisa tampil di jadwal ini.
+        </p>
         <div className={`mt-8 grid gap-6 lg:items-stretch ${promoImageUrl ? 'lg:grid-cols-[1.15fr_0.85fr]' : 'lg:grid-cols-1'}`}>
           {/* Akar kartu `<article>` dan kontrol hanyalah tombol overlay di dalam
               `h3`: `button` tidak menerima heading/blok, jadi `<h3>` di dalam
@@ -231,7 +240,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
             <div className="border-t border-[var(--wf-rule)] p-6 sm:p-8">
               {showCountdown && countdown ? (
                 <>
-                  <p className="mb-3 text-xs font-bold tracking-wide text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Mulai dalam</p>
+                  <p className="mb-3 text-xs font-bold tracking-wide text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Dimulai dalam</p>
                   <div className="grid max-w-md grid-cols-3 gap-3">
                     <CountdownPill label="Hari" value={countdown.days} color={catColor} />
                     <CountdownPill label="Jam" value={countdown.hours} color={catColor} />
@@ -247,7 +256,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
               )}
               {/* Caption ini mengikuti overlay `h3`, bukan tombol tersendiri. */}
               <span className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors group-hover:bg-[var(--wf-accent-hover)]">
-                Lihat detail <ArrowRight className="size-4" aria-hidden="true" />
+                Lihat detail acara <ArrowRight className="size-4" aria-hidden="true" />
               </span>
             </div>
           </article>
@@ -318,14 +327,20 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
         </div>
 
         {/* ── Link ke semua event ── */}
-        <div className="mt-8 flex justify-center">
+        <div className="mt-8 flex flex-col items-center gap-3">
           <Link
             to="/events"
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--wf-rule)] px-6 py-3 text-sm font-semibold text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] ui-focus-ring"
           >
-            Lihat Jadwal Event
+            Lihat semua Jadwal Event
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
+          <p className="text-center text-sm leading-6 text-[var(--wf-ink-muted)]">
+            Punya konsep serupa atau beda sama sekali?{' '}
+            <a href="#register" className="font-semibold text-[var(--wf-accent)] hover:underline">
+              Ajukan acaramu untuk jadwal berikutnya
+            </a>
+          </p>
         </div>
       </div>
     </RevealSection>

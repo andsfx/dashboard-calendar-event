@@ -7,18 +7,17 @@ import { imgUrl } from '../../utils/imageOptim';
 import { formatDateRange } from '../../utils/eventUtils';
 import type { EventItem } from '../../types';
 import { formatCount, formatStat } from './countFormat';
-import { COMMUNITY_STAT_LABELS } from './communityStats';
 import { useHeroParallax } from './useHeroParallax';
 /* Hero prototipe (2026-11-29): dua kolom warm paper, papan foto radius
-   kampanye di kanan. Copy mengikuti naskah revisi v2: badge atas memakai
-   metrik kumulatif, papan kanan memakai hitungan jadwal harian. */
+   kampanye di kanan. Copy mengikuti naskah v4: badge atas memakai metrik
+   kumulatif, papan kanan memakai hitungan jadwal harian. */
 
 const focusRing = 'ui-focus-ring';
 
 const HIGHLIGHTS: Array<{ icon: typeof CheckCircle2; label: string }> = [
-  { icon: CheckCircle2, label: 'Tanpa biaya sewa (sesuai review)' },
-  { icon: Music, label: 'Sound system 10.000 watt' },
-  { icon: Users, label: 'Terbuka untuk komunitas & instansi' },
+  { icon: CheckCircle2, label: 'Pilihan area & venue tanpa biaya sewa' },
+  { icon: Music, label: 'Sound system hingga 10.000 watt' },
+  { icon: Users, label: 'Terbuka untuk semua komunitas & instansi' },
 ];
 
 interface CommunityHeroProps {
@@ -77,14 +76,14 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
               {loading ? (
                 <span className="inline-block h-4 w-36 animate-pulse rounded-full bg-[var(--wf-rule)] motion-reduce:animate-none" aria-hidden="true" />
               ) : (
-                <>{formatStat(stats?.completed ?? 0)} {COMMUNITY_STAT_LABELS.completed}</>
+                <>{formatStat(stats?.completed ?? 0)} Event komunitas sudah digelar di sini</>
               )}
             </p>
             <h1 className="community-hero-in mt-5 text-balance text-[clamp(2.5rem,4.8vw,3.75rem)] font-extrabold leading-[1.05] tracking-tight text-[var(--wf-ink)]">
-              Panggung <strong className="text-[var(--wf-accent)]">tanpa biaya sewa</strong> untuk acara kamu di Bekasi
+              Bikin acaramu di <strong className="text-[var(--wf-accent)]">venue &amp; area gratis</strong> Metmal Bekasi
             </h1>
             <p className="community-hero-in mt-5 max-w-xl text-lg leading-8 text-[var(--wf-ink-muted)]">
-              Venue, sound system, lighting, dan promosi dibantu tanpa biaya sewa. Berlaku review tim, kecocokan konsep, dan ketersediaan Jadwal Event.
+              Pilih area indoor atau outdoor di Metropolitan Mall Bekasi, lengkap dengan dukungan promosi tanpa biaya sewa. Kirim konsepmu dulu untuk kami review dan sesuaikan jadwalnya.
             </p>
             <ul aria-label="Ringkasan fasilitas event" className="community-hero-in mt-6 grid gap-2.5 text-sm leading-6 text-[var(--wf-ink-muted)]">
               {HIGHLIGHTS.map(({ icon: Icon, label }) => (
@@ -94,19 +93,16 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
                 </li>
               ))}
             </ul>
-            <p className="community-hero-in mt-4 text-xs leading-5 text-[var(--wf-ink-muted)]">
-              Dukungan berlaku setelah review tim, sesuai konsep acara dan ketersediaan jadwal.
-            </p>
             <div className="community-hero-in mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               <Link to="/daftar" className={`group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--wf-accent)] px-7 py-3.5 text-base font-bold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)] active:scale-[0.98] motion-reduce:active:scale-100 ${focusRing}`}>
-                Daftar event
+                Ajukan acaramu
                 <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
               </Link>
               <a
                 href="#upcoming-events"
                 className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--wf-rule-strong)] bg-transparent px-7 py-3.5 text-base font-semibold text-[var(--wf-ink)] transition hover:bg-[var(--wf-board-2)] ${focusRing}`}
               >
-                Lihat Jadwal Event
+                Intip Jadwal Event
               </a>
             </div>
           </div>
@@ -124,7 +120,7 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
 
             <div className="p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold tracking-tight text-[var(--wf-ink)]">Jadwal terdekat</h2>
+                <h2 className="text-xl font-semibold tracking-tight text-[var(--wf-ink)]">Agenda ramai di Metmal Bekasi</h2>
                 {ongoingCount > 0 && (
                   <span className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold text-[var(--wf-ink-muted)]">
                     <span className="size-2 rounded-full bg-[var(--wf-live)]" aria-hidden="true" />
@@ -145,7 +141,7 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
                 ))}
               </div>
               <div className="mt-5 border-t border-[var(--wf-rule)] pt-4">
-                <p className="text-sm font-semibold text-[var(--wf-ink)]">Berlangsung dan Mendatang</p>
+                <p className="text-sm font-semibold text-[var(--wf-ink)]">Berlangsung &amp; segera hadir</p>
                 {loading ? (
                   <ul className="mt-3 space-y-3" aria-hidden="true">
                     {[0, 1].map(index => <li key={index} className="h-10 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" />)}
@@ -168,9 +164,12 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-3 text-sm leading-6 text-[var(--wf-ink-muted)]">Belum ada jadwal terdekat.</p>
+                  <p className="mt-3 text-sm leading-6 text-[var(--wf-ink-muted)]">Belum ada acara hari ini. Intip jadwal minggu depan atau ajukan acaramu.</p>
                 )}
               </div>
+              <a href="#upcoming-events" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--wf-accent)] hover:underline">
+                Lihat jadwal lengkapnya
+              </a>
             </div>
           </aside>
         </div>

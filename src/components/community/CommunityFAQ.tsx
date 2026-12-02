@@ -3,14 +3,16 @@ import { ChevronDown } from 'lucide-react';
 import { Button } from '../shadcn/button';
 import { RevealSection } from './CommunityRevealPrimitives';
 import { isGsapMotionLoaded, loadGsapMotion } from '../../lib/gsapMotion';
+import { MIN_RECOMMENDED_DAYS } from '../../constants/sop';
 
 const FAQS: Array<[string, string]> = [
-  ['Apakah benar tanpa biaya sewa? Ada biaya tersembunyi?', 'Venue, sound system, lighting, dan kursi disediakan tanpa biaya sewa. Syaratnya lolos review tim, konsep cocok, dan Jadwal Event tersedia.'],
-  ['Siapa saja yang bisa mendaftar?', 'Komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi bisa mendaftar. Konsep acara wajib jelas dan sesuai ketentuan Metropolitan Mall Bekasi.'],
-  ['Berapa lama proses review?', 'Tim kami meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja.'],
-  ['Bisa pilih tanggal tertentu?', 'Bisa. Tulis preferensi tanggal di formulir. Tim kami mengecek ketersediaan Jadwal Event dan memberi kabar dalam 5 hari kerja.'],
-  ['Apakah bisa berkolaborasi dengan penyelenggara lain?', 'Bisa. Kami membantu menghubungkan kamu dengan komunitas atau penyelenggara lain yang sudah bergabung.'],
-  ['Apa syarat untuk mendaftar?', 'Siapkan konsep serta tujuan acara yang jelas. Kamu bisa melampirkan profil organisasi atau Proposal Event di formulir (opsional).'],
+  ['Beneran gratis? Ada biaya tersembunyi?', 'Tidak ada biaya sewa area dan fasilitas dasar yang disepakati, selama konsep acaramu lolos review dan jadwal tersedia. Biaya produksi pribadi seperti cetak backdrop, dekorasi tambahan, atau konsumsi tetap menjadi tanggung jawab penyelenggara.'],
+  ['Apakah semua area otomatis dapat panggung dan sound system?', 'Tidak semua area sama. Panggung permanen dan sound system hingga 10.000 watt tersedia di area panggung, sedangkan area seperti Lorong Bekasi atau Parkir Timur menyesuaikan ruang dan kesepakatan tim.'],
+  ['Kalau sudah kirim formulir, apakah tanggalnya langsung terkunci?', `Belum otomatis terkunci. Mengirim formulir adalah tahap pengajuan awal. Sebaiknya ajukan minimal ${MIN_RECOMMENDED_DAYS} hari sebelum acara; tim kami akan mengecek jadwal dan menghubungi PIC dalam 5 hari kerja untuk konfirmasi resmi.`],
+  ['Apakah Lead Sponsor berarti dapat dana tunai dari mall?', 'Bukan dana tunai langsung dari mall. Melalui peluang ini, kami membantu dukungan promosi dan menghubungkan acaramu dengan mitra atau tenant yang relevan sesuai hasil review.'],
+  ['Siapa saja yang boleh mengajukan acara?', 'Semua komunitas, sekolah, kampus, UMKM, perusahaan, EO, NGO, sampai instansi bisa mengajukan acara. Pastikan konsepnya jelas dan sesuai ketentuan Metropolitan Mall Bekasi.'],
+  ['Apakah bisa berkolaborasi dengan penyelenggara lain?', 'Bisa banget. Kami siap membantu menghubungkan acaramu dengan komunitas atau penyelenggara lain yang sudah terdaftar di Metmal Bekasi.'],
+  ['Apa saja syarat dokumen saat mengajukan acara?', 'Cukup siapkan konsep dan tujuan acara yang jelas. Kamu bisa melampirkan profil organisasi atau Proposal Event di formulir (opsional, tapi membantu mempercepat review).'],
 ];
 
 const focusRing = 'ui-focus-ring';
@@ -155,7 +157,7 @@ export function CommunityFAQ() {
       <div className="mx-auto max-w-5xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
-            Masih ragu? Ini jawabannya.
+            Masih penasaran? Ini jawaban singkatnya
           </h2>
         </div>
         <div className="mt-10 space-y-3">

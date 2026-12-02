@@ -96,11 +96,8 @@ export function EventsFooter() {
             <a href="#calendar" className="transition hover:text-white ui-focus-ring rounded-sm">
               Kalender
             </a>
-            <Link to="/ajukan-event" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Ajukan event
-            </Link>
             <Link to="/daftar" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Daftar event
+              Ajukan event
             </Link>
           </div>
         </div>

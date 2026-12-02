@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import '@testing-library/jest-dom'
 import { CommunityHero } from '../CommunityHero'
-import { COMMUNITY_STAT_LABELS } from '../communityStats'
 import type { EventItem } from '../../../types'
 
 describe('CommunityHero', () => {
@@ -14,8 +13,8 @@ describe('CommunityHero', () => {
       </MemoryRouter>,
     )
     const heading = screen.getByRole('heading', { level: 1 })
-    expect(heading).toHaveTextContent('Panggung tanpa biaya sewa untuk acara kamu di Bekasi')
-    const highlight = screen.getByText('tanpa biaya sewa')
+    expect(heading).toHaveTextContent('Bikin acaramu di venue & area gratis Metmal Bekasi')
+    const highlight = screen.getByText('venue & area gratis')
     // Hero prototipe duduk di atas warm paper, bukan gradien gelap; aksen
     // memakai token `--wf-accent` (5,54:1 di atas page), bukan tosca-300.
     expect(highlight.className).toContain('--wf-accent')
@@ -27,8 +26,8 @@ describe('CommunityHero', () => {
         <CommunityHero />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Daftar event')).toBeInTheDocument()
-    expect(screen.getByText('Lihat Jadwal Event')).toBeInTheDocument()
+    expect(screen.getByText('Ajukan acaramu')).toBeInTheDocument()
+    expect(screen.getByText('Intip Jadwal Event')).toBeInTheDocument()
   })
 
   it('renders quick stats', () => {
@@ -37,8 +36,8 @@ describe('CommunityHero', () => {
         <CommunityHero />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Tanpa biaya sewa (sesuai review)')).toBeInTheDocument()
-    expect(screen.getByText('Sound system 10.000 watt')).toBeInTheDocument()
+    expect(screen.getByText('Pilihan area & venue tanpa biaya sewa')).toBeInTheDocument()
+    expect(screen.getByText('Sound system hingga 10.000 watt')).toBeInTheDocument()
   })
 
   it('hanya menampilkan badge "Berlangsung" bila ada event yang sedang berjalan', () => {
@@ -85,7 +84,7 @@ describe('CommunityHero', () => {
       </MemoryRouter>,
     )
     // Label dibaca dari sumber tunggal (C2) supaya tidak bisa menyimpang dari /events.
-    expect(screen.getByText(`1.234+ ${COMMUNITY_STAT_LABELS.completed}`)).toBeInTheDocument()
+    expect(screen.getByText('1.234+ Event komunitas sudah digelar di sini')).toBeInTheDocument()
   })
 
   it('shows a skeleton instead of "0 Event" while loading', () => {
@@ -105,7 +104,7 @@ describe('CommunityHero', () => {
         <CommunityHero stats={{ completed: 0 }} />
       </MemoryRouter>,
     )
-    expect(screen.getByText(`0 ${COMMUNITY_STAT_LABELS.completed}`)).toBeInTheDocument()
+    expect(screen.getByText('0 Event komunitas sudah digelar di sini')).toBeInTheDocument()
     expect(screen.queryByText(/0\+/)).not.toBeInTheDocument()
   })
 })

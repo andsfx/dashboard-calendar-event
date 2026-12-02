@@ -113,7 +113,7 @@ export function RadioGroup({ label, options, value, onChange, disabled, labels, 
 // Pick-from-list only: ketik = search; commit nama/id hanya lewat pilih item.
 // Ketik ulang setelah select → clear selection parent (onChange '' + onTenantSelect null).
 
-export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, id, required, error, className }: {
+export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, id, required, error, className, placeholder, loadingLabel, hintText }: {
   value: string;
   onChange: (v: string) => void;
   onTenantSelect?: (tenant: TenantDropdownOption | null) => void;
@@ -124,6 +124,10 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
   /** Kelas tambahan untuk input. Dipakai pemanggil di luar survei agar kontrol
    *  ini seragam dengan input form sekitarnya; halaman survei tidak mengirimnya. */
   className?: string;
+  /** Label kontekstual pemanggil; default mempertahankan copy survei. */
+  placeholder?: string;
+  loadingLabel?: string;
+  hintText?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -254,7 +258,7 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
           onChange={(e) => handleInputChange(e.target.value)}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Cari lalu pilih tenant dari daftar"
+          placeholder={placeholder ?? 'Cari lalu pilih tenant dari daftar'}
           disabled={disabled}
           autoComplete="off"
           role="combobox"
@@ -286,7 +290,7 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
           {loading ? (
             <div className="flex items-center justify-center px-4 py-3 text-xs text-[var(--wf-ink-muted)]">
               <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-              Memuat tenant…
+              {loadingLabel ?? 'Memuat tenant…'}
             </div>
           ) : searchError ? (
             <div className="flex items-start gap-2 px-4 py-3 text-xs text-red-600 dark:text-red-400" role="alert">
@@ -349,7 +353,7 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
       )}
       {!value && !error && (
         <p id={hintId} className="mt-1 text-[11px] text-[var(--wf-ink-muted)]">
-          Pilih tenant dari daftar, bukan ketik bebas.
+          {hintText ?? 'Pilih tenant dari daftar, bukan ketik bebas.'}
         </p>
       )}
       {error && (

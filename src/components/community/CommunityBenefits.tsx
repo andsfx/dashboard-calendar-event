@@ -5,18 +5,18 @@ import { RevealSection } from './CommunityRevealPrimitives';
 const BENEFITS: Array<{ icon: ReactNode; title: string; desc: string }> = [
   {
     icon: <Megaphone className="h-6 w-6" aria-hidden="true" />,
-    title: 'Dukungan promosi',
-    desc: 'Acara kamu dipromosikan lewat media sosial, layar informasi, dan kanal resmi Metmal Bekasi.',
+    title: 'Dibantu promosi',
+    desc: 'Materi promosi dari acaramu kami bantu tayangkan di media sosial, layar informasi mall, dan kanal resmi Metmal Bekasi.',
   },
   {
     icon: <Sprout className="h-6 w-6" aria-hidden="true" />,
-    title: 'Jejaring antarpenyelenggara',
-    desc: 'Jangkau pengunjung Metmal Bekasi dan buka peluang kolaborasi dengan penyelenggara lain.',
+    title: 'Jejaring & kolaborasi',
+    desc: 'Jangkau ribuan pengunjung mall setiap hari sekaligus buka peluang kolaborasi bareng komunitas dan penyelenggara lain.',
   },
   {
     icon: <PackageCheck className="h-6 w-6" aria-hidden="true" />,
-    title: 'Venue dan peralatan tanpa biaya sewa',
-    desc: 'Panggung, sound system, lighting, dan kursi tersedia tanpa biaya sewa sesuai review dan jadwal.',
+    title: 'Area & fasilitas tanpa biaya sewa',
+    desc: 'Mulai dari pilihan area strategis sampai perlengkapan penunjang acara bisa dipakai tanpa biaya sewa sesuai hasil review.',
   },
 ];
 
@@ -33,10 +33,10 @@ export function CommunityBenefits() {
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[var(--wf-ink)]">
-            Keuntungan mengadakan acara di Metmal.
+            Kenapa banyak yang pilih bikin acara di Metmal Bekasi
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
-            Selain venue, acara kamu juga dibantu promosi agar jangkauannya makin luas.
+            Bukan cuma dapat tempat, acaramu juga ikut kami bantu ramaikan biar makin banyak yang datang.
           </p>
         </div>
 

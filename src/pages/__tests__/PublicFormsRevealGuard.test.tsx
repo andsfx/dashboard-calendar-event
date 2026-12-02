@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SponsorLandingPage } from '../SponsorLandingPage';
@@ -56,7 +56,7 @@ describe('form publik tidak berada di dalam subtree reveal', () => {
         <Routes><Route path="/sponsor" element={<SponsorLandingPage isDark={false} onToggleDark={() => undefined} />} /></Routes>
       </MemoryRouter>,
     );
-    await screen.findByRole('button', { name: /Kirim minat dukungan/ });
+    await screen.findByRole('button', { name: /Kirim minat sponsorship/ });
     // Guard ini harus menjaga sesuatu: halaman memang punya subtree reveal.
     expect(document.querySelector('.reveal-stage')).not.toBeNull();
     const form = document.querySelector('form');
@@ -91,7 +91,13 @@ describe('form publik tidak berada di dalam subtree reveal', () => {
         <Routes><Route path="/partisipasi-tenant" element={<TenantParticipationPage isDark={false} onToggleDark={() => undefined} />} /></Routes>
       </MemoryRouter>,
     );
-    await screen.findByText(/Cek status pengajuan/);
+    await screen.findByRole('button', { name: 'Kirim pengajuan partisipasi' });
+    for (const form of document.querySelectorAll('form')) {
+      expect(form.closest('.reveal-stage')).toBeNull();
+    }
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Cek Status (TPR)' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Cek Status (TPR)' }));
+    await screen.findByText(/Cek progres partisipasi gerai Anda/);
     expect(document.querySelector('.reveal-stage')).not.toBeNull();
     for (const form of document.querySelectorAll('form')) {
       expect(form.closest('.reveal-stage')).toBeNull();

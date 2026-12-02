@@ -1,5 +1,6 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
-import { CheckCircle2, Send, ArrowLeft, Paperclip, FileText, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Send, ArrowLeft, Paperclip, FileText, X, Copy, Check, MessageCircle } from 'lucide-react';
 import { submitCommunityRegistration, uploadRegistrationAttachment, type RegistrationProposalUpload } from '../../utils/domainApi';
 import { ApiError } from '../../lib/rest';
 import { RevealSection } from './CommunityRevealPrimitives';
@@ -12,14 +13,15 @@ import { TypeSpecificFields, TYPE_SPECIFIC_REQUIRED } from './TypeSpecificFields
 import { type OrganizationType } from '../../types';
 import { ORG_TYPE_LABELS } from './organizationTypeLabels';
 import { validateEmail, validatePhone, validateInstagram } from '../../utils/validation';
+import { getTodayIsoWib, daysBetweenIso } from '../../utils/eventDateTime';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { MIN_RECOMMENDED_DAYS, MIN_APPLICATION_DAYS, MARCOMM_WHATSAPP } from '../../constants/sop';
 
 const focusRing = 'ui-focus-ring';
 
-function todayIso() {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+const MAX_ORG_NAME = 120;
+const MAX_CONCEPT = 1000;
+const MIN_CONCEPT = 30;
 
 interface FormData {
   organizationType: OrganizationType | '';
@@ -47,13 +49,20 @@ const INITIAL_FORM: FormData = {
   typeSpecificData: {},
 };
 
+type SubmitErrorKind = 'network' | 'rate' | 'conflict' | 'invalid' | null;
+
 export function RegistrationForm() {
   const [form, setForm] = useState<FormData>({ ...INITIAL_FORM });
-  const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [submitErrorKind, setSubmitErrorKind] = useState<SubmitErrorKind>(null);
+  const [submitErrorDetail, setSubmitErrorDetail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [referenceCode, setReferenceCode] = useState('');
+  const [copied, setCopied] = useState(false);
   const [proposalFile, setProposalFile] = useState<File | null>(null);
+  const [proposalError, setProposalError] = useState('');
 
   const MAX_PROPOSAL_SIZE = 20 * 1024 * 1024; // 20 MB
   const PROPOSAL_ALLOWED_TYPES = [
@@ -62,33 +71,50 @@ export function RegistrationForm() {
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   ];
 
+  const isDirty = Boolean(
+    form.organizationType ||
+    form.organizationName.trim() ||
+    form.pic.trim() ||
+    form.phone.trim() ||
+    form.email.trim() ||
+    form.instagram.trim() ||
+    form.description.trim() ||
+    form.preferredDate ||
+    Object.keys(form.typeSpecificData).length > 0 ||
+    proposalFile,
+  );
+
+  // Konfirmasi keluar halaman hanya selama isian belum terkirim.
+  useUnsavedChangesGuard(isDirty && !submitted);
+
   const handleProposalChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
     e.target.value = '';
-    if (!file) { setProposalFile(null); setError(''); return; }
+    if (!file) { setProposalFile(null); setProposalError(''); return; }
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
     if (!PROPOSAL_ALLOWED_TYPES.includes(file.type) || !['pdf', 'doc', 'docx'].includes(ext)) {
       setProposalFile(null);
-      setError('Format file belum didukung. Gunakan PDF atau Word.');
+      setProposalError('Format file belum didukung. Unggah berkas dalam format PDF atau Word (.doc/.docx).');
       return;
     }
     if (file.size > MAX_PROPOSAL_SIZE) {
       setProposalFile(null);
-      setError('Ukuran file melebihi batas. Maksimal 20MB.');
+      setProposalError('Ukuran file melebihi batas 20 MB. Kompres filenya dulu lalu unggah ulang ya.');
       return;
     }
     setProposalFile(file);
-    setError('');
+    setProposalError('');
   };
 
   const removeProposalFile = () => {
     setProposalFile(null);
-    setError('');
+    setProposalError('');
   };
 
   const setField = <K extends keyof FormData>(key: K, value: FormData[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
-    setError('');
+    setSubmitErrorKind(null);
+    setSubmitErrorDetail('');
     setFieldErrors(prev => {
       if (!prev[key]) return prev;
       const updated = { ...prev };
@@ -104,7 +130,8 @@ export function RegistrationForm() {
       typeSpecificData: {}, // reset type-specific data when type changes
       communityType: '', // reset community type
     }));
-    setError('');
+    setSubmitErrorKind(null);
+    setSubmitErrorDetail('');
     setFieldErrors(prev => {
       const updated = { ...prev };
       for (const key of Object.keys(updated)) {
@@ -116,7 +143,8 @@ export function RegistrationForm() {
 
   const handleTypeSpecificChange = (data: Record<string, string | number>) => {
     setForm(prev => ({ ...prev, typeSpecificData: data }));
-    setError('');
+    setSubmitErrorKind(null);
+    setSubmitErrorDetail('');
     setFieldErrors(prev => {
       let changed = false;
       const updated = { ...prev };
@@ -134,55 +162,78 @@ export function RegistrationForm() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
 
-    // Validate fields using validation utilities
+    // Validasi field yang benar-benar ada di skema aktual (lihat laporan selisih
+    // terhadap dokumen microcopy: event_title/kategori/area tidak ada di form).
     const errors: Record<string, string> = {};
 
     if (!form.organizationType) {
-      errors.organizationType = 'Pilih tipe organisasi terlebih dahulu.';
+      errors.organizationType = 'Pilih salah satu tipe organisasimu dulu di bagian atas ya.';
     }
 
-    if (!form.organizationName.trim()) {
-      errors.organizationName = `${form.organizationType === 'community' ? 'Nama komunitas' : 'Nama organisasi'} wajib diisi.`;
-    } else if (form.organizationName.trim().length < 3) {
-      errors.organizationName = `${form.organizationType === 'community' ? 'Nama komunitas' : 'Nama organisasi'} terlalu pendek (minimal 3 karakter).`;
-    } else if (form.organizationName.trim().length > 200) {
-      errors.organizationName = `${form.organizationType === 'community' ? 'Nama komunitas' : 'Nama organisasi'} terlalu panjang (maksimal 200 karakter).`;
+    const orgName = form.organizationName.trim();
+    if (!orgName) {
+      errors.organizationName = 'Nama komunitas atau organisasimu wajib diisi.';
+    } else if (orgName.length < 3) {
+      errors.organizationName = 'Nama organisasi terlalu singkat, tulis minimal 3 karakter.';
+    } else if (orgName.length > MAX_ORG_NAME) {
+      errors.organizationName = `Nama organisasi maksimal ${MAX_ORG_NAME} karakter.`;
     }
 
     if (!form.pic.trim()) {
-      errors.pic = 'Nama PIC wajib diisi.';
+      errors.pic = 'Nama lengkap PIC wajib diisi supaya tim kami tahu harus menghubungi siapa.';
+    } else if (form.pic.trim().length < 3) {
+      errors.pic = 'Tulis nama lengkap PIC minimal 3 karakter.';
     }
 
     if (!form.phone.trim()) {
-      errors.phone = 'Nomor WhatsApp wajib diisi.';
-    }
-
-    // Validate email (optional field - only validate if provided)
-    if (form.email.trim()) {
-      const emailResult = validateEmail(form.email);
-      if (!emailResult.valid && emailResult.error) {
-        errors.email = emailResult.error;
+      errors.phone = 'Nomor WhatsApp PIC wajib diisi untuk konfirmasi hasil review.';
+    } else {
+      const phoneResult = validatePhone(form.phone);
+      if (!phoneResult.valid) {
+        errors.phone = 'Masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890).';
       }
     }
 
-    // Validate phone (required field)
-    const phoneResult = validatePhone(form.phone);
-    if (!phoneResult.valid && phoneResult.error) {
-      errors.phone = phoneResult.error;
+    if (!form.email.trim()) {
+      errors.email = 'Alamat email PIC wajib diisi.';
+    } else {
+      const emailResult = validateEmail(form.email);
+      if (!emailResult.valid) {
+        errors.email = 'Format email belum pas. Cek kembali tanda @ dan domainnya ya.';
+      }
     }
 
-    // Validate Instagram (optional field - only validate if provided)
     if (form.instagram.trim()) {
       const instagramResult = validateInstagram(form.instagram);
-      if (!instagramResult.valid && instagramResult.error) {
-        errors.instagram = instagramResult.error;
+      if (!instagramResult.valid) {
+        errors.instagram = 'Tulis username Instagram yang valid, misalnya @namakomunitas.';
       }
     }
 
-    // Validate type-specific required fields. The `*` markers, the `required`
-    // attributes, and this check all read TYPE_SPECIFIC_REQUIRED, so a field
-    // shown as required can no longer slip through to the API empty.
+    if (!form.preferredDate) {
+      errors.preferredDate = 'Pilih rencana tanggal pelaksanaan acaramu.';
+    } else {
+      const todayWib = getTodayIsoWib();
+      if (form.preferredDate < todayWib) {
+        errors.preferredDate = 'Tanggal ini sudah terlewat. Pilih tanggal yang akan datang ya.';
+      } else if (daysBetweenIso(todayWib, form.preferredDate) < MIN_APPLICATION_DAYS) {
+        errors.preferredDate = 'Tanggal terlalu mepet untuk proses review. Pilih minimal 7 hari dari sekarang, atau hubungi tim via WhatsApp jika mendesak.';
+      }
+    }
+
+    const concept = form.description.trim();
+    if (!concept) {
+      errors.description = 'Ceritakan konsep acaramu dulu supaya tim kami bisa meninjaunya.';
+    } else if (concept.length < MIN_CONCEPT) {
+      errors.description = 'Deskripsinya masih terlalu singkat. Tambahkan sedikit detail kegiatan (minimal 30 karakter).';
+    } else if (concept.length > MAX_CONCEPT) {
+      errors.description = `Deskripsi terlalu panjang (maksimal ${MAX_CONCEPT.toLocaleString('id-ID')} karakter). Ringkas poin utamanya saja ya.`;
+    }
+
+    // Field wajib per tipe organisasi: penanda `*`, atribut `required`, dan
+    // pemeriksaan ini membaca TYPE_SPECIFIC_REQUIRED yang sama.
     const requiredTypeFields = form.organizationType ? TYPE_SPECIFIC_REQUIRED[form.organizationType] : [];
     for (const field of requiredTypeFields) {
       const value = form.typeSpecificData[field.key];
@@ -191,36 +242,40 @@ export function RegistrationForm() {
       }
     }
 
-    // If there are validation errors, set them and return early
+    if (proposalError) errors.proposalFile = proposalError;
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setError('Periksa kolom yang ditandai, lalu kirim ulang.');
+      setSubmitErrorKind(null);
+      setSubmitErrorDetail('');
       return;
     }
 
-    // Clear field errors if validation passes
     setFieldErrors({});
-
-    // For community type, communityType comes from typeSpecificData
-    const communityType = form.organizationType === 'community'
-      ? String(form.typeSpecificData.communitySubType || '')
-      : form.organizationType;
-
+    setSubmitErrorKind(null);
+    setSubmitErrorDetail('');
     setSubmitting(true);
+    setUploading(Boolean(proposalFile));
+
     try {
       let proposal: RegistrationProposalUpload | undefined;
       if (proposalFile) {
         try {
           proposal = await uploadRegistrationAttachment(proposalFile);
-        } catch (uploadErr) {
-          setError(uploadErr instanceof Error ? uploadErr.message : 'Gagal mengunggah file. Coba lagi.');
+        } catch {
+          setSubmitErrorKind('network');
+          setSubmitErrorDetail('File gagal terunggah karena koneksi terganggu. Coba unggah ulang berkasmu.');
           setSubmitting(false);
+          setUploading(false);
           return;
         }
       }
-      await submitCommunityRegistration({
+      setUploading(false);
+      const result = await submitCommunityRegistration({
         communityName: form.organizationName,
-        communityType,
+        communityType: form.organizationType === 'community'
+          ? String(form.typeSpecificData.communitySubType || '')
+          : form.organizationType,
         pic: form.pic,
         phone: form.phone,
         email: form.email,
@@ -235,47 +290,126 @@ export function RegistrationForm() {
         proposalFileSize: proposal?.fileSize,
         proposalMimeType: proposal?.mimeType,
       });
+      setReferenceCode(result.id || '');
       setSubmitted(true);
     } catch (err) {
-      // Name the problem, not just "coba lagi nanti": a rate-limit or an
-      // already-submitted conflict needs a different user action than a
-      // dropped connection.
       const code = err instanceof ApiError ? err.code : undefined;
-      if (code === '409') {
-        setError('Pendaftaran ini sepertinya sudah terkirim. Cek WhatsApp kamu, atau hubungi tim kami.');
-      } else if (code === '429') {
-        setError('Terlalu banyak percobaan. Tunggu sebentar, lalu tekan Kirim pendaftaran lagi.');
+      if (code === '429') {
+        setSubmitErrorKind('rate');
+      } else if (code === '409') {
+        setSubmitErrorKind('conflict');
       } else if (code === '400' || code === '422') {
-        setError('Ada data yang belum sesuai. Periksa kembali kolom yang ditandai, lalu kirim ulang.');
+        setSubmitErrorKind('invalid');
+        setSubmitErrorDetail(err instanceof ApiError ? err.message : '');
       } else {
-        setError('Koneksi terputus saat mengirim. Periksa jaringan kamu, lalu tekan Kirim pendaftaran lagi. Datamu masih ada di form ini.');
+        setSubmitErrorKind('network');
       }
     } finally {
       setSubmitting(false);
+      setUploading(false);
     }
+  };
+
+  const handleCopyCode = async () => {
+    if (!referenceCode) return;
+    try {
+      await navigator.clipboard.writeText(referenceCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard bisa ditolak browser; kode tetap terbaca di layar.
+    }
+  };
+
+  const resetForm = () => {
+    setSubmitted(false);
+    setForm({ ...INITIAL_FORM });
+    setFieldErrors({});
+    setSubmitErrorKind(null);
+    setSubmitErrorDetail('');
+    setReferenceCode('');
+    setCopied(false);
+    setProposalFile(null);
+    setProposalError('');
   };
 
   if (submitted) {
     const orgType = form.organizationType as OrganizationType;
-    const typeLabel = orgType ? (ORG_TYPE_LABELS[orgType] ?? 'Organisasi') : 'Organisasi';
+    const picName = form.pic.trim() || '';
+    const orgName = form.organizationName.trim() || '';
+    const waText = `Halo tim Marcomm Metmal Bekasi, saya ${picName} dari ${orgName} baru saja mengajukan acara melalui website dengan kode pengajuan ${referenceCode}. Mohon bantuannya untuk proses review ya. Terima kasih!`;
+    const waUrl = `${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(waText)}`;
+
     return (
-      <div className="ui-dashboard-panel p-6 text-center sm:p-8">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[var(--wf-tint)]">
-          <CheckCircle2 className="h-8 w-8 text-[var(--wf-accent)]" />
-        </div>
-        <h3 className="mt-5 text-2xl font-bold text-[var(--wf-ink)]">Pendaftaran terkirim!</h3>
+      <div className="rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 shadow-[var(--wf-shadow)] sm:p-6 lg:p-9">
+        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--wf-tint)] px-3 py-1 text-xs font-bold text-[var(--wf-tint-ink)]">
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          Pengajuan Diterima
+        </span>
+        <h3 className="mt-4 text-2xl font-bold leading-tight text-[var(--wf-ink)]">
+          Pengajuan acaramu sudah masuk ke tim Metmal Bekasi!
+        </h3>
         <p className="mt-3 text-sm leading-7 ui-text-secondary">
-          Terima kasih sudah mendaftar! Tim kami akan mereview dan menghubungi kamu segera.
-          <br />Sambil menunggu, ikuti <a href="https://instagram.com/metmalbekasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--wf-tint-ink)] hover:underline">@metmalbekasi</a> untuk update terbaru!
+          Terima kasih{form.pic.trim() ? `, ${form.pic.trim()}` : ''}. Pengajuan dari {orgName || 'organisasimu'} sudah kami terima dan masuk ke antrean review tim Marketing Communications Metropolitan Mall Bekasi.
         </p>
-        <Button
+
+        {referenceCode && (
+          <div className="mt-6 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--wf-ink-muted)]">Kode pengajuanmu</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3 py-2 font-mono text-base font-bold tracking-wide text-[var(--wf-ink)]">
+                {referenceCode}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleCopyCode}
+                className={`inline-flex h-auto min-h-11 items-center gap-2 rounded-full border border-[var(--wf-rule)] px-4 py-2 text-xs font-semibold text-[var(--wf-ink)] transition hover:bg-[var(--wf-board)]! active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+              >
+                {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                {copied ? 'Kode tersalin!' : 'Salin kode'}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-[var(--wf-ink-muted)]">
+              Simpan kode ini sebagai referensi saat berdiskusi atau menanyakan progres pengajuan ke tim kami.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-6 rounded-[var(--radius-control)] bg-[var(--wf-board-2)] p-4">
+          <h4 className="text-sm font-bold text-[var(--wf-ink)]">Apa langkah selanjutnya?</h4>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-6 ui-text-secondary">
+            <li>Tunggu kabar review (maks. 5 hari kerja). Tim kami meninjau konsep dan mengecek ketersediaan area pada tanggal yang kamu ajukan.</li>
+            <li>Kami akan menghubungi nomor {form.phone.trim() || 'WhatsApp PIC'} untuk konfirmasi area, jadwal, dan kebutuhan teknis.</li>
+            <li>Tanggal acaramu baru resmi terkunci setelah ada kesepakatan bersama dengan tim Metmal Bekasi.</li>
+          </ol>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-cta)] px-5 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)] ${focusRing}`}
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            Konfirmasi via WhatsApp
+          </a>
+          <Link
+            to="/events"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline"
+          >
+            Intip Jadwal Event lainnya
+          </Link>
+        </div>
+        <button
           type="button"
-          variant="ghost"
-          onClick={() => { setSubmitted(false); setForm({ ...INITIAL_FORM }); }}
-          className={`mt-6 inline-flex h-auto items-center gap-2 whitespace-normal rounded-full border border-[var(--border-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink-muted)] active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+          onClick={resetForm}
+          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-ink-muted)] underline-offset-2 hover:underline"
         >
-          Daftar {typeLabel} lain
-        </Button>
+          Ajukan acara lain
+        </button>
+        <p className="sr-only">Tipe organisasi terkirim: {orgType ? ORG_TYPE_LABELS[orgType] : 'Organisasi'}.</p>
       </div>
     );
   }
@@ -284,226 +418,405 @@ export function RegistrationForm() {
   // mempertahankan tinggi field lama.
   const inputClass = 'h-auto min-h-[50px] w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-base text-[var(--wf-ink)] outline-none transition placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:ring-0';
   const labelClass = 'mb-2 block text-sm font-semibold text-[var(--wf-ink)]';
+  const hintClass = 'mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]';
 
   const showForm = !!form.organizationType;
+  const errorCount = Object.keys(fieldErrors).length;
 
   return (
     <form
       onSubmit={handleSubmit}
       noValidate
       aria-describedby="registration-required-note"
+      aria-busy={submitting}
       className="rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 shadow-[var(--wf-shadow)] sm:p-6 lg:p-9"
     >
       <p id="registration-required-note" className="mb-7 text-sm leading-6 text-[var(--wf-ink-muted)]">
-        <span className="font-semibold text-[var(--wf-error)]" aria-hidden="true">*</span> Wajib diisi. Data hanya digunakan untuk proses pendaftaran dan koordinasi acara.
+        <span className="font-semibold text-[var(--wf-error)]" aria-hidden="true">*</span> Wajib diisi. Datamu hanya digunakan untuk proses review pengajuan dan koordinasi acara.
       </p>
-      <fieldset className="min-w-0 border-0 p-0">
-        <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">1. Tentang organisasi</legend>
-        <div className="mt-5">
-          <OrganizationTypeSelector
-            value={form.organizationType}
-            onChange={handleOrgTypeChange}
-            error={fieldErrors.organizationType}
-          />
+
+      {errorCount > 0 && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="mb-5 rounded-[var(--radius-control)] border border-[var(--wf-error)] bg-[color-mix(in_srgb,var(--wf-error)_8%,white)] px-4 py-3 dark:bg-[color-mix(in_srgb,var(--wf-error)_18%,black)]"
+        >
+          <p className="text-sm font-bold text-[var(--wf-error)]">Ada beberapa bagian yang perlu dilengkapi dulu sebelum dikirim</p>
+          <p className="mt-1 text-sm leading-6 text-[var(--wf-ink)]">
+            Cek kolom yang ditandai merah di bawah ini ya, masih ada {errorCount} isian yang belum pas.
+          </p>
         </div>
-      </fieldset>
- 
-       {showForm && (
-        <fieldset className="mt-8 min-w-0 border-0 border-t border-[var(--wf-rule)] p-0 pt-7">
-          <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">2. Detail pendaftaran</legend>
-          <div className="mt-5 animate-[fade-in_0.3s_ease] space-y-4">
+      )}
 
-          {/* Divider with selected type */}
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setField('organizationType', '' as OrganizationType)}
-              className="flex size-11 items-center justify-center rounded-full border border-[var(--wf-rule)] text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-rule-strong)] hover:bg-transparent hover:text-[var(--wf-ink)] dark:hover:bg-transparent active:translate-y-0"
-              title="Ganti tipe"
-              aria-label="Ganti tipe organisasi"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <p className="text-xs font-semibold text-[var(--wf-tint-ink)]">
-              Pendaftaran {form.organizationType ? ORG_TYPE_LABELS[form.organizationType as OrganizationType] : ''}
-            </p>
-          </div>
+      {submitErrorKind && (
+        <div
+          role="alert"
+          className="mb-5 rounded-[var(--radius-control)] border border-[var(--wf-error)] bg-[var(--wf-board-2)] px-4 py-3"
+        >
+          {submitErrorKind === 'network' && (
+            <>
+              <p className="text-sm font-bold text-[var(--wf-ink)]">Pengajuan belum berhasil terkirim</p>
+              <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+                {submitErrorDetail || 'Sepertinya koneksi ke server sedang terganggu. Tenang, isian formulirmu di halaman ini belum hilang.'}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <Button
+                  type="submit"
+                  className={`inline-flex h-auto min-h-11 items-center rounded-full bg-[var(--wf-cta)] px-4 py-2 text-sm font-bold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]! active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+                >
+                  Coba kirim ulang
+                </Button>
+                <a
+                  href={MARCOMM_WHATSAPP.andy}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline"
+                >
+                  Hubungi tim via WhatsApp
+                </a>
+              </div>
+            </>
+          )}
+          {submitErrorKind === 'rate' && (
+            <>
+              <p className="text-sm font-bold text-[var(--wf-ink)]">Pengajuan dikirim terlalu cepat</p>
+              <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+                Sistem mendeteksi beberapa kali pengiriman dalam waktu singkat. Tunggu sekitar 1 menit sebelum mengirim pengajuan berikutnya ya.
+              </p>
+              <Button
+                type="button"
+                onClick={() => setSubmitErrorKind(null)}
+                className={`mt-3 inline-flex h-auto min-h-11 items-center rounded-full border border-[var(--wf-rule)] px-4 py-2 text-sm font-semibold text-[var(--wf-ink)] active:translate-y-0 ${focusRing}`}
+              >
+                Mengerti
+              </Button>
+            </>
+          )}
+          {submitErrorKind === 'conflict' && (
+            <>
+              <p className="text-sm font-bold text-[var(--wf-ink)]">Pengajuan serupa sudah pernah masuk</p>
+              <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+                Kami mencatat pengajuan dengan judul acara dan tanggal yang sama dari nomor WhatsApp ini sudah terdaftar. Jika ingin mengubah detail pengajuan sebelumnya, langsung hubungi tim kami lewat WhatsApp saja ya.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <a
+                  href={MARCOMM_WHATSAPP.andy}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline"
+                >
+                  Tanya progres via WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSubmitErrorKind(null)}
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-ink-muted)] underline-offset-2 hover:underline"
+                >
+                  Ubah data pengajuan ini
+                </button>
+              </div>
+            </>
+          )}
+          {submitErrorKind === 'invalid' && (
+            <>
+              <p className="text-sm font-bold text-[var(--wf-ink)]">Ada data yang belum sesuai</p>
+              <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+                {submitErrorDetail || 'Periksa kembali kolom yang ditandai, lalu kirim ulang.'}
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
-          <div className="grid gap-5 md:grid-cols-2">
-            {/* Organization Name */}
-            <div className="md:col-span-2">
-              <Label htmlFor="reg-org-name" className={labelClass}>
-                {form.organizationType === 'community' ? 'Nama komunitas' : 'Nama organisasi'} <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
-              </Label>
-              <Input
-                id="reg-org-name"
-                value={form.organizationName}
-                onChange={e => setField('organizationName', e.target.value)}
-                placeholder={form.organizationType === 'community' ? 'Nama komunitas' : 'Nama organisasi / lembaga'}
-                required
-                className={inputClass}
-                aria-invalid={!!fieldErrors.organizationName}
-                aria-describedby={fieldErrors.organizationName ? 'organization-name-error' : undefined}
-              />
-              {fieldErrors.organizationName && (
-                <p id="organization-name-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
-                  {fieldErrors.organizationName}
-                </p>
-              )}
-            </div>
-
-            {/* Type-Specific Fields */}
-            <TypeSpecificFields
-              orgType={form.organizationType as OrganizationType}
-              typeSpecificData={form.typeSpecificData}
-              onChange={handleTypeSpecificChange}
-              inputClass={inputClass}
-              labelClass={labelClass}
-              typeErrors={Object.fromEntries(
-                Object.entries(fieldErrors)
-                  .filter(([key]) => key.startsWith('typeSpecificData.'))
-                  .map(([key, message]) => [key.slice('typeSpecificData.'.length), message]),
-              )}
+      <fieldset disabled={submitting} className="m-0 min-w-0 border-0 p-0">
+        <fieldset className="min-w-0 border-0 p-0">
+          <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">1. Tentang organisasi</legend>
+          <div className="mt-5">
+            <OrganizationTypeSelector
+              value={form.organizationType}
+              onChange={handleOrgTypeChange}
+              error={fieldErrors.organizationType}
             />
+          </div>
+        </fieldset>
 
-            {/* Common Fields */}
-            <div>
-              <Label htmlFor="reg-pic" className={labelClass}>Nama PIC <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
-              <Input id="reg-pic" value={form.pic} onChange={e => setField('pic', e.target.value)} placeholder="Nama penanggung jawab" required className={inputClass} aria-invalid={!!fieldErrors.pic} aria-describedby={fieldErrors.pic ? 'pic-error' : undefined} />
-              {fieldErrors.pic && (
-                <p id="pic-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
-                  {fieldErrors.pic}
-                </p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="reg-phone" className={labelClass}>Nomor WhatsApp <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
-              <Input 
-                id="reg-phone" 
-                value={form.phone} 
-                onChange={e => setField('phone', e.target.value)} 
-                placeholder="Nomor WhatsApp" 
-                type="tel" 
-                autoComplete="tel" 
-                required 
-                className={inputClass}
-                aria-invalid={!!fieldErrors.phone}
-                aria-describedby={fieldErrors.phone ? 'phone-error' : 'phone-hint'}
-              />
-              <p id="phone-hint" className="mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]">Contoh: 081234567890 atau +6281234567890.</p>
-              {fieldErrors.phone && (
-                <p id="phone-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
-                  {fieldErrors.phone}
-                </p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="reg-email" className={labelClass}>Email <span className="font-normal text-[var(--wf-ink-muted)]">(opsional)</span></Label>
-              <Input 
-                id="reg-email" 
-                value={form.email} 
-                onChange={e => setField('email', e.target.value)} 
-                placeholder="Email (opsional)" 
-                type="email" 
-                autoComplete="email" 
-                className={inputClass}
-                aria-invalid={!!fieldErrors.email}
-                aria-describedby={fieldErrors.email ? 'email-error' : 'email-hint'}
-              />
-              <p id="email-hint" className="mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]">Dipakai bila tim perlu mengirim detail pendaftaran.</p>
-              {fieldErrors.email && (
-                <p id="email-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
-                  {fieldErrors.email}
-                </p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="reg-instagram" className={labelClass}>Instagram / media sosial</Label>
-              <Input 
-                id="reg-instagram" 
-                value={form.instagram} 
-                onChange={e => setField('instagram', e.target.value)} 
-                placeholder="@username atau URL" 
-                className={inputClass}
-                aria-invalid={!!fieldErrors.instagram}
-                aria-describedby={fieldErrors.instagram ? 'instagram-error' : undefined}
-              />
-              {fieldErrors.instagram && (
-                <p id="instagram-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
-                  {fieldErrors.instagram}
-                </p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="reg-date" className={labelClass}>Preferensi tanggal event</Label>
-              <Input id="reg-date" type="date" min={todayIso()} value={form.preferredDate} onChange={e => setField('preferredDate', e.target.value)} className={inputClass} />
-            </div>
-            <div className="md:col-span-2">
-              <Label htmlFor="reg-desc" className={labelClass}>Deskripsi / proposal event</Label>
-              <Textarea id="reg-desc" value={form.description} onChange={e => setField('description', e.target.value)} rows={4} placeholder="Ceritain tentang rencana event yang mau diadain di Metropolitan Mall Bekasi…" className={`${inputClass} resize-none`} aria-describedby="description-hint" />
-              <p id="description-hint" className="mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]">Ceritakan kegiatan, audiens, dan kebutuhan utama bila sudah ada.</p>
-            </div>
-            {/* Proposal / Company Profile Upload (optional) */}
-            <div className="md:col-span-2">
-              <Label className={labelClass}>Lampiran proposal / company profile (opsional)</Label>
-              {/* Pengecualian kategori (b): input berkas tersembunyi — tetap native,
-                  `Input` akan menggambar kotak yang tidak diinginkan. */}
-              <input
-                id="reg-proposal"
-                type="file"
-                accept=".pdf,.doc,.docx"
-                className="sr-only"
-                onChange={handleProposalChange}
-              />
-              {proposalFile ? (
-                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <FileText className="h-4 w-4 shrink-0 text-[var(--wf-accent)]" />
-                    <span className="truncate text-sm text-[var(--wf-ink)]">{proposalFile.name}</span>
-                    <span className="shrink-0 text-xs text-[var(--wf-ink-muted)]">{(proposalFile.size / (1024 * 1024)).toFixed(1)} MB</span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={removeProposalFile}
-                    className="shrink-0 rounded-full p-2 text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-rule)] hover:text-[var(--wf-ink-muted)] active:translate-y-0"
-                    aria-label="Hapus file"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
+        {showForm && (
+          <fieldset className="mt-8 min-w-0 border-0 border-t border-[var(--wf-rule)] p-0 pt-7">
+            <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">2. Detail pendaftaran</legend>
+            <div className="mt-5 animate-[fade-in_0.3s_ease] space-y-4">
+
+              {/* Divider with selected type */}
+              <div className="flex items-center gap-3">
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => document.getElementById('reg-proposal')?.click()}
-                  className={`flex h-auto min-h-[50px] w-full items-center justify-start gap-2 whitespace-normal rounded-[var(--radius-control)] border border-dashed border-[var(--wf-rule-strong)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-accent)] hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+                  onClick={() => setField('organizationType', '' as OrganizationType)}
+                  className="flex size-11 items-center justify-center rounded-full border border-[var(--wf-rule)] text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-rule-strong)] hover:bg-transparent hover:text-[var(--wf-ink)] dark:hover:bg-transparent active:translate-y-0"
+                  title="Ganti tipe"
+                  aria-label="Ganti tipe organisasi"
                 >
-                  <Paperclip className="h-4 w-4" />
-                  Pilih file
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 </Button>
-              )}
-              <p className="mt-1 text-xs text-[var(--wf-ink-muted)]">PDF atau Word (doc/docx), maks. 20 MB</p>
+                <p className="text-xs font-semibold text-[var(--wf-tint-ink)]">
+                  Pendaftaran {form.organizationType ? ORG_TYPE_LABELS[form.organizationType as OrganizationType] : ''}
+                </p>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                {/* Organization Name */}
+                <div className="md:col-span-2">
+                  <Label htmlFor="reg-org-name" className={labelClass}>
+                    Nama komunitas / organisasi <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                  </Label>
+                  <Input
+                    id="reg-org-name"
+                    value={form.organizationName}
+                    onChange={e => setField('organizationName', e.target.value)}
+                    placeholder="Contoh: Komunitas Lari Bekasi atau BEM Fakultas Ekonomi"
+                    required
+                    className={inputClass}
+                    aria-invalid={!!fieldErrors.organizationName}
+                    aria-describedby={fieldErrors.organizationName ? 'organization-name-error' : 'organization-name-hint'}
+                  />
+                  {fieldErrors.organizationName ? (
+                    <p id="organization-name-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
+                      {fieldErrors.organizationName}
+                    </p>
+                  ) : (
+                    <p id="organization-name-hint" className={hintClass}>
+                      Tulis nama resmi komunitas, sekolah, kampus, perusahaan, atau instansi.
+                    </p>
+                  )}
+                </div>
+
+                {/* Type-Specific Fields */}
+                <TypeSpecificFields
+                  orgType={form.organizationType as OrganizationType}
+                  typeSpecificData={form.typeSpecificData}
+                  onChange={handleTypeSpecificChange}
+                  inputClass={inputClass}
+                  labelClass={labelClass}
+                  typeErrors={Object.fromEntries(
+                    Object.entries(fieldErrors)
+                      .filter(([key]) => key.startsWith('typeSpecificData.'))
+                      .map(([key, message]) => [key.slice('typeSpecificData.'.length), message]),
+                  )}
+                />
+
+                {/* Common Fields */}
+                <div>
+                  <Label htmlFor="reg-pic" className={labelClass}>Nama lengkap PIC <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
+                  <Input
+                    id="reg-pic"
+                    value={form.pic}
+                    onChange={e => setField('pic', e.target.value)}
+                    placeholder="Contoh: Raka Pratama"
+                    required
+                    className={inputClass}
+                    aria-invalid={!!fieldErrors.pic}
+                    aria-describedby={fieldErrors.pic ? 'pic-error' : 'pic-hint'}
+                  />
+                  {fieldErrors.pic ? (
+                    <p id="pic-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
+                      {fieldErrors.pic}
+                    </p>
+                  ) : (
+                    <p id="pic-hint" className={hintClass}>
+                      Penanggung jawab utama yang bisa kami hubungi untuk koordinasi jadwal.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="reg-phone" className={labelClass}>Nomor WhatsApp PIC <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
+                  <Input
+                    id="reg-phone"
+                    value={form.phone}
+                    onChange={e => setField('phone', e.target.value)}
+                    placeholder="Contoh: 081234567890"
+                    type="tel"
+                    autoComplete="tel"
+                    required
+                    className={inputClass}
+                    aria-invalid={!!fieldErrors.phone}
+                    aria-describedby={fieldErrors.phone ? 'phone-error' : 'phone-hint'}
+                  />
+                  {fieldErrors.phone ? (
+                    <p id="phone-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
+                      {fieldErrors.phone}
+                    </p>
+                  ) : (
+                    <p id="phone-hint" className={hintClass}>
+                      Pastikan nomor aktif di WhatsApp. Kabar hasil review dikirim ke nomor ini.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="reg-email" className={labelClass}>Alamat email PIC <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
+                  <Input
+                    id="reg-email"
+                    value={form.email}
+                    onChange={e => setField('email', e.target.value)}
+                    placeholder="Contoh: raka@organisasi.id"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    className={inputClass}
+                    aria-invalid={!!fieldErrors.email}
+                    aria-describedby={fieldErrors.email ? 'email-error' : 'email-hint'}
+                  />
+                  {fieldErrors.email ? (
+                    <p id="email-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
+                      {fieldErrors.email}
+                    </p>
+                  ) : (
+                    <p id="email-hint" className={hintClass}>
+                      Digunakan untuk pengiriman salinan bukti pengajuan dan korespondensi resmi.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="reg-instagram" className={labelClass}>Akun Instagram / media sosial</Label>
+                  <Input
+                    id="reg-instagram"
+                    value={form.instagram}
+                    onChange={e => setField('instagram', e.target.value)}
+                    placeholder="Contoh: @komunitaslaribekasi"
+                    className={inputClass}
+                    aria-invalid={!!fieldErrors.instagram}
+                    aria-describedby={fieldErrors.instagram ? 'instagram-error' : 'instagram-hint'}
+                  />
+                  {fieldErrors.instagram ? (
+                    <p id="instagram-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
+                      {fieldErrors.instagram}
+                    </p>
+                  ) : (
+                    <p id="instagram-hint" className={hintClass}>
+                      Opsional. Membantu tim kami mengenal profil dan kegiatanmu sebelumnya.
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="reg-date" className={labelClass}>Rencana tanggal acara <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
+                  <Input
+                    id="reg-date"
+                    type="date"
+                    min={getTodayIsoWib()}
+                    value={form.preferredDate}
+                    onChange={e => setField('preferredDate', e.target.value)}
+                    required
+                    className={inputClass}
+                    aria-invalid={!!fieldErrors.preferredDate}
+                    aria-describedby={fieldErrors.preferredDate ? 'date-error' : 'date-hint'}
+                  />
+                  {fieldErrors.preferredDate ? (
+                    <p id="date-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
+                      {fieldErrors.preferredDate}
+                    </p>
+                  ) : (
+                    <p id="date-hint" className={hintClass}>
+                      Disarankan memilih tanggal minimal {MIN_RECOMMENDED_DAYS} hari dari hari ini agar proses review optimal.
+                    </p>
+                  )}
+                </div>
+                <div className="md:col-span-2">
+                  <Label htmlFor="reg-desc" className={labelClass}>Deskripsi &amp; konsep acara <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
+                  <Textarea
+                    id="reg-desc"
+                    value={form.description}
+                    onChange={e => setField('description', e.target.value)}
+                    rows={4}
+                    required
+                    placeholder="Ceritakan gambaran singkat kegiatan, tujuan acara, dan rangkaian acaranya..."
+                    className={`${inputClass} resize-none`}
+                    aria-invalid={!!fieldErrors.description}
+                    aria-describedby={fieldErrors.description ? 'description-error' : 'description-hint'}
+                  />
+                  {fieldErrors.description ? (
+                    <p id="description-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
+                      {fieldErrors.description}
+                    </p>
+                  ) : (
+                    <p id="description-hint" className={hintClass}>
+                      Minimal 30 karakter. Jelaskan apa yang akan berlangsung agar tim kami mudah meninjau.
+                    </p>
+                  )}
+                </div>
+                {/* Proposal / Company Profile Upload (optional) */}
+                <div className="md:col-span-2">
+                  <Label htmlFor="reg-proposal" className={labelClass}>
+                    Lampiran Proposal Event / profil organisasi{' '}
+                    <span className="font-normal text-[var(--wf-ink-muted)]">(opsional)</span>
+                  </Label>
+                  {/* Pengecualian kategori (a): input berkas tersembunyi — tetap native,
+                      `Input` akan menggambar kotak yang tidak diinginkan. Karena `sr-only`
+                      tidak mengeluarkannya dari pohon akses, label + pesan galat wajib
+                      terhubung lewat `htmlFor`/`aria-describedby`. */}
+                  <input
+                    id="reg-proposal"
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    className="sr-only"
+                    tabIndex={-1}
+                    onChange={handleProposalChange}
+                    aria-invalid={Boolean(proposalError)}
+                    aria-describedby={proposalError ? 'reg-proposal-error' : 'reg-proposal-hint'}
+                  />
+                  {proposalFile ? (
+                    <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <FileText className="h-4 w-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" />
+                        <span className="truncate text-sm text-[var(--wf-ink)]">{proposalFile.name}</span>
+                        <span className="shrink-0 text-xs text-[var(--wf-ink-muted)]">{(proposalFile.size / (1024 * 1024)).toFixed(1)} MB</span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={removeProposalFile}
+                        className="shrink-0 rounded-full p-2 text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-rule)] hover:text-[var(--wf-ink-muted)] active:translate-y-0"
+                        aria-label="Hapus file"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => document.getElementById('reg-proposal')?.click()}
+                      className={`flex h-auto min-h-[50px] w-full items-center justify-start gap-2 whitespace-normal rounded-[var(--radius-control)] border border-dashed border-[var(--wf-rule-strong)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-accent)] hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+                    >
+                      <Paperclip className="h-4 w-4" aria-hidden="true" />
+                      Pilih file
+                    </Button>
+                  )}
+                  {proposalError ? (
+                    <p id="reg-proposal-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">{proposalError}</p>
+                  ) : proposalFile ? (
+                    <p id="reg-proposal-hint" className={hintClass}>Lampiran siap dikirim. Ganti atau hapus lewat tombol di samping.</p>
+                  ) : (
+                    <p id="reg-proposal-hint" className={hintClass}>Opsional, tapi sangat membantu mempercepat proses review tim kami. Pilih file PDF atau Word (maks. 20 MB).</p>
+                  )}
+                  {uploading && (
+                    <p className="mt-1 text-xs font-medium text-[var(--wf-ink-muted)]" role="status">Mengunggah lampiran...</p>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
+          </fieldset>
+        )}
+
+        <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-md text-xs leading-6 text-[var(--wf-ink-muted)]">Data hanya digunakan untuk proses review pengajuan dan koordinasi acara.</p>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className={`inline-flex h-auto min-h-[50px] items-center justify-center gap-2 whitespace-normal rounded-full bg-[var(--wf-cta)] px-7 py-3.5 text-sm font-bold text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent-hover)]! disabled:opacity-60 motion-reduce:transition-none active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            {submitting ? (uploading ? 'Mengunggah lampiran...' : 'Sedang mengirim pengajuan...') : 'Kirim pengajuan event'}
+          </Button>
         </div>
-        </fieldset>
-      )}
-
-      {error && <p className="mt-4 text-sm text-[var(--wf-error)]" role="alert">{error}</p>}
-
-      <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border-subtle)]  pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-md text-xs leading-6 text-[var(--wf-ink-muted)]">Data hanya digunakan untuk proses pendaftaran dan koordinasi acara.</p>
-        <Button
-          type="submit"
-          disabled={submitting}
-          className={`inline-flex h-auto min-h-[50px] items-center justify-center gap-2 whitespace-normal rounded-full bg-[var(--wf-cta)] px-7 py-3.5 text-sm font-bold text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent-hover)]! disabled:opacity-60 motion-reduce:transition-none active:translate-y-0 ${focusRing} focus-visible:ring-0`}
-        >
-          <Send className="h-4 w-4" />
-          {submitting ? 'Mengirim…' : 'Kirim pendaftaran'}
-        </Button>
-      </div>
+      </fieldset>
     </form>
   );
 }
@@ -515,32 +828,32 @@ export function CommunityRegistrationForm() {
         <div className="max-w-md md:sticky md:top-28">
           <RevealSection as="div">
             <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-tight text-[var(--wf-ink)]">
-              Daftar event di Metmal Bekasi
+              Ajukan acaramu di Metmal Bekasi
             </h2>
           </RevealSection>
           <p className="mt-5 text-sm leading-7 ui-text-secondary">
-            Isi formulir di bawah untuk mengajukan acara kamu. Tim kami meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja.
+            Isi formulir ini untuk mengajukan konsep dan preferensi tanggalmu. Tim kami akan meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja sebelum jadwal resmi dikunci.
           </p>
           <p className="mt-3 text-sm text-[var(--wf-ink-muted)]">
-            Mau bertanya dulu?{' '}
+            Mau tanya-tanya dulu?{' '}
             <a href="https://wa.me/6281318534823" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
               Tanya lewat WhatsApp
             </a>
           </p>
           <div className="mt-8">
-            <h3 className="text-sm font-bold text-[var(--wf-ink)]">Cara mengisi formulir pendaftaran</h3>
+            <h3 className="text-sm font-bold text-[var(--wf-ink)]">Cara mengajukan acara</h3>
             <ol className="mt-3 space-y-2.5 text-sm leading-6 ui-text-secondary">
               <li className="flex gap-2.5">
                 <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)] text-xs font-bold text-[var(--wf-tint-ink)]">1</span>
-                Pilih tipe organisasi di bagian atas formulir.
+                Pilih tipe organisasimu di bagian atas formulir.
               </li>
               <li className="flex gap-2.5">
                 <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)] text-xs font-bold text-[var(--wf-tint-ink)]">2</span>
-                Lengkapi data organisasi dan PIC. Lampirkan profil organisasi atau Proposal Event bila ada (opsional, PDF/Word maks. 20 MB).
+                Lengkapi data organisasi, kontak PIC, serta rencana area dan tanggal acara. Kamu bisa melampirkan profil organisasi atau Proposal Event bila ada (opsional, PDF/Word maks. 20 MB).
               </li>
               <li className="flex gap-2.5">
                 <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)] text-xs font-bold text-[var(--wf-tint-ink)]">3</span>
-                Kirim pendaftaran. Tim kami menghubungi PIC lewat WhatsApp dalam 5 hari kerja.
+                Kirim pengajuan, lalu tunggu kabar konfirmasi jadwal dan fasilitas lewat WhatsApp.
               </li>
             </ol>
           </div>
@@ -549,19 +862,19 @@ export function CommunityRegistrationForm() {
               <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)]">
                 <CheckCircle2 className="h-4 w-4 text-[var(--wf-accent)]" />
               </div>
-              <p className="text-sm leading-6 ui-text-secondary">Pengajuan ditinjau tim Metmal Bekasi dalam 5 hari kerja</p>
+              <p className="text-sm leading-6 ui-text-secondary">Review cepat dan transparan sebelum jadwal resmi dikunci</p>
             </div>
             <div className="flex items-start gap-3">
               <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)]">
                 <CheckCircle2 className="h-4 w-4 text-[var(--wf-accent)]" />
               </div>
-              <p className="text-sm leading-6 ui-text-secondary">Venue dan peralatan tanpa biaya sewa sesuai review dan Jadwal Event</p>
+              <p className="text-sm leading-6 ui-text-secondary">Pilihan area dan perlengkapan tanpa biaya sewa sesuai hasil review</p>
             </div>
             <div className="flex items-start gap-3">
               <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)]">
                 <CheckCircle2 className="h-4 w-4 text-[var(--wf-accent)]" />
               </div>
-              <p className="text-sm leading-6 ui-text-secondary">Terbuka untuk komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi</p>
+              <p className="text-sm leading-6 ui-text-secondary">Terbuka untuk semua komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi</p>
             </div>
           </div>
         </div>

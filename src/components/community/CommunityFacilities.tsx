@@ -3,12 +3,12 @@ import { Armchair, Gavel, Lightbulb, MapPin, Mic2, Speaker } from 'lucide-react'
 import { RevealSection } from './CommunityRevealPrimitives';
 
 const FACILITIES: Array<{ icon: ReactNode; title: string; detail: string }> = [
-  { icon: <Mic2 className="h-5 w-5" aria-hidden="true" />, title: 'Panggung dan rangka latar', detail: 'Panggung siap pakai dengan rangka latar yang materinya sesuai tema acara kamu.' },
-  { icon: <Speaker className="h-5 w-5" aria-hidden="true" />, title: 'Sound system 10.000 watt', detail: 'Sound system 10.000 watt lengkap dengan operator berpengalaman.' },
-  { icon: <Lightbulb className="h-5 w-5" aria-hidden="true" />, title: 'Lighting', detail: 'Tata cahaya panggung yang mendukung jalannya acara kamu.' },
-  { icon: <Armchair className="h-5 w-5" aria-hidden="true" />, title: '50 kursi penonton', detail: '50 kursi penonton yang bisa ditata ulang sesuai kebutuhan acara kamu.' },
-  { icon: <MapPin className="h-5 w-5" aria-hidden="true" />, title: 'Area lantai 3', detail: 'Lokasi strategis di lantai 3 Metropolitan Mall Bekasi dan mudah diakses pengunjung.' },
-  { icon: <Gavel className="h-5 w-5" aria-hidden="true" />, title: 'Meja juri', detail: 'Meja juri tersedia untuk kompetisi, audisi, atau ujian kenaikan kelas.' },
+  { icon: <MapPin className="h-5 w-5" aria-hidden="true" />, title: 'Pilihan area indoor & outdoor', detail: 'Bebas pilih suasana yang pas, mulai dari area panggung di dalam mall, koridor pameran, sampai ruang terbuka.' },
+  { icon: <Mic2 className="h-5 w-5" aria-hidden="true" />, title: 'Panggung & rangka latar', detail: 'Tersedia di area panggung, lengkap dengan rangka latar siap pasang. Kamu cukup siapkan materi cetaknya sesuai tema acaramu.' },
+  { icon: <Speaker className="h-5 w-5" aria-hidden="true" />, title: 'Sound system 10.000 watt', detail: 'Daya audio hingga 10.000 watt lengkap dengan operator berpengalaman untuk kebutuhan acara di area panggung.' },
+  { icon: <Lightbulb className="h-5 w-5" aria-hidden="true" />, title: 'Lighting acara', detail: 'Tata cahaya di area panggung untuk mendukung kenyamanan dan suasana kegiatan kamu.' },
+  { icon: <Armchair className="h-5 w-5" aria-hidden="true" />, title: '50 kursi penonton', detail: 'Tata letak fleksibel yang bisa diatur ulang menyesuaikan format acaramu.' },
+  { icon: <Gavel className="h-5 w-5" aria-hidden="true" />, title: 'Meja juri', detail: 'Siap dipakai khusus untuk kebutuhan kompetisi, audisi, lomba, atau ujian kenaikan kelas.' },
 ];
 
 export function CommunityFacilities() {
@@ -17,13 +17,13 @@ export function CommunityFacilities() {
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
-            Semua sudah disiapkan.
+            Tinggal bawa konsep, perlengkapannya kami bantu siapkan
           </h2>
           <p className="mt-4 max-w-[65ch] text-base leading-7 text-[var(--wf-ink-muted)]">
-            Dari panggung sampai meja juri, fasilitas siap pakai tanpa biaya sewa.
+            Dari pilihan area acara sampai peralatan teknis, fasilitas dasar siap dipakai tanpa biaya sewa.
           </p>
           <p className="mt-3 max-w-[65ch] text-sm leading-7 text-[var(--wf-ink-muted)]">
-            Berlaku sesuai review dan jadwal. Kamu cukup fokus menyiapkan konsep acara.
+            Jenis fasilitas seperti panggung dan sound system menyesuaikan area pilihanmu, hasil review tim, dan jadwal yang tersedia.
           </p>
         </div>
 

@@ -64,10 +64,10 @@ export function CommunityNews() {
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[var(--wf-ink)]">
-            Kabar terbaru dari Metmal Bekasi.
+            Kabar terbaru dari Metmal Bekasi
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
-            Informasi kegiatan, promo, dan pengumuman seputar Metropolitan Mall Bekasi.
+            Info kegiatan mall, komunitas, hingga program tenant Metmal Bekasi.
           </p>
         </div>
 

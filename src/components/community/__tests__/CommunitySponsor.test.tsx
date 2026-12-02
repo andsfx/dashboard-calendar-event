@@ -26,7 +26,7 @@ describe('CommunitySponsor', () => {
 
   it('renders the sponsor heading', () => {
     renderWithRouter()
-    expect(screen.getByRole('heading', { name: 'Dukungan promosi sampai Lead Sponsor.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dukungan promosi sampai peluang Lead Sponsor' })).toBeInTheDocument()
   })
 
   it('links to the existing /sponsor route', () => {
@@ -37,6 +37,6 @@ describe('CommunitySponsor', () => {
 
   it('states that sponsor support is reviewed and not automatic', () => {
     renderWithRouter()
-    expect(screen.getByText(/ditentukan melalui review\. Sponsor tidak otomatis tersedia\./)).toBeInTheDocument()
+    expect(screen.getByText(/bukan dana tunai dari mall\. Ketersediaannya mengikuti hasil review\./)).toBeInTheDocument()
   })
 })

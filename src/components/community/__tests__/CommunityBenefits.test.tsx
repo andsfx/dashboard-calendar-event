@@ -15,24 +15,24 @@ function renderWithRouter() {
 describe('CommunityBenefits', () => {
   it('renders section heading', () => {
     renderWithRouter()
-    expect(screen.getByText('Keuntungan mengadakan acara di Metmal.')).toBeInTheDocument()
+    expect(screen.getByText('Kenapa banyak yang pilih bikin acara di Metmal Bekasi')).toBeInTheDocument()
   })
 
   it('renders all benefit cards', () => {
     renderWithRouter()
-    expect(screen.getByText('Dukungan promosi')).toBeInTheDocument()
-    expect(screen.getByText('Jejaring antarpenyelenggara')).toBeInTheDocument()
-    expect(screen.getByText('Venue dan peralatan tanpa biaya sewa')).toBeInTheDocument()
+    expect(screen.getByText('Dibantu promosi')).toBeInTheDocument()
+    expect(screen.getByText('Jejaring & kolaborasi')).toBeInTheDocument()
+    expect(screen.getByText('Area & fasilitas tanpa biaya sewa')).toBeInTheDocument()
   })
 
   it('renders benefit descriptions', () => {
     renderWithRouter()
-    expect(screen.getByText(/Acara kamu dipromosikan lewat media sosial/)).toBeInTheDocument()
+    expect(screen.getByText(/Materi promosi dari acaramu kami bantu tayangkan/)).toBeInTheDocument()
   })
 
   it('renders support copy', () => {
     renderWithRouter()
-    expect(screen.getByText(/Selain venue, acara kamu juga dibantu promosi/)).toBeInTheDocument()
+    expect(screen.getByText(/Bukan cuma dapat tempat, acaramu juga ikut kami bantu ramaikan/)).toBeInTheDocument()
   })
 
   it('no longer carries the sponsor opportunity, which lives in its own section', () => {

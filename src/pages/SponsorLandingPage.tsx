@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, FileText, Handshake, MapPin, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CalendarDays, CheckCircle2, FileText, Handshake, MapPin, MessageCircle, RefreshCw } from 'lucide-react';
 import type { EventProposalEvent } from '../types';
 import { fetchSponsorEventsWithProposals, submitSponsorLead } from '../utils/domainApi';
 import { ApiError } from '../lib/rest';
 import { validateEmail, validatePhone } from '../utils/validation';
+import { MARCOMM_WHATSAPP } from '../constants/sop';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { Button } from '../components/shadcn/button';
@@ -41,8 +44,8 @@ const labelClass = 'mb-1.5 block! text-xs font-semibold leading-normal text-[var
 
 export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
   usePageMeta({
-    title: 'Mitra dan sponsor - Metropolitan Mall Bekasi',
-    description: 'Ajukan proposal event dan jadi mitra sponsor Metropolitan Mall Bekasi.',
+    title: 'Peluang sponsorship - Metropolitan Mall Bekasi',
+    description: 'Dukung event pilihan di Metropolitan Mall Bekasi. Kirim minat sponsorship brand Anda dan tim Marcomm akan menindaklanjuti paketnya.',
   });
 
   const [items, setItems] = useState<EventProposalEvent[]>([]);
@@ -52,10 +55,18 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
   const [form, setForm] = useState<LeadForm>({ ...INITIAL_FORM });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
+  const [submitErrorKind, setSubmitErrorKind] = useState<'network' | 'rate' | 'invalid' | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const eventsWithProposals = useMemo(() => items.filter(i => i.proposal.fileUrl), [items]);
+  const selectedEvent = eventsWithProposals.find(({ event }) => event.id === form.eventId)?.event ?? null;
+  useUnsavedChangesGuard(
+    !submitted && Boolean(
+      form.eventId || form.companyName.trim() || form.contactName.trim() ||
+      form.phone.trim() || form.email.trim() || form.message.trim(),
+    ),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +86,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
   const setField = (key: keyof LeadForm, value: string) => {
     setForm(prev => ({ ...prev, [key]: value }));
     setSubmitError('');
+    setSubmitErrorKind(null);
     setFieldErrors(prev => {
       if (!prev[key]) return prev;
       const updated = { ...prev };
@@ -86,22 +98,20 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errors: Record<string, string> = {};
-    if (!form.eventId) errors.eventId = 'Pilih event terlebih dahulu.';
-    if (!form.companyName.trim()) errors.companyName = 'Nama brand / perusahaan wajib diisi.';
-    else if (form.companyName.trim().length > 200) errors.companyName = 'Terlalu panjang (maksimal 200 karakter).';
-    if (!form.contactName.trim()) errors.contactName = 'Nama PIC wajib diisi.';
-    if (!form.phone.trim()) errors.phone = 'Nomor WhatsApp wajib diisi.';
+    if (!form.eventId) errors.eventId = 'Pilih salah satu event yang ingin Anda dukung terlebih dahulu.';
+    if (form.companyName.trim().length < 2) errors.companyName = 'Nama brand atau perusahaan wajib diisi (minimal 2 karakter).';
+    else if (form.companyName.trim().length > 200) errors.companyName = 'Nama brand terlalu panjang, maksimal 200 karakter.';
+    if (form.contactName.trim().length < 3) errors.contactName = 'Nama lengkap PIC wajib diisi (minimal 3 karakter).';
+    if (!form.phone.trim()) errors.phone = 'Masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890).';
     else {
       const phoneResult = validatePhone(form.phone);
-      if (!phoneResult.valid && phoneResult.error) errors.phone = phoneResult.error;
+      if (!phoneResult.valid) errors.phone = 'Masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890).';
     }
-    if (form.email.trim()) {
-      const emailResult = validateEmail(form.email);
-      if (!emailResult.valid && emailResult.error) errors.email = emailResult.error;
-    }
+    if (!form.email.trim()) errors.email = 'Masukkan alamat email yang valid agar kami bisa mengirimkan penawaran.';
+    else if (!validateEmail(form.email).valid) errors.email = 'Masukkan alamat email yang valid agar kami bisa mengirimkan penawaran.';
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setSubmitError('Periksa kolom yang ditandai, lalu kirim ulang.');
+      setSubmitError('');
       return;
     }
     setSubmitting(true);
@@ -117,8 +127,16 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
       });
       setSubmitted(true);
     } catch (err) {
-      // 400 validasi / 429 rate limit / 500 — tampilkan pesan dari server
-      setSubmitError(err instanceof ApiError ? err.message : 'Gagal mengirim minat dukungan. Coba lagi nanti.');
+      const code = err instanceof ApiError ? err.code : undefined;
+      if (code === '429') {
+        setSubmitErrorKind('rate');
+      } else if (code === '400' || code === '422') {
+        setSubmitErrorKind('invalid');
+        setSubmitError(err instanceof ApiError ? err.message : '');
+      } else {
+        setSubmitErrorKind('network');
+        setSubmitError(err instanceof ApiError ? err.message : '');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -139,9 +157,13 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
       <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 outline-none">
         {/* Hero */}
         <RevealSection as="div" className="mb-10 max-w-3xl" refreshKey={eventsWithProposals.length}>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Dukungan sponsorship</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Peluang sponsorship</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Dukung event pilihan di Metropolitan Mall Bekasi</h1>
           <p className="mt-3 text-base leading-7 text-[var(--wf-ink-muted)]">
-            Dapatkan dukungan sponsorship untuk event komunitasmu. Kami bantu hubungkan dengan brand dan tenant yang relevan.
+            Ekspos brand Anda di hadapan ribuan pengunjung mall. Pilih event yang sesuai dengan target audiens Anda, lalu kirim minat sponsorship untuk kami tindak lanjuti.
+          </p>
+          <p className="mt-4 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-3 text-sm leading-6 text-[var(--wf-ink-muted)]">
+            Mengirim formulir ini merupakan pernyataan minat awal, bukan komitmen transaksi langsung. Tim kami akan mengirimkan detail paket dan berdiskusi bersama Anda.
           </p>
         </RevealSection>
 
@@ -183,8 +205,19 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wf-board-2)]">
               <Handshake className="h-7 w-7 text-[var(--wf-ink-muted)]" />
             </div>
-            <p className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">Belum ada event dengan proposal sponsor</p>
-            <p className="mt-1 max-w-md text-sm text-[var(--wf-ink-muted)]">Peluang sponsorship akan muncul di sini. Sementara itu, hubungi tim Marcomm Metropolitan Mall Bekasi untuk penawaran kerja sama.</p>
+            <p className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">Belum ada Proposal Event yang sedang dibuka</p>
+            <p className="mt-1 max-w-md text-sm leading-6 text-[var(--wf-ink-muted)]">
+              Ingin berdiskusi soal peluang sponsorship umum?{' '}
+              <a
+                href={MARCOMM_WHATSAPP.andy}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[var(--wf-accent)] hover:underline"
+              >
+                Hubungi tim kami via WhatsApp
+              </a>
+              .
+            </p>
           </div>
         )}
 
@@ -232,39 +265,71 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
             interaktif tidak boleh di dalam wrapper reveal. */}
         {!isLoading && !fetchError && eventsWithProposals.length > 0 && (
         <div id="sponsor-form" className="mx-auto mt-14 max-w-2xl scroll-mt-24">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Tertarik mendukung event?</h2>
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Kirim minat sponsorship Anda</h2>
             <p className="mt-2 text-sm leading-6 text-[var(--wf-ink-muted)]">
-              Isi form di bawah. Tim Marcomm Metropolitan Mall Bekasi akan menghubungi kamu dalam 5 hari kerja.
+              Isi formulir di bawah. Tim Marketing Communications Metropolitan Mall Bekasi akan menghubungi Anda untuk membahas detail paket dan manfaat kolaborasi.
             </p>
             {submitted ? (
-              <div className="rounded-3xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-8 text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)]">
-                  <CheckCircle2 className="h-8 w-8 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" />
-                </div>
-                <h3 className="mt-5 text-2xl font-bold text-[var(--wf-ink)]">Minat dukungan terkirim!</h3>
+              <div className="rounded-3xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-8">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] px-3 py-1 text-xs font-bold text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  Minat Diterima
+                </span>
+                <h3 className="mt-4 text-2xl font-bold leading-tight text-[var(--wf-ink)]">Terima kasih! Minat sponsorship Anda sudah kami terima</h3>
                 <p className="mt-3 text-sm leading-7 ui-text-secondary">
-                  Terima kasih! Tim Marcomm kami akan meninjau dan menghubungi kamu dalam 5 hari kerja.
+                  Tim Marketing Communications Metropolitan Mall Bekasi telah mencatat minat dukungan dari {form.companyName.trim() || 'brand Anda'}
+                  {selectedEvent ? ` untuk ${selectedEvent.acara}` : ''}. Kami akan menghubungi {form.contactName.trim() || 'PIC Anda'} lewat WhatsApp atau email dalam 2 hari kerja untuk membahas detail paket dan manfaat kolaborasi.
                 </p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => { setSubmitted(false); setForm({ ...INITIAL_FORM }); }}
-                  className="mt-6 h-auto items-center gap-2 rounded-full border! border-[var(--wf-rule)]! px-5 py-2.5 text-sm font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]! active:translate-y-0!"
-                >
-                  Kirim minat dukungan lain
-                </Button>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <a
+                    href={`${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(
+                      `Halo tim Marcomm Metmal Bekasi, saya ${form.contactName.trim()} dari ${form.companyName.trim()} baru saja mengirim minat sponsorship${selectedEvent ? ` untuk event ${selectedEvent.acara}` : ''} lewat website. Mohon infonya untuk diskusi paket lebih lanjut.`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    Hubungi tim via WhatsApp
+                  </a>
+                  <Link
+                    to="/events"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline"
+                  >
+                    Lihat event lainnya
+                  </Link>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="rounded-3xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6 sm:p-8">
-                {submitError && (
-                  <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-400" role="alert">
+                {submitErrorKind === 'network' && (
+                  <div className="mb-4 rounded-xl border border-[var(--wf-error)] bg-[var(--wf-board-2)] px-4 py-3" role="alert">
+                    <p className="text-sm font-bold text-[var(--wf-ink)]">Pengajuan belum berhasil terkirim</p>
+                    <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+                      {submitError || 'Koneksi ke server sedang terganggu. Isian formulir di halaman ini belum hilang, silakan coba kirim ulang beberapa saat lagi.'}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-3">
+                      <a href={MARCOMM_WHATSAPP.andy} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline">
+                        Hubungi tim via WhatsApp
+                      </a>
+                    </div>
+                  </div>
+                )}
+                {submitErrorKind === 'rate' && (
+                  <div className="mb-4 rounded-xl border border-[var(--wf-error)] bg-[var(--wf-board-2)] px-4 py-3" role="alert">
+                    <p className="text-sm font-bold text-[var(--wf-ink)]">Terlalu banyak percobaan pengiriman</p>
+                    <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">Mohon tunggu sekitar 1 menit sebelum mengirim pengajuan berikutnya.</p>
+                  </div>
+                )}
+                {submitErrorKind === 'invalid' && submitError && (
+                  <div className="mb-4 rounded-xl border border-[var(--wf-error)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink)]" role="alert">
                     {submitError}
                   </div>
                 )}
 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="sp-event" className={labelClass}>Pilih event <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
+                    <Label htmlFor="sp-event" className={labelClass}>Pilih event yang diminati <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                     <NativeSelect
                       id="sp-event"
                       value={form.eventId}
@@ -272,16 +337,21 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       required
                       className="w-full [&>select]:h-auto [&>select]:rounded-2xl [&>select]:border-[var(--wf-rule)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:focus-visible:ring-2! [&>select]:focus-visible:ring-[var(--brand-tosca)]!"
                       aria-invalid={!!fieldErrors.eventId}
+                      aria-describedby={fieldErrors.eventId ? 'sp-event-err' : 'sp-event-hint'}
                     >
-                      <option value="">Pilih event…</option>
+                      <option value="">Pilih event dengan Proposal Event</option>
                       {eventsWithProposals.map(({ event }) => (
                         <option key={event.id} value={event.id}>
                           {formatEventDate(event.dateStr)} · {event.acara}
                         </option>
                       ))}
                     </NativeSelect>
-                    {fieldErrors.eventId && (
-                      <p className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.eventId}</p>
+                    {fieldErrors.eventId ? (
+                      <p id="sp-event-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.eventId}</p>
+                    ) : (
+                      <p id="sp-event-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">
+                        Menampilkan daftar event terbuka yang sudah dilengkapi Proposal Event. Tombol unduh proposal ada di kartu event di atas.
+                      </p>
                     )}
                   </div>
 
@@ -291,78 +361,93 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       id="sp-company"
                       value={form.companyName}
                       onChange={e => setField('companyName', e.target.value)}
-                      placeholder="Contoh: PT Maju Jaya"
+                      placeholder="Contoh: PT Maju Bersama atau Kopi Kenangan"
                       required
                       className={inputClass}
                       aria-invalid={!!fieldErrors.companyName}
+                      aria-describedby={fieldErrors.companyName ? 'sp-company-err' : 'sp-company-hint'}
                     />
-                    {fieldErrors.companyName && (
-                      <p className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.companyName}</p>
+                    {fieldErrors.companyName ? (
+                      <p id="sp-company-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.companyName}</p>
+                    ) : (
+                      <p id="sp-company-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Tulis nama brand, perusahaan, atau agensi yang Anda wakili.</p>
                     )}
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <Label htmlFor="sp-pic" className={labelClass}>Nama PIC <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
+                      <Label htmlFor="sp-pic" className={labelClass}>Nama lengkap PIC <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                       <Input
                         id="sp-pic"
                         value={form.contactName}
                         onChange={e => setField('contactName', e.target.value)}
-                        placeholder="Contoh: Rani Putri"
+                        placeholder="Contoh: Dimas Pratama"
                         required
                         className={inputClass}
                         aria-invalid={!!fieldErrors.contactName}
+                        aria-describedby={fieldErrors.contactName ? 'sp-pic-err' : 'sp-pic-hint'}
                       />
-                      {fieldErrors.contactName && (
-                        <p className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.contactName}</p>
+                      {fieldErrors.contactName ? (
+                        <p id="sp-pic-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.contactName}</p>
+                      ) : (
+                        <p id="sp-pic-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Nama penanggung jawab yang akan berdiskusi dengan tim kami.</p>
                       )}
                     </div>
                     <div>
-                      <Label htmlFor="sp-phone" className={labelClass}>Nomor WhatsApp <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
+                      <Label htmlFor="sp-phone" className={labelClass}>Nomor WhatsApp aktif <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                       <Input
                         id="sp-phone"
                         value={form.phone}
                         onChange={e => setField('phone', e.target.value)}
-                        placeholder="Contoh: 08123456789"
+                        placeholder="Contoh: 081234567890"
                         type="tel"
                         autoComplete="tel"
                         required
                         className={inputClass}
                         aria-invalid={!!fieldErrors.phone}
+                        aria-describedby={fieldErrors.phone ? 'sp-phone-err' : 'sp-phone-hint'}
                       />
-                      {fieldErrors.phone && (
-                        <p className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.phone}</p>
+                      {fieldErrors.phone ? (
+                        <p id="sp-phone-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.phone}</p>
+                      ) : (
+                        <p id="sp-phone-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Tim kami akan menghubungi nomor ini untuk diskusi paket sponsorship.</p>
                       )}
                     </div>
                   </div>
 
                   <div>
-                    <Label htmlFor="sp-email" className={labelClass}>Email</Label>
+                    <Label htmlFor="sp-email" className={labelClass}>Alamat email bisnis <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                     <Input
                       id="sp-email"
                       value={form.email}
                       onChange={e => setField('email', e.target.value)}
-                      placeholder="Contoh: rani@perusahaan.com"
+                      placeholder="Contoh: dimas@perusahaan.co.id"
                       type="email"
                       autoComplete="email"
+                      required
                       className={inputClass}
                       aria-invalid={!!fieldErrors.email}
+                      aria-describedby={fieldErrors.email ? 'sp-email-err' : 'sp-email-hint'}
                     />
-                    {fieldErrors.email && (
-                      <p className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.email}</p>
+                    {fieldErrors.email ? (
+                      <p id="sp-email-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.email}</p>
+                    ) : (
+                      <p id="sp-email-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Digunakan untuk pengiriman deck penawaran atau proposal lanjutan.</p>
                     )}
                   </div>
 
                   <div>
-                    <Label htmlFor="sp-message" className={labelClass}>Pesan</Label>
+                    <Label htmlFor="sp-message" className={labelClass}>Catatan atau pertanyaan tambahan</Label>
                     <Textarea
                       id="sp-message"
                       value={form.message}
                       onChange={e => setField('message', e.target.value)}
                       rows={4}
-                      placeholder="Ceritakan ketertarikan kamu (opsional)"
+                      placeholder="Contoh: Kami tertarik aktivasi sampling produk dan logo di backdrop utama"
                       className={`${inputClass} resize-none`}
+                      aria-describedby="sp-message-hint"
                     />
+                    <p id="sp-message-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Opsional. Ceritakan kebutuhan eksposur atau ide kolaborasi brand Anda.</p>
                   </div>
 
                   <Button
@@ -374,12 +459,12 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                     {submitting ? (
                       <>
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                        Mengirim…
+                        Mengirim minat...
                       </>
                     ) : (
                       <>
                         <Handshake className="h-4 w-4" aria-hidden="true" />
-                        Kirim minat dukungan
+                        Kirim minat sponsorship
                       </>
                     )}
                   </Button>

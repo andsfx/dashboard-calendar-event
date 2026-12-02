@@ -81,7 +81,7 @@ describe('ExhibitionsLandingPage (Kolaborasi)', () => {
     );
     await waitFor(() => expect(screen.getByText('Sarapan di Metmal')).toBeInTheDocument());
     expect(screen.getByRole('link', { name: /Lihat detail & gabung/ })).toHaveAttribute('href', '/kolaborasi/sarapan-di-metmal');
-    expect(screen.getByText('Dibuka untuk Kolaborasi')).toBeInTheDocument();
+    expect(screen.getByText('Pendaftaran Dibuka')).toBeInTheDocument();
   });
 
   it('memilih slot lalu mengirim pengajuan dan menampilkan kode referensi', async () => {
@@ -116,18 +116,18 @@ describe('ExhibitionsLandingPage (Kolaborasi)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Pilih tanggal ini' }));
     expect(screen.getByText(/Tanggal sudah dipilih/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Pilih tanggal yang diminati/)).toHaveValue('slot-1');
+    expect(screen.getByLabelText(/Pilih slot \/ kategori partisipasi/)).toHaveValue('slot-1');
 
-    await user.type(screen.getByLabelText(/Nama komunitas, brand, atau tim/), 'Komunitas Senam Bekasi');
+    await user.type(screen.getByLabelText(/Nama brand \/ komunitas \/ UMKM/), 'Komunitas Senam Bekasi');
     await user.type(
-      screen.getByLabelText(/Ceritakan rencana kegiatan Anda/),
+      screen.getByLabelText(/Gambaran produk \/ aktivitas/),
       'Kami ingin mengadakan senam bersama selama 45 menit untuk keluarga.',
     );
     await user.type(screen.getByLabelText(/Nama lengkap PIC/), 'Rani');
     await user.type(screen.getByLabelText(/Nomor WhatsApp aktif/), '081234567890');
-    await user.click(screen.getByRole('button', { name: /Kirim Pengajuan Kolaborasi/ }));
+    await user.click(screen.getByRole('button', { name: /Daftar program kolaborasi/ }));
 
-    await waitFor(() => expect(screen.getByText('Pengajuan Anda Sudah Kami Terima!')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Pendaftaranmu untuk Sarapan di Metmal sudah masuk!')).toBeInTheDocument());
     expect(screen.getByText('KOL-2611-A4F2')).toBeInTheDocument();
 
     const submitted = calls.find(call => call.url.includes('/exhibition-leads'));
@@ -188,7 +188,7 @@ describe('ExhibitionsLandingPage (Kolaborasi)', () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByText('Slot periode ini sudah penuh')).toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: /Kirim Pengajuan Kolaborasi/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Daftar program kolaborasi/ })).not.toBeInTheDocument();
   });
 
   it('menutup formulir saat program sudah selesai', async () => {
@@ -209,6 +209,6 @@ describe('ExhibitionsLandingPage (Kolaborasi)', () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByText('Program Telah Selesai')).toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: /Kirim Pengajuan Kolaborasi/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Daftar program kolaborasi/ })).not.toBeInTheDocument();
   });
 });

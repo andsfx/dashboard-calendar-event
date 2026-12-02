@@ -6,15 +6,15 @@ import { CommunitySteps } from '../CommunitySteps'
 describe('CommunitySteps', () => {
   it('renders section heading', () => {
     render(<CommunitySteps />)
-    expect(screen.getByText('Cukup 4 langkah untuk mendaftar.')).toBeInTheDocument()
+    expect(screen.getByText('Cuma 4 langkah biar acaramu tayang di sini')).toBeInTheDocument()
   })
 
   it('renders all 4 steps', () => {
     render(<CommunitySteps />)
-    expect(screen.getByText('Daftar dan kirim')).toBeInTheDocument()
-    expect(screen.getByText('Review tim mall')).toBeInTheDocument()
-    expect(screen.getByText('Konfirmasi dan persiapan')).toBeInTheDocument()
-    expect(screen.getByText('Hari H')).toBeInTheDocument()
+    expect(screen.getByText('Kirim konsep acaramu')).toBeInTheDocument()
+    expect(screen.getByText('Review tim Metmal Bekasi')).toBeInTheDocument()
+    expect(screen.getByText('Jadwal resmi terkunci')).toBeInTheDocument()
+    expect(screen.getByText('Hari H, acara jalan')).toBeInTheDocument()
   })
 
   it('renders step numbers', () => {
@@ -27,7 +27,7 @@ describe('CommunitySteps', () => {
 
   it('renders step descriptions', () => {
     render(<CommunitySteps />)
-    expect(screen.getByText(/Pilih tipe organisasi, isi formulir pendaftaran/)).toBeInTheDocument()
-    expect(screen.getByText(/Tim kami meninjau pengajuan dalam 5 hari kerja/)).toBeInTheDocument()
+    expect(screen.getByText(/Pilih tipe organisasi, isi formulir, lalu tulis konsep/)).toBeInTheDocument()
+    expect(screen.getByText(/Tim kami meninjau kecocokan konsep dan mengecek jadwal dalam 5 hari kerja/)).toBeInTheDocument()
   })
 })

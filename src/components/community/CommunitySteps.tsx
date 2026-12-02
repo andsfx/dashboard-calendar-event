@@ -1,10 +1,11 @@
 import { RevealSection } from './CommunityRevealPrimitives';
+import { MIN_RECOMMENDED_DAYS } from '../../constants/sop';
 
 const STEPS: Array<{ num: string; title: string; desc: string }> = [
-  { num: '01', title: 'Daftar dan kirim', desc: 'Pilih tipe organisasi, isi formulir pendaftaran, dan tulis rencana acara kamu.' },
-  { num: '02', title: 'Review tim mall', desc: 'Tim kami meninjau pengajuan dalam 5 hari kerja. PIC dihubungi untuk diskusi jadwal.' },
-  { num: '03', title: 'Konfirmasi dan persiapan', desc: 'Setelah jadwal disetujui, kami siapkan venue dan peralatan sesuai kesepakatan.' },
-  { num: '04', title: 'Hari H', desc: 'Acara dimulai. Kamu fokus menjalankan kegiatan, tim kami mendukung kebutuhan teknis.' },
+  { num: '01', title: 'Kirim konsep acaramu', desc: `Pilih tipe organisasi, isi formulir, lalu tulis konsep beserta preferensi area dan tanggal. Disarankan mengajukan minimal ${MIN_RECOMMENDED_DAYS} hari sebelum acara.` },
+  { num: '02', title: 'Review tim Metmal Bekasi', desc: 'Tim kami meninjau kecocokan konsep dan mengecek jadwal dalam 5 hari kerja. Penanggung jawab acara (PIC) akan kami hubungi lewat WhatsApp untuk diskusi.' },
+  { num: '03', title: 'Jadwal resmi terkunci', desc: 'Tanggal, area, dan daftar fasilitas resmi dikunci setelah ada konfirmasi bersama. Tim kami langsung bantu persiapannya.' },
+  { num: '04', title: 'Hari H, acara jalan', desc: 'Kamu fokus menjalankan kegiatan dan bikin pengunjung senang, sementara tim kami mendukung kebutuhan teknis sesuai kesepakatan.' },
 ];
 
 export function CommunitySteps() {
@@ -13,7 +14,7 @@ export function CommunitySteps() {
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
-            Cukup 4 langkah untuk mendaftar.
+            Cuma 4 langkah biar acaramu tayang di sini
           </h2>
         </div>
 

@@ -9,6 +9,11 @@ import { RevealSection } from './CommunityRevealPrimitives';
 import { PhotoLightbox } from '../media/PhotoLightbox';
 import { thumbUrl } from '../../utils/imageOptim';
 import { fetchAreaPhotos } from '../../utils/domainApi';
+import { MARCOMM_WHATSAPP } from '../../constants/sop';
+
+const AREA_INQUIRY_URL = `${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(
+  'Halo tim Marcomm Metmal Bekasi, saya ingin tanya foto & kapasitas area acara.',
+)}`;
 
 interface Props {
   areas: EventArea[];
@@ -128,10 +133,10 @@ export function CommunityEventAreas({ areas, isLoading = false }: Props) {
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
           <div className="max-w-xl">
             <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
-              Area di Metropolitan Mall Bekasi
+              Pilihan area acara di Metropolitan Mall Bekasi
             </h2>
             <p className="mt-4 text-base leading-7 text-[var(--wf-ink-muted)]">
-              Pilihan Area acara yang tersedia di Metropolitan Mall Bekasi.
+              Sesuaikan ruang indoor atau outdoor dengan konsep dan skala acaramu.
             </p>
           </div>
 
@@ -159,6 +164,16 @@ export function CommunityEventAreas({ areas, isLoading = false }: Props) {
                         </div>
                         {area.description && (
                           <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--wf-ink-muted)]">{area.description}</p>
+                        )}
+                        {photoCount === 0 && (
+                          <a
+                            href={AREA_INQUIRY_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--wf-accent)] underline-offset-2 hover:underline"
+                          >
+                            Tanya foto &amp; kapasitas
+                          </a>
                         )}
                       </figcaption>
                     </figure>

@@ -15,8 +15,8 @@ interface Props {
  */
 export function RegistrationPage({ isDark, onToggleDark }: Props) {
   usePageMeta({
-    title: 'Daftar komunitas - Metropolitan Mall Bekasi',
-    description: 'Daftarkan komunitas atau organisasimu untuk berkolaborasi dengan Metropolitan Mall Bekasi.',
+    title: 'Ajukan acara - Metropolitan Mall Bekasi',
+    description: 'Ajukan konsep acaramu di venue dan area gratis Metropolitan Mall Bekasi. Tim kami meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja.',
   });
 
   return (
@@ -31,9 +31,9 @@ export function RegistrationPage({ isDark, onToggleDark }: Props) {
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
       <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 pb-16 sm:px-6 outline-none">
         <RevealSection as="div" className="pt-10">
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--wf-ink)] sm:text-4xl">Daftarkan event komunitas di Metropolitan Mall Bekasi</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--wf-ink)] sm:text-4xl">Ajukan acaramu di Metmal Bekasi</h1>
           <p className="mt-3 text-sm leading-7 ui-text-secondary">
-            Terbuka untuk semua jenis komunitas yang ingin mengadakan event di Metropolitan Mall Bekasi. Isi datanya, pendaftaran kamu akan kami tinjau secepatnya. Tim kami akan menghubungi kamu untuk langkah selanjutnya.
+            Isi formulir ini untuk mengajukan konsep dan preferensi tanggalmu. Terbuka untuk semua komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi. Tim kami akan meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja sebelum jadwal resmi dikunci.
           </p>
         </RevealSection>
 

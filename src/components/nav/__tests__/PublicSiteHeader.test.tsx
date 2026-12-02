@@ -96,21 +96,21 @@ describe('PublicSiteHeader', () => {
     expect(current).toHaveLength(1);
   });
 
-  it('merender CTA Daftar event ke /daftar dan menghilangkannya di /daftar', async () => {
+  it('merender CTA Ajukan event ke /daftar dan menghilangkannya di /daftar', async () => {
     const user = userEvent.setup();
     const gallery = renderHeader({ path: '/gallery' });
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Daftar event' })).toHaveAttribute(
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Ajukan event' })).toHaveAttribute(
       'href',
       '/daftar',
     );
     gallery.unmount();
 
     renderHeader({ path: '/daftar' });
-    expect(screen.queryByRole('link', { name: 'Daftar event' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Ajukan event' })).toBeNull();
 
     const panel = await openPanel(user);
-    expect(within(panel).queryByRole('link', { name: 'Daftar event' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Daftar event' })).toBeNull();
+    expect(within(panel).queryByRole('link', { name: 'Ajukan event' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Ajukan event' })).toBeNull();
   });
 
   it('memanggil onToggleDark dan memakai label toggle berbahasa Indonesia', async () => {

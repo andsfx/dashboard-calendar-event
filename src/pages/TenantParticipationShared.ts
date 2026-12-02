@@ -7,16 +7,16 @@ import type {
 import { formatDateRange } from '../utils/eventUtils';
 
 export const KIND_OPTIONS: { value: TenantParticipationKind; label: string; hint: string }[] = [
-  { value: 'booth', label: 'Open booth', hint: 'Berjualan atau promosi di area event' },
-  { value: 'voucher', label: 'Voucher', hint: 'Diskon atau penawaran khusus untuk pengunjung event' },
-  { value: 'both', label: 'Keduanya', hint: 'Booth sekaligus voucher untuk event yang sama' },
+  { value: 'booth', label: 'Open Booth', hint: 'Berjualan atau promosi di area event' },
+  { value: 'voucher', label: 'Voucher Promo', hint: 'Diskon atau penawaran khusus untuk pengunjung event' },
+  { value: 'both', label: 'Open Booth & Voucher Promo', hint: 'Booth sekaligus voucher untuk event yang sama' },
 ];
 
 export const STATUS_LABELS: Record<TenantParticipationStatus, string> = {
-  pending: 'Menunggu tinjauan',
+  pending: 'Menunggu Review',
   contacted: 'Sedang dihubungi tim',
   approved: 'Disetujui',
-  rejected: 'Ditolak',
+  rejected: 'Belum Dapat Diproses',
 };
 
 /** Nada status di panel cek — satu kelas per status, bukan warna acak. */

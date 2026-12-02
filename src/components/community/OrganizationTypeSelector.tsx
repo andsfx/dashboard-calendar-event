@@ -18,14 +18,14 @@ const TONE_CLASS: Record<OrgTypeOption['tone'], string> = {
 };
 
 const ORG_TYPES: OrgTypeOption[] = [
-  { value: 'community', description: 'Musik, tari, seni, gim, hobi, dan lainnya', icon: Users, tone: 'tosca' },
+  { value: 'community', description: 'Musik, tari, seni, olahraga, gim, hobi, dan lainnya', icon: Users, tone: 'tosca' },
   { value: 'school', description: 'Pihak resmi SD, SMP, SMA, dan kampus', icon: GraduationCap, tone: 'tosca' },
-  { value: 'company', description: 'Korporat, UMKM, dan usaha rintisan', icon: Building2, tone: 'pink' },
-  { value: 'eo', description: 'EO profesional dan lepas', icon: PartyPopper, tone: 'pink' },
+  { value: 'company', description: 'Korporat, UMKM, dan startup', icon: Building2, tone: 'pink' },
+  { value: 'eo', description: 'EO profesional maupun independen', icon: PartyPopper, tone: 'pink' },
   { value: 'campus', description: 'OSIS, BEM, UKM, dan himpunan', icon: School, tone: 'tosca' },
   { value: 'government', description: 'Dinas, kementerian, dan BUMN', icon: Landmark, tone: 'pink' },
   { value: 'ngo', description: 'Nirlaba, sosial, dan kemanusiaan', icon: Heart, tone: 'tosca' },
-  { value: 'other', description: 'Tipe organisasi lain', icon: MoreHorizontal, tone: 'muted' },
+  { value: 'other', description: 'Di luar kategori di atas', icon: MoreHorizontal, tone: 'muted' },
 ];
 
 interface Props {
@@ -118,7 +118,7 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
       </div>
       {value === '' && (
         <p className="text-xs text-[var(--wf-ink-muted)]">
-          Pilih salah satu tipe organisasi di atas untuk membuka kolom pengisian data.
+          Pilih salah satu tipe organisasimu di atas untuk membuka formulir (pengisian cuma sekitar 3 menit).
         </p>
       )}
       {error && (

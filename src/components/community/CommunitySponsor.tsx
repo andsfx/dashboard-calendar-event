@@ -12,11 +12,14 @@ export function CommunitySponsor() {
   return (
     <RevealSection id="sponsor" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto flex max-w-7xl flex-col items-start gap-5">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--wf-ink-muted)]">
+          Peluang tambahan (opsional)
+        </p>
         <h2 className="max-w-2xl text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
-          Dukungan promosi sampai Lead Sponsor.
+          Dukungan promosi sampai peluang Lead Sponsor
         </h2>
         <p className="max-w-[60ch] text-base leading-7 text-[var(--wf-ink-muted)]">
-          Kami bantu menghubungkan acara kamu dengan mitra dan tenant yang sesuai.
+          Kami bisa bantu menghubungkan acaramu dengan mitra atau tenant yang sejalan untuk kolaborasi promosi maupun peluang Lead Sponsor.
         </p>
         <Button
           asChild
@@ -25,7 +28,7 @@ export function CommunitySponsor() {
           <Link to="/sponsor">Lihat peluang Lead Sponsor</Link>
         </Button>
         <p className="max-w-[60ch] text-sm leading-6 text-[var(--wf-ink-muted)]">
-          Bentuk dukungan dan peluang sponsor ditentukan melalui review. Sponsor tidak otomatis tersedia.
+          Dukungan sponsor berbentuk kolaborasi promosi atau koneksi mitra, bukan dana tunai dari mall. Ketersediaannya mengikuti hasil review.
         </p>
       </div>
     </RevealSection>

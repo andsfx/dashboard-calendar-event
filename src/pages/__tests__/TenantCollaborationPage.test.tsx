@@ -55,8 +55,8 @@ const areasRoute = { '/api/v1/areas': { body: { success: true, data: { areas: []
  */
 const ASYNC_TIMEOUT = 4_000;
 
-/** Combobox "Nama tenant" — halaman juga punya <select> jenis kegiatan. */
-const geraiPicker = () => screen.getByRole('combobox', { name: /Nama tenant/ });
+/** Combobox pencarian gerai — halaman juga punya <select> jenis kegiatan. */
+const geraiPicker = () => screen.getByRole('combobox', { name: /Cari nama gerai/ });
 
 describe('TenantCollaborationPage — pemilihan tenant', () => {
   it('form interaktif berada di luar subtree animasi reveal', async () => {
@@ -97,7 +97,7 @@ describe('TenantCollaborationPage — pemilihan tenant', () => {
     await user.click(option);
 
     await waitFor(() => expect(geraiPicker()).toHaveValue('Kopi Kenangan'), { timeout: ASYNC_TIMEOUT });
-    expect(screen.getByLabelText(/Nomor unit atau lot/)).toHaveValue('16 II');
+    expect(screen.getByLabelText(/Lokasi \/ Lantai Gerai/)).toHaveValue('16 II');
     expect(screen.getByLabelText(/Kategori tenant/)).toHaveValue('FOOD & BEVERAGE');
     expect(screen.getByText(/FOOD & BEVERAGE · LT2 · Lot 16 II/)).toBeInTheDocument();
   });
@@ -107,9 +107,9 @@ describe('TenantCollaborationPage — pemilihan tenant', () => {
     mockFetchRoutes(areasRoute);
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /Kirim pengajuan/ }));
+    await user.click(screen.getByRole('button', { name: /Kirim proposal kolaborasi/ }));
 
-    expect(await screen.findByText('Pilih tenant dari daftar, atau isi manual.', undefined, { timeout: ASYNC_TIMEOUT })).toBeInTheDocument();
+    expect(await screen.findByText('Pilih nama gerai Anda dari daftar, atau gunakan opsi pengisian manual.', undefined, { timeout: ASYNC_TIMEOUT })).toBeInTheDocument();
   });
 
   it('tidak meninggalkan unit/kategori tenant sebelumnya saat beralih ke isi manual', async () => {
@@ -122,12 +122,12 @@ describe('TenantCollaborationPage — pemilihan tenant', () => {
 
     await user.type(geraiPicker(), 'kopi');
     await user.click(await screen.findByRole('option', { name: /Kopi Kenangan/ }, { timeout: ASYNC_TIMEOUT }));
-    await waitFor(() => expect(screen.getByLabelText(/Nomor unit atau lot/)).toHaveValue('16 II'), { timeout: ASYNC_TIMEOUT });
+    await waitFor(() => expect(screen.getByLabelText(/Lokasi \/ Lantai Gerai/)).toHaveValue('16 II'), { timeout: ASYNC_TIMEOUT });
 
-    await user.click(screen.getByRole('button', { name: 'Tenant saya belum ada di daftar' }));
+    await user.click(screen.getByRole('button', { name: /Isi data gerai secara manual/ }));
 
-    expect(screen.getByLabelText(/Nama tenant/)).toHaveValue('');
-    expect(screen.getByLabelText(/Nomor unit atau lot/)).toHaveValue('');
+    expect(screen.getByLabelText(/Nama Gerai/)).toHaveValue('');
+    expect(screen.getByLabelText(/Lokasi \/ Lantai Gerai/)).toHaveValue('');
     expect(screen.getByLabelText(/Kategori tenant/)).toHaveValue('');
   });
 
@@ -142,13 +142,13 @@ describe('TenantCollaborationPage — pemilihan tenant', () => {
     await user.type(geraiPicker(), 'kopi');
     await user.click(await screen.findByRole('option', { name: /Kopi Kenangan/ }, { timeout: ASYNC_TIMEOUT }));
 
-    const unit = screen.getByLabelText(/Nomor unit atau lot/);
+    const unit = screen.getByLabelText(/Lokasi \/ Lantai Gerai/);
     await user.clear(unit);
     await user.type(unit, 'GF-01');
 
-    await user.click(screen.getByRole('button', { name: 'Tenant saya belum ada di daftar' }));
+    await user.click(screen.getByRole('button', { name: /Isi data gerai secara manual/ }));
 
-    expect(screen.getByLabelText(/Nomor unit atau lot/)).toHaveValue('GF-01');
+    expect(screen.getByLabelText(/Lokasi \/ Lantai Gerai/)).toHaveValue('GF-01');
   });
 });
 
@@ -161,7 +161,7 @@ describe('TenantCollaborationPage — lampiran proposal', () => {
    * tidak pernah sampai ke handler dan tesnya menguji hal yang salah.
    */
   function pickAttachment(file: File) {
-    const input = screen.getByLabelText(/Lampiran proposal/) as HTMLInputElement;
+    const input = screen.getByLabelText(/Lampiran Proposal Event/) as HTMLInputElement;
     fireEvent.change(input, { target: { files: [file] } });
   }
 

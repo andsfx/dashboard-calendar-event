@@ -9,6 +9,7 @@ import type {
   TenantParticipationOptionPublic,
 } from '../types';
 import type { TenantDropdownOption } from '../utils/domainApi';
+import { MARCOMM_WHATSAPP } from '../constants/sop';
 import { TenantSearchSelect } from '../components/survey/TenantSurveyShared';
 import { Button } from '../components/shadcn/button';
 import { Input } from '../components/shadcn/input';
@@ -44,13 +45,14 @@ interface Props {
   onCopyCode: () => void;
   onReset: () => void;
   onRetryEvents: () => void;
+  onCheckStatus: () => void;
 }
 
 export function TenantParticipationFormCard({
   form, setField, events, eventsFailed, areaOptions, optionsFor, selectedEvent,
   selectedTenant, manualEntry, autoFilled, fieldErrors, error, submitting, submittedCode,
   copied, successRef, onEventSelect, onTenantSelect, onSwitchEntryMode, onSubmit,
-  onCopyCode, onReset, onRetryEvents,
+  onCopyCode, onReset, onRetryEvents, onCheckStatus,
 }: Props) {
   const includeBooth = form.kind !== 'voucher';
   const includeVoucher = form.kind !== 'booth';
@@ -59,31 +61,59 @@ export function TenantParticipationFormCard({
     <section aria-labelledby="form-title" className="mt-8 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
       <h2 id="form-title" className="font-display text-lg font-bold">Formulir pengajuan</h2>
       {submittedCode ? (
-        <div ref={successRef} tabIndex={-1} className="mt-4 rounded-[var(--radius-card)] bg-emerald-50 p-4 text-sm text-emerald-900 outline-none dark:bg-emerald-950/40 dark:text-emerald-200">
-          <p className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>
-              Pengajuan kamu sudah terkirim dan masuk antrean tinjauan tim. Simpan kode pengajuan ini.
-              Kamu butuh kode dan nomor telepon untuk memantau statusnya.
-            </span>
+        <div ref={successRef} tabIndex={-1} className="mt-4 rounded-[var(--radius-card)] border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 outline-none dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold dark:bg-emerald-900/60">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            Partisipasi Tercatat
+          </span>
+          <h3 className="mt-3 text-lg font-bold leading-tight">Pengajuan partisipasi gerai Anda sudah diterima!</h3>
+          <p className="mt-1 leading-6">
+            Terima kasih{form.contactName ? `, ${form.contactName}` : ''} dari {form.tenantName || 'gerai Anda'}.
+            {selectedEvent ? ` Pengajuan partisipasi untuk event ${selectedEvent.acara}` : ' Pengajuan partisipasi Anda'} sedang ditinjau oleh tim kami.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="rounded-[var(--radius-control)] border border-emerald-300 bg-white px-4 py-2 font-mono text-base font-bold tracking-wider text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-100">
-              {submittedCode}
-            </span>
+          <div className="mt-3 rounded-[var(--radius-control)] border border-emerald-300 bg-white/80 p-3 dark:border-emerald-800 dark:bg-emerald-950/60">
+            <p className="text-xs font-semibold uppercase tracking-wide">Kode Partisipasi Anda (Wajib Disimpan)</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-[var(--radius-control)] border border-emerald-300 bg-white px-4 py-2 font-mono text-base font-bold tracking-wider text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100">
+                {submittedCode}
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={onCopyCode}
+                className={`${focusRing} inline-flex h-auto min-h-11 items-center gap-2 rounded-full! border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100! hover:text-emerald-800! focus-visible:border-emerald-300! dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-100 dark:hover:bg-emerald-900/60! dark:hover:text-emerald-100! dark:focus-visible:border-emerald-700! active:translate-y-0!`}
+              >
+                {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                {copied ? 'Kode tersalin!' : 'Salin kode'}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
+              Simpan atau screenshot kode ini sekarang. Anda akan membutuhkannya bersama nomor WhatsApp untuk mengecek status persetujuan.
+            </p>
+          </div>
+          <p className="mt-3 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
+            Setelah disetujui, nama gerai dan penawaran promo Anda akan tampil di halaman detail event publik (tanpa menampilkan nomor HP/data pribadi PIC).
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button
               type="button"
               variant="ghost"
-              onClick={onCopyCode}
-              className={`${focusRing} inline-flex h-auto min-h-11 items-center gap-2 rounded-full! border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100! hover:text-emerald-800! focus-visible:border-emerald-300! dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-100 dark:hover:bg-emerald-900/60! dark:hover:text-emerald-100! dark:focus-visible:border-emerald-700! active:translate-y-0!`}
+              onClick={onCheckStatus}
+              className={`${focusRing} inline-flex h-auto min-h-11 items-center whitespace-normal! rounded-full! bg-emerald-700 px-4 py-2 text-xs font-bold! text-white transition hover:bg-emerald-800! hover:text-white! active:translate-y-0!`}
             >
-              {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-              {copied ? 'Kode tersalin' : 'Salin kode'}
+              Cek status partisipasi
             </Button>
+            <a
+              href={`${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(
+                `Halo tim Marcomm Metmal Bekasi, saya ${form.contactName} dari ${form.tenantName} baru saja mendaftar partisipasi tenant dengan kode ${submittedCode}. Mohon info proses review-nya ya.`,
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center text-xs font-semibold text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-200"
+            >
+              Konfirmasi via WhatsApp
+            </a>
           </div>
-          <p className="mt-3 text-xs text-emerald-800 dark:text-emerald-300">
-            Pantau statusnya di panel “Cek status pengajuan” di bawah, atau ajukan partisipasi lain untuk event berbeda.
-          </p>
           <Button
             type="button"
             variant="ghost"
@@ -117,7 +147,7 @@ export function TenantParticipationFormCard({
             ) : (
               <>
                 <Label className={labelClass} htmlFor="tp-event">
-                  Pilih event <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                  Pilih event terjadwal <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                 </Label>
                 <NativeSelect
                   id="tp-event"
@@ -127,7 +157,7 @@ export function TenantParticipationFormCard({
                   aria-invalid={Boolean(fieldErrors.eventId)}
                   aria-describedby={fieldErrors.eventId ? 'tp-event-err' : 'tp-event-hint'}
                 >
-                  <option value="">Pilih event…</option>
+                  <option value="">Pilih event yang ingin diikuti</option>
                   {events.map((ev) => (
                     <option key={ev.id} value={ev.id}>
                       {ev.acara} ({eventDateLabel(ev)})
@@ -136,7 +166,7 @@ export function TenantParticipationFormCard({
                 </NativeSelect>
                 {fieldErrors.eventId
                   ? <p id="tp-event-err" className={fieldErrorClass}>{fieldErrors.eventId}</p>
-                  : <p id="tp-event-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Hanya event yang belum mulai yang bisa dipilih (pengajuan ditutup H-1).</p>}
+                  : <p id="tp-event-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Pendaftaran partisipasi ditutup otomatis pada H-1 pukul 23.59 WIB sebelum hari H event.</p>}
                 {selectedEvent && (
                   <div className="mt-2 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3 py-2">
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--wf-ink-muted)]">
@@ -192,12 +222,12 @@ export function TenantParticipationFormCard({
           </fieldset>
 
           <fieldset className="sm:col-span-2">
-            <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">Data tenant</legend>
+            <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">Identitas Gerai Tenant</legend>
             <div className="grid gap-4 sm:grid-cols-2">
               {!manualEntry ? (
                 <div className="sm:col-span-2">
                   <Label className={labelClass} htmlFor="tp-tenant">
-                    Nama tenant <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                    Cari nama gerai atau kode MID Anda <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                   </Label>
                   <TenantSearchSelect
                     id="tp-tenant"
@@ -207,6 +237,9 @@ export function TenantParticipationFormCard({
                     required
                     error={fieldErrors.tenantName}
                     className={tenantFieldClass}
+                    placeholder="Ketik minimal 2 huruf nama gerai atau kode MID..."
+                    loadingLabel="Memuat daftar tenant Metmal Bekasi..."
+                    hintText="Pilih gerai Anda dari daftar agar data terisi otomatis."
                   />
                   {selectedTenant && (
                     <div className="mt-2 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3 py-2">
@@ -224,13 +257,13 @@ export function TenantParticipationFormCard({
                     onClick={() => onSwitchEntryMode(true)}
                     className={ghostLinkClass}
                   >
-                    Tenant saya belum ada di daftar
+                    Gerai Anda belum muncul di daftar atau koneksi sedang lambat? Isi data gerai secara manual di sini.
                   </Button>
                 </div>
               ) : (
                 <div className="sm:col-span-2">
                   <Label className={labelClass} htmlFor="tp-tenant-manual">
-                    Nama tenant <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                    Nama Gerai <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                   </Label>
                   <Input
                     id="tp-tenant-manual"
@@ -253,12 +286,12 @@ export function TenantParticipationFormCard({
                 </div>
               )}
               <div>
-                <Label className={labelClass} htmlFor="tp-unit">Nomor unit atau lot</Label>
-                <Input id="tp-unit" className={inputClass} value={form.unitNumber} onChange={(e) => setField('unitNumber', e.target.value)} maxLength={50} placeholder="Contoh: GF-12" />
+                <Label className={labelClass} htmlFor="tp-unit">Lokasi / Lantai Gerai</Label>
+                <Input id="tp-unit" className={inputClass} value={form.unitNumber} onChange={(e) => setField('unitNumber', e.target.value)} maxLength={50} placeholder="Contoh: Lt. 2 Blok B-12" />
               </div>
               <div>
                 <Label className={labelClass} htmlFor="tp-category">Kategori tenant</Label>
-                <Input id="tp-category" className={inputClass} value={form.tenantCategory} onChange={(e) => setField('tenantCategory', e.target.value)} maxLength={100} placeholder="Contoh: F&amp;B, Fashion" />
+                <Input id="tp-category" className={inputClass} value={form.tenantCategory} onChange={(e) => setField('tenantCategory', e.target.value)} maxLength={100} placeholder="Contoh: F&B, Fashion" />
               </div>
             </div>
           </fieldset>
@@ -268,35 +301,38 @@ export function TenantParticipationFormCard({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label className={labelClass} htmlFor="tp-contact">
-                  Nama PIC <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                  Nama PIC gerai <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                 </Label>
                 <Input
                   id="tp-contact"
                   className={inputClass}
                   value={form.contactName}
                   onChange={(e) => setField('contactName', e.target.value)}
+                  placeholder="Contoh: Rina Wijaya"
                   maxLength={100}
                   aria-invalid={Boolean(fieldErrors.contactName)}
-                  aria-describedby={fieldErrors.contactName ? 'tp-contact-err' : undefined}
+                  aria-describedby={fieldErrors.contactName ? 'tp-contact-err' : 'tp-contact-hint'}
                 />
-                {fieldErrors.contactName && <p id="tp-contact-err" className={fieldErrorClass}>{fieldErrors.contactName}</p>}
+                {fieldErrors.contactName
+                  ? <p id="tp-contact-err" className={fieldErrorClass}>{fieldErrors.contactName}</p>
+                  : <p id="tp-contact-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Penanggung jawab gerai untuk koordinasi teknis booth atau penukaran voucher.</p>}
               </div>
               <div>
                 <Label className={labelClass} htmlFor="tp-phone">
-                  Nomor WhatsApp <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                  Nomor WhatsApp PIC <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                 </Label>
                 <Input
                   id="tp-phone"
                   className={inputClass}
                   value={form.phone}
                   onChange={(e) => setField('phone', e.target.value)}
-                  placeholder="08xxxxxxxxxx"
+                  placeholder="Contoh: 081234567890"
                   aria-invalid={Boolean(fieldErrors.phone)}
                   aria-describedby={fieldErrors.phone ? 'tp-phone-err' : 'tp-phone-hint'}
                 />
                 {fieldErrors.phone
                   ? <p id="tp-phone-err" className={fieldErrorClass}>{fieldErrors.phone}</p>
-                  : <p id="tp-phone-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Nomor ini juga dipakai untuk cek status pengajuan.</p>}
+                  : <p id="tp-phone-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Nomor ini juga digunakan untuk mengecek status partisipasi bersama kode TPR Anda.</p>}
               </div>
               <div className="sm:col-span-2">
                 <Label className={labelClass} htmlFor="tp-email">Email</Label>
@@ -523,7 +559,7 @@ export function TenantParticipationFormCard({
               className={`${focusRing} inline-flex h-auto min-h-11 items-center gap-2 whitespace-normal! rounded-full! bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold! text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]! active:translate-y-0! disabled:opacity-60`}
             >
               <Send className="size-4" aria-hidden="true" />
-              {submitting ? 'Mengirim…' : 'Kirim pengajuan'}
+              {submitting ? 'Mengirim pengajuan...' : 'Kirim pengajuan partisipasi'}
             </Button>
             <p className="mt-2 text-xs text-[var(--wf-ink-muted)]">
               Data kontak hanya dipakai tim Metropolitan Mall Bekasi untuk menindaklanjuti pengajuan ini.

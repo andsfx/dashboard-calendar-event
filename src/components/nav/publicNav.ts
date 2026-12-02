@@ -16,7 +16,7 @@ export const PUBLIC_PRIMARY_LINKS: readonly PublicNavLink[] = [
   { label: 'Jadwal Event', to: '/events' },
   { label: 'Galeri', to: '/gallery' },
   { label: 'Berita', to: '/news' },
-  { label: 'Kolaborasi', to: '/kolaborasi' },
+  { label: 'Pameran', to: '/kolaborasi' },
   { label: 'Tenant', to: '/tenants' },
 ];
 
@@ -29,12 +29,11 @@ export const PUBLIC_SECONDARY_LINKS: readonly PublicNavLink[] = [
   { label: 'Sponsor', to: '/sponsor' },
   { label: 'Kolaborasi tenant', to: '/kolaborasi-tenant' },
   { label: 'Booth dan voucher', to: '/partisipasi-tenant' },
-  { label: 'Ajukan event', to: '/ajukan-event' },
   { label: 'Dokumentasi', to: '/docs' },
 ];
 
 /** Satu-satunya CTA konversi header; label dan tujuan tidak boleh bercabang. */
-export const PUBLIC_CTA: PublicNavLink = { label: 'Daftar event', to: '/daftar' };
+export const PUBLIC_CTA: PublicNavLink = { label: 'Ajukan event', to: '/daftar' };
 
 /**
  * Status aktif sebuah tujuan navigasi.

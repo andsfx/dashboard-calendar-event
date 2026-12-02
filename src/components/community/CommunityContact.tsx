@@ -33,10 +33,10 @@ export function CommunityContact() {
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
         <div>
           <h2 className="max-w-[18ch] text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-white">
-            Ada pertanyaan? Hubungi kami.
+            Mau tanya-tanya dulu? Hubungi tim kami
           </h2>
           <p className="mt-5 max-w-[52ch] text-base leading-7 text-white/80">
-            Sampaikan pertanyaan seputar konsep, kebutuhan teknis, atau peluang kerja sama saat menghubungi tim melalui kanal resmi Metmal.
+            Cukup hubungi salah satu PIC kami pada hari kerja (Senin-Jumat) biar pesanmu cepat dibalas.
           </p>
         </div>
 

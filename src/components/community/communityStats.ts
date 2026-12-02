@@ -32,7 +32,7 @@ export interface CommunityStats {
 
 export const COMMUNITY_STAT_LABELS = {
   completed: 'Event terlaksana',
-  organizers: 'Penyelenggara',
+  organizers: 'Komunitas & penyelenggara',
   total: 'Total event',
 } as const;
 

@@ -17,8 +17,11 @@ import type { TenantDropdownOption } from '../utils/domainApi';
 import { validateEmail, validatePhone } from '../utils/validation';
 import { usePageMeta } from '../utils/pageMeta';
 import { ApiError } from '../lib/rest';
+import { isPastParticipationCutoff } from '../utils/eventDateTime';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/shadcn/tabs';
 import { EMPTY_FORM, resolveBoothArea } from './TenantParticipationShared';
 import { TenantParticipationFormCard } from './TenantParticipationForm';
 import { TenantParticipationStatusCard, userFacingError } from './TenantParticipationStatus';
@@ -31,11 +34,12 @@ interface Props {
 export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
   usePageMeta({
     title: 'Partisipasi tenant - Metropolitan Mall Bekasi',
-    description: 'Ajukan booth terbuka atau voucher tenant kamu untuk event di Metropolitan Mall Bekasi. Pantau status pengajuan dengan kode pengajuan.',
+    description: 'Ikut meriahkan event lewat Open Booth & Voucher Tenant Metropolitan Mall Bekasi. Daftar partisipasi atau cek status dengan kode TPR.',
   });
 
   const [searchParams] = useSearchParams();
   const preselectedEventId = (searchParams.get('event') || '').trim();
+  const [tab, setTab] = useState<'daftar' | 'status'>('daftar');
 
   const [form, setForm] = useState<TenantParticipationInput>({ ...EMPTY_FORM });
   const [events, setEvents] = useState<TenantParticipationEligibleEvent[]>([]);
@@ -56,6 +60,13 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const successRef = useRef<HTMLDivElement | null>(null);
+
+  useUnsavedChangesGuard(
+    !submittedCode && Boolean(
+      form.tenantName.trim() || form.contactName.trim() || form.phone.trim() ||
+      form.email.trim() || form.eventId || form.boothProducts.trim() || form.voucherTerms.trim(),
+    ),
+  );
 
   useEffect(() => {
     if (submittedCode) successRef.current?.focus();
@@ -245,8 +256,11 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
     const includeVoucher = form.kind !== 'booth';
     const errors: Record<string, string> = {};
 
-    if (!form.eventId) errors.eventId = 'Pilih event tujuan pengajuan.';
-    if (!manualEntry && !selectedTenant) errors.tenantName = 'Pilih tenant dari daftar, atau isi manual.';
+    if (!form.eventId) errors.eventId = 'Pilih salah satu event terjadwal yang ingin Anda ikuti.';
+    else if (selectedEvent && isPastParticipationCutoff(selectedEvent.dateStr)) {
+      errors.eventId = 'Maaf, pendaftaran partisipasi untuk event ini sudah ditutup (batas akhir H-1 WIB). Silakan pilih event lainnya yang masih terbuka.';
+    }
+    if (!manualEntry && !selectedTenant) errors.tenantName = 'Pilih nama gerai Anda dari daftar, atau gunakan opsi pengisian manual.';
     else if (form.tenantName.trim().length < 2) errors.tenantName = 'Nama tenant minimal 2 karakter.';
     if (form.contactName.trim().length < 3) errors.contactName = 'Nama PIC minimal 3 karakter.';
     const phoneCheck = validatePhone(form.phone);
@@ -326,13 +340,12 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
 
       <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 pb-16 pt-10 outline-none sm:px-6">
         <RevealSection as="div">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Ikut event sebagai tenant
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Khusus tenant Metmal Bekasi</p>
+          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Ikut meriahkan event lewat Open Booth &amp; Voucher Tenant
           </h1>
           <p className="mt-3 text-sm leading-7 ui-text-secondary">
-            Ajukan <strong>booth terbuka</strong> untuk berjualan atau promosi di area event, atau{' '}
-            <strong>voucher</strong> untuk menarik pengunjung datang ke tenant kamu. Pengajuan ditinjau tim Marcomm;
-            yang disetujui tampil di halaman detail event.
+            Ajak lebih banyak pengunjung mampir ke gerai Anda. Daftarkan booth atau voucher promo gerai Anda pada event terjadwal di Metropolitan Mall Bekasi.
           </p>
         </RevealSection>
 
@@ -341,15 +354,15 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
           <ol className="mt-3 space-y-3 text-sm ui-text-secondary">
             <li className="flex gap-3">
               <span className="shrink-0 font-semibold tabular-nums">1</span>
-              <span>Pilih event yang belum berjalan, lalu isi data booth atau voucher. Pengajuan ditutup paling lambat sehari sebelum event mulai.</span>
+              <span>Pilih event yang belum berjalan, lalu isi data booth atau voucher. Pendaftaran ditutup otomatis pada H-1 pukul 23.59 WIB sebelum hari H event.</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 font-semibold tabular-nums">2</span>
-              <span>Tim Marcomm meninjau kelayakan. Simpan <strong>kode pengajuan</strong> yang muncul setelah kirim untuk memantau status.</span>
+              <span>Tim Marcomm meninjau kelayakan. Simpan <strong>kode TPR</strong> yang muncul setelah kirim untuk memantau status.</span>
             </li>
             <li className="flex gap-3">
               <span className="shrink-0 font-semibold tabular-nums">3</span>
-              <span>Bila disetujui, booth dan voucher kamu tampil di halaman event dan tim menghubungi PIC lewat nomor yang dicantumkan.</span>
+              <span>Bila disetujui, booth dan voucher Anda tampil di halaman event dan tim menghubungi PIC lewat nomor yang dicantumkan.</span>
             </li>
           </ol>
         </RevealSection>
@@ -357,33 +370,53 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
         {/* Kartu form dan kartu cek status sengaja TANPA wrapper reveal — konvensi
             repo, subtree interaktif tidak boleh di dalam RevealSection (gejala
             fokus hilang saat tween; lihat TenantCollaborationPage). */}
-        <TenantParticipationFormCard
-          form={form}
-          setField={setField}
-          events={events}
-          eventsFailed={eventsFailed}
-          areaOptions={areaOptions}
-          optionsFor={optionsFor}
-          selectedEvent={selectedEvent}
-          selectedTenant={selectedTenant}
-          manualEntry={manualEntry}
-          autoFilled={autoFilled}
-          fieldErrors={fieldErrors}
-          error={error}
-          submitting={submitting}
-          submittedCode={submittedCode}
-          copied={copied}
-          successRef={successRef}
-          onEventSelect={handleEventSelect}
-          onTenantSelect={handleTenantSelect}
-          onSwitchEntryMode={switchEntryMode}
-          onSubmit={handleSubmit}
-          onCopyCode={handleCopyCode}
-          onReset={resetSubmission}
-          onRetryEvents={() => setEventsRetry((count) => count + 1)}
-        />
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(value === 'status' ? 'status' : 'daftar')}
+          className="mt-8"
+        >
+          <TabsList className="grid w-full grid-cols-2 bg-[var(--wf-board-2)]! sm:w-auto sm:grid-cols-2">
+            <TabsTrigger value="daftar" className="text-[var(--wf-ink)]! data-[state=active]:bg-[var(--wf-board)]! data-[state=active]:font-bold! data-[state=active]:text-[var(--wf-ink)]!">
+              Daftar Partisipasi
+            </TabsTrigger>
+            <TabsTrigger value="status" className="text-[var(--wf-ink)]! data-[state=active]:bg-[var(--wf-board)]! data-[state=active]:font-bold! data-[state=active]:text-[var(--wf-ink)]!">
+              Cek Status (TPR)
+            </TabsTrigger>
+          </TabsList>
 
-        <TenantParticipationStatusCard options={options} />
+          <TabsContent value="daftar">
+            <TenantParticipationFormCard
+              form={form}
+              setField={setField}
+              events={events}
+              eventsFailed={eventsFailed}
+              areaOptions={areaOptions}
+              optionsFor={optionsFor}
+              selectedEvent={selectedEvent}
+              selectedTenant={selectedTenant}
+              manualEntry={manualEntry}
+              autoFilled={autoFilled}
+              fieldErrors={fieldErrors}
+              error={error}
+              submitting={submitting}
+              submittedCode={submittedCode}
+              copied={copied}
+              successRef={successRef}
+              onEventSelect={handleEventSelect}
+              onTenantSelect={handleTenantSelect}
+              onSwitchEntryMode={switchEntryMode}
+              onSubmit={handleSubmit}
+              onCopyCode={handleCopyCode}
+              onReset={resetSubmission}
+              onRetryEvents={() => setEventsRetry((count) => count + 1)}
+              onCheckStatus={() => setTab('status')}
+            />
+          </TabsContent>
+
+          <TabsContent value="status">
+            <TenantParticipationStatusCard options={options} />
+          </TabsContent>
+        </Tabs>
       </main>
 
       <footer className="border-t border-[var(--wf-rule)] py-8 text-center text-xs text-[var(--wf-ink-muted)]">

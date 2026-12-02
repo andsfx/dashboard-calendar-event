@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CalendarDays, CheckCircle2, FileText, Handshake, Paperclip, Send, X,
 } from 'lucide-react';
 import type { TenantEventProposalInput, TenantEventProposalType } from '../types';
 import { fetchEventAreas, submitTenantEventProposal, uploadTenantProposalAttachment, type TenantDropdownOption } from '../utils/domainApi';
 import { TenantSearchSelect } from '../components/survey/TenantSurveyShared';
-import { getTodayIsoLocal } from '../utils/eventDateTime';
+import { getTodayIsoWib } from '../utils/eventDateTime';
 import { validateEmail, validatePhone } from '../utils/validation';
+import { MARCOMM_WHATSAPP, MIN_RECOMMENDED_DAYS } from '../constants/sop';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { usePageMeta } from '../utils/pageMeta';
 import { ApiError } from '../lib/rest';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
@@ -93,8 +96,8 @@ const focusRing = 'ui-focus-ring';
 
 export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
   usePageMeta({
-    title: 'Kolaborasi tenant - Metropolitan Mall Bekasi',
-    description: 'Ajukan event kerja sama tenant kamu di Metropolitan Mall Bekasi: promo, workshop, pameran produk, hingga pertunjukan. Lampirkan proposal bila sudah siap.',
+    title: 'Kolaborasi event tenant - Metropolitan Mall Bekasi',
+    description: 'Ajukan ide event kerja sama untuk gerai Anda di Metropolitan Mall Bekasi: peluncuran produk, workshop, atau aktivasi khusus. Lampirkan proposal untuk ditinjau tim Marcomm.',
   });
 
   const [form, setForm] = useState<TenantEventProposalInput>({ ...EMPTY_FORM });
@@ -116,6 +119,13 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
   const [submitted, setSubmitted] = useState(false);
   /** Target fokus setelah form unmount: tanpa ini fokus jatuh ke <body> tanpa kabar. */
   const successRef = useRef<HTMLDivElement | null>(null);
+
+  useUnsavedChangesGuard(
+    !submitted && Boolean(
+      form.tenantName.trim() || form.contactName.trim() || form.phone.trim() ||
+      form.email.trim() || form.eventTitle.trim() || form.eventDescription.trim() || file,
+    ),
+  );
 
   useEffect(() => {
     if (submitted) successRef.current?.focus();
@@ -219,7 +229,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
     }
     if (picked.size > ATTACHMENT_MAX_BYTES) {
       setFile(null);
-      setError('Ukuran lampiran melebihi 20MB.');
+      setError('Ukuran file melebihi batas 20 MB. Mohon kompres berkas proposal Anda lalu unggah kembali.');
       return;
     }
     setFile(picked);
@@ -230,26 +240,28 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
     event.preventDefault();
     const errors: Record<string, string> = {};
 
-    if (!manualEntry && !selectedTenant) errors.tenantName = 'Pilih tenant dari daftar, atau isi manual.';
-    else if (form.tenantName.trim().length < 2) errors.tenantName = 'Nama tenant minimal 2 karakter.';
-    if (form.contactName.trim().length < 3) errors.contactName = 'Nama PIC minimal 3 karakter.';
+    if (!manualEntry && !selectedTenant) errors.tenantName = 'Pilih nama gerai Anda dari daftar, atau gunakan opsi pengisian manual.';
+    else if (form.tenantName.trim().length < 2) errors.tenantName = 'Nama gerai wajib diisi (minimal 2 karakter).';
+    if (form.contactName.trim().length < 3) errors.contactName = 'Nama PIC tenant wajib diisi (minimal 3 karakter).';
     const phoneCheck = validatePhone(form.phone);
-    if (!phoneCheck.valid) errors.phone = phoneCheck.error || 'Nomor WhatsApp tidak valid.';
-    if (form.email.trim()) {
-      const emailCheck = validateEmail(form.email);
-      if (!emailCheck.valid) errors.email = emailCheck.error || 'Email belum sesuai format. Contoh yang benar: nama@email.com';
+    if (!phoneCheck.valid) errors.phone = 'Masukkan nomor WhatsApp Indonesia yang valid (contoh: 081234567890).';
+    if (!form.email.trim()) {
+      errors.email = 'Alamat email PIC wajib diisi.';
+    } else if (!validateEmail(form.email).valid) {
+      errors.email = 'Alamat email belum sesuai format. Periksa kembali penulisannya.';
     }
-    if (form.eventTitle.trim().length < 3) errors.eventTitle = 'Judul event minimal 3 karakter.';
-    if (form.eventDescription.trim().length < 10) errors.eventDescription = 'Deskripsi event minimal 10 karakter.';
+    if (!form.preferredArea.trim()) errors.preferredArea = 'Pilih preferensi area mall untuk kegiatan Anda.';
+    if (form.eventTitle.trim().length < 3) errors.eventTitle = 'Judul rencana event wajib diisi (minimal 3 karakter).';
+    if (form.eventDescription.trim().length < 30) errors.eventDescription = 'Ceritakan ringkasan konsep minimal 30 karakter agar tim kurasi memahami rencananya.';
     if (!form.proposedStart) errors.proposedStart = 'Tanggal mulai wajib diisi.';
-    else if (form.proposedStart < getTodayIsoLocal()) errors.proposedStart = 'Tanggal mulai tidak boleh di masa lalu.';
+    else if (form.proposedStart < getTodayIsoWib()) errors.proposedStart = 'Tanggal mulai tidak boleh di masa lalu.';
     if (form.proposedEnd && form.proposedStart && form.proposedEnd < form.proposedStart) {
       errors.proposedEnd = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
     }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setError('Periksa kolom yang ditandai, lalu kirim ulang.');
+      setError('');
       return;
     }
 
@@ -271,11 +283,11 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
     } catch (err) {
       const code = err instanceof ApiError ? err.code : undefined;
       if (code === '429') {
-        setError('Terlalu banyak pengajuan dari jaringan ini. Tunggu sebentar, lalu kirim ulang.');
+        setError('Terlalu banyak percobaan pengiriman. Mohon tunggu sekitar 1 menit sebelum mengirim pengajuan berikutnya.');
       } else if (code === '400' || code === '422') {
         setError('Ada data yang belum sesuai. Periksa kembali kolom yang ditandai, lalu kirim ulang.');
       } else {
-        setError('Gagal mengirim pengajuan. Coba lagi sebentar lagi.');
+        setError('Pengajuan belum berhasil terkirim. Koneksi ke server sedang terganggu. Isian formulir di halaman ini belum hilang, silakan coba kirim ulang beberapa saat lagi.');
       }
     } finally {
       setSubmitting(false);
@@ -295,13 +307,15 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
 
       <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 pb-16 pt-10 outline-none sm:px-6">
         <RevealSection as="div">
-          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Ajukan event bersama Metropolitan Mall Bekasi
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Kolaborasi event tenant</p>
+          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Ajukan ide event kerja sama untuk gerai Anda
           </h1>
           <p className="mt-3 text-sm leading-7 ui-text-secondary">
-            Halaman ini untuk tenant Metropolitan Mall Bekasi yang ingin mengadakan kegiatan di area mall,
-            baik sebagai promo, workshop, pameran produk, pertunjukan, maupun peluncuran produk. Isi formulir di bawah,
-            tim Marcomm dan Casual Leasing akan meninjau pengajuan kamu.
+            Punya rencana peluncuran produk, workshop, atau aktivasi khusus dari gerai Anda? Kirim konsep dan proposalnya di sini untuk kami tinjau bersama tim mall.
+          </p>
+          <p className="mt-3 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-3 text-xs leading-6 text-[var(--wf-ink-muted)]">
+            Pengajuan masuk ke antrean tinjauan privat tim Marcomm. Pengiriman formulir belum mengunci area atau jadwal secara otomatis sebelum ada konfirmasi resmi.
           </p>
         </RevealSection>
 
@@ -323,7 +337,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
           </ol>
           <p className="mt-4 flex items-start gap-2 rounded-[var(--radius-card)] bg-[var(--wf-board-2)] p-3 text-xs text-[var(--wf-ink-muted)]">
             <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            Siapkan perkiraan tanggal dan area yang diinginkan. Ajukan minimal dua pekan sebelum tanggal rencana agar kami sempat memproses penjadwalan dan perizinan.
+            Siapkan perkiraan tanggal dan area yang diinginkan. Ajukan minimal {MIN_RECOMMENDED_DAYS} hari sebelum tanggal rencana agar kami sempat memproses penjadwalan dan perizinan.
           </p>
         </RevealSection>
 
@@ -338,22 +352,46 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
           </RevealSection>
 
           {submitted ? (
-            <div ref={successRef} tabIndex={-1} className="mt-4 flex items-start gap-3 rounded-[var(--radius-card)] bg-emerald-50 p-4 text-sm text-emerald-800 outline-none dark:bg-emerald-950/40 dark:text-emerald-200">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <p>
-                Pengajuan kamu sudah terkirim dan masuk antrean tinjauan tim. Kami akan menghubungi PIC lewat nomor WhatsApp
-                yang dicantumkan. Pengajuan ini belum berarti jadwal atau area sudah dikonfirmasi.
+            <div ref={successRef} tabIndex={-1} className="mt-4 rounded-[var(--radius-card)] border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 outline-none dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold dark:bg-emerald-900/60">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Proposal Diterima
+              </span>
+              <h3 className="mt-3 text-lg font-bold leading-tight">Pengajuan kolaborasi tenant Anda sudah kami terima</h3>
+              <p className="mt-1 leading-6">
+                Terima kasih{form.contactName ? `, ${form.contactName}` : ''} dari {form.tenantName || 'gerai Anda'}. Proposal untuk {form.eventTitle || 'rencana event Anda'} telah masuk ke antrean tinjauan privat tim Marketing Communications Metropolitan Mall Bekasi.
               </p>
+              <p className="mt-2 text-xs leading-5">
+                Tim kami akan meninjau konsep dan mengecek ketersediaan area dalam 5 hari kerja, lalu menghubungi Anda via WhatsApp untuk diskusi lebih lanjut. Area dan tanggal baru resmi terkunci setelah kesepakatan bersama.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <a
+                  href={`${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(
+                    `Halo tim Marcomm Metmal Bekasi, saya ${form.contactName} dari ${form.tenantName} baru saja mengirim proposal kolaborasi tenant untuk "${form.eventTitle}". Mohon info proses tinjauannya ya.`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-800"
+                >
+                  Konfirmasi via WhatsApp
+                </a>
+                <Link
+                  to="/"
+                  className="inline-flex min-h-11 items-center text-xs font-semibold text-emerald-800 underline-offset-2 hover:underline dark:text-emerald-200"
+                >
+                  Kembali ke Beranda
+                </Link>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2" noValidate>
               <fieldset className="sm:col-span-2">
-                <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">Data tenant</legend>
+                <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">Identitas Gerai Tenant</legend>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {!manualEntry ? (
                     <div className="sm:col-span-2">
                       <Label className={labelClass} htmlFor="tp-tenant">
-                        Nama tenant <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                        Cari nama gerai atau kode MID Anda <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                       </Label>
                       <TenantSearchSelect
                         id="tp-tenant"
@@ -363,6 +401,9 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                         required
                         error={fieldErrors.tenantName}
                         className={tenantFieldClass}
+                        placeholder="Ketik minimal 2 huruf nama gerai atau kode MID..."
+                        loadingLabel="Memuat daftar tenant Metmal Bekasi..."
+                        hintText="Pilih gerai Anda dari daftar agar data terisi otomatis."
                       />
                       {selectedTenant && (
                         <div className="mt-2 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3 py-2">
@@ -378,15 +419,15 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                         type="button"
                         variant="ghost"
                         onClick={() => switchEntryMode(true)}
-                        className={`${focusRing} mt-2 inline-flex h-auto min-h-11 items-center whitespace-normal! text-xs font-semibold text-[var(--brand-tosca-600)] underline-offset-2 hover:bg-transparent hover:text-[var(--brand-tosca-600)]! hover:underline dark:text-[var(--brand-tosca-soft)] dark:hover:bg-transparent dark:hover:text-[var(--brand-tosca-soft)]! active:translate-y-0!`}
+                        className={`${focusRing} mt-2 inline-flex h-auto min-h-11 items-center whitespace-normal! text-xs font-semibold text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)] underline-offset-2 hover:bg-transparent hover:text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]! hover:underline dark:text-[var(--brand-tosca-soft)] dark:hover:bg-transparent dark:hover:text-[var(--brand-tosca-soft)]! active:translate-y-0!`}
                       >
-                        Tenant saya belum ada di daftar
+                        Gerai Anda belum muncul di daftar atau koneksi sedang lambat? Isi data gerai secara manual di sini.
                       </Button>
                     </div>
                   ) : (
                     <div className="sm:col-span-2">
                       <Label className={labelClass} htmlFor="tp-tenant-manual">
-                        Nama tenant <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                        Nama Gerai <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                       </Label>
                       <Input
                         id="tp-tenant-manual"
@@ -402,19 +443,19 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                         type="button"
                         variant="ghost"
                         onClick={() => switchEntryMode(false)}
-                        className={`${focusRing} mt-2 inline-flex h-auto min-h-11 items-center whitespace-normal! text-xs font-semibold text-[var(--brand-tosca-600)] underline-offset-2 hover:bg-transparent hover:text-[var(--brand-tosca-600)]! hover:underline dark:text-[var(--brand-tosca-soft)] dark:hover:bg-transparent dark:hover:text-[var(--brand-tosca-soft)]! active:translate-y-0!`}
+                        className={`${focusRing} mt-2 inline-flex h-auto min-h-11 items-center whitespace-normal! text-xs font-semibold text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)] underline-offset-2 hover:bg-transparent hover:text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]! hover:underline dark:text-[var(--brand-tosca-soft)] dark:hover:bg-transparent dark:hover:text-[var(--brand-tosca-soft)]! active:translate-y-0!`}
                       >
                         Cari tenant di daftar
                       </Button>
                     </div>
                   )}
                   <div>
-                    <Label className={labelClass} htmlFor="tp-unit">Nomor unit atau lot</Label>
-                    <Input id="tp-unit" className={inputClass} value={form.unitNumber} onChange={(e) => setField('unitNumber', e.target.value)} maxLength={50} placeholder="Contoh: GF-12" />
+                    <Label className={labelClass} htmlFor="tp-unit">Lokasi / Lantai Gerai</Label>
+                    <Input id="tp-unit" className={inputClass} value={form.unitNumber} onChange={(e) => setField('unitNumber', e.target.value)} maxLength={50} placeholder="Contoh: Lt. 2 Blok B-12" />
                   </div>
                   <div>
                     <Label className={labelClass} htmlFor="tp-category">Kategori tenant</Label>
-                    <Input id="tp-category" className={inputClass} value={form.tenantCategory} onChange={(e) => setField('tenantCategory', e.target.value)} maxLength={100} placeholder="Contoh: F&amp;B, Fashion" />
+                    <Input id="tp-category" className={inputClass} value={form.tenantCategory} onChange={(e) => setField('tenantCategory', e.target.value)} maxLength={100} placeholder="Contoh: F&B, Fashion" />
                   </div>
                 </div>
               </fieldset>
@@ -424,47 +465,56 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <Label className={labelClass} htmlFor="tp-contact">
-                      Nama PIC <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                      Nama PIC tenant <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                     </Label>
                     <Input
                       id="tp-contact"
                       className={inputClass}
                       value={form.contactName}
                       onChange={(e) => setField('contactName', e.target.value)}
+                      placeholder="Contoh: Hendra Gunawan"
                       maxLength={100}
                       aria-invalid={Boolean(fieldErrors.contactName)}
-                      aria-describedby={fieldErrors.contactName ? 'tp-contact-err' : undefined}
+                      aria-describedby={fieldErrors.contactName ? 'tp-contact-err' : 'tp-contact-hint'}
                     />
-                    {fieldErrors.contactName && <p id="tp-contact-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.contactName}</p>}
+                    {fieldErrors.contactName
+                      ? <p id="tp-contact-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.contactName}</p>
+                      : <p id="tp-contact-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Penanggung jawab dari pihak tenant atau kantor pusat brand.</p>}
                   </div>
                   <div>
                     <Label className={labelClass} htmlFor="tp-phone">
-                      Nomor WhatsApp <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                      Nomor WhatsApp PIC <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                     </Label>
                     <Input
                       id="tp-phone"
                       className={inputClass}
                       value={form.phone}
                       onChange={(e) => setField('phone', e.target.value)}
-                      placeholder="08xxxxxxxxxx"
+                      placeholder="Contoh: 081234567890"
                       aria-invalid={Boolean(fieldErrors.phone)}
-                      aria-describedby={fieldErrors.phone ? 'tp-phone-err' : undefined}
+                      aria-describedby={fieldErrors.phone ? 'tp-phone-err' : 'tp-phone-hint'}
                     />
-                    {fieldErrors.phone && <p id="tp-phone-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.phone}</p>}
+                    {fieldErrors.phone
+                      ? <p id="tp-phone-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.phone}</p>
+                      : <p id="tp-phone-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Digunakan untuk koordinasi hasil tinjauan dan diskusi konsep.</p>}
                   </div>
                   <div className="sm:col-span-2">
-                    <Label className={labelClass} htmlFor="tp-email">Email</Label>
+                    <Label className={labelClass} htmlFor="tp-email">Alamat email PIC <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
                     <Input
                       id="tp-email"
                       type="email"
                       className={inputClass}
                       value={form.email}
                       onChange={(e) => setField('email', e.target.value)}
+                      placeholder="Contoh: hendra@brand.co.id"
                       maxLength={255}
+                      required
                       aria-invalid={Boolean(fieldErrors.email)}
-                      aria-describedby={fieldErrors.email ? 'tp-email-err' : undefined}
+                      aria-describedby={fieldErrors.email ? 'tp-email-err' : 'tp-email-hint'}
                     />
-                    {fieldErrors.email && <p id="tp-email-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.email}</p>}
+                    {fieldErrors.email
+                      ? <p id="tp-email-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.email}</p>
+                      : <p id="tp-email-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Untuk pengiriman konfirmasi dan dokumen pendukung.</p>}
                   </div>
                 </div>
               </fieldset>
@@ -474,7 +524,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <Label className={labelClass} htmlFor="tp-title">
-                      Judul event <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                      Judul rencana event <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                     </Label>
                     <Input
                       id="tp-title"
@@ -482,11 +532,13 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                       value={form.eventTitle}
                       onChange={(e) => setField('eventTitle', e.target.value)}
                       maxLength={200}
-                      placeholder="Contoh: Workshop Latte Art untuk Pelanggan"
+                      placeholder="Contoh: Grand Launching Menu Baru & Cooking Demo"
                       aria-invalid={Boolean(fieldErrors.eventTitle)}
-                      aria-describedby={fieldErrors.eventTitle ? 'tp-title-err' : undefined}
+                      aria-describedby={fieldErrors.eventTitle ? 'tp-title-err' : 'tp-title-hint'}
                     />
-                    {fieldErrors.eventTitle && <p id="tp-title-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.eventTitle}</p>}
+                    {fieldErrors.eventTitle
+                      ? <p id="tp-title-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.eventTitle}</p>
+                      : <p id="tp-title-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Tulis nama acara atau aktivasi yang ingin Anda gelar.</p>}
                   </div>
                   <div>
                     <Label className={labelClass} htmlFor="tp-type">Jenis kegiatan</Label>
@@ -502,7 +554,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                   </div>
                   <div className="sm:col-span-2">
                     <Label className={labelClass} htmlFor="tp-desc">
-                      Deskripsi kegiatan <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                      Ringkasan konsep &amp; tujuan acara <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                     </Label>
                     <Textarea
                       id="tp-desc"
@@ -511,27 +563,31 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                       value={form.eventDescription}
                       onChange={(e) => setField('eventDescription', e.target.value)}
                       maxLength={4000}
-                      placeholder="Jelaskan bentuk kegiatannya, target peserta, dan bagaimana tenant kamu terlibat."
+                      placeholder="Jelaskan konsep acara, target pengunjung, dan dukungan yang diharapkan dari mall..."
                       aria-invalid={Boolean(fieldErrors.eventDescription)}
-                      aria-describedby={fieldErrors.eventDescription ? 'tp-desc-err' : undefined}
+                      aria-describedby={fieldErrors.eventDescription ? 'tp-desc-err' : 'tp-desc-hint'}
                     />
-                    {fieldErrors.eventDescription && <p id="tp-desc-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.eventDescription}</p>}
+                    {fieldErrors.eventDescription
+                      ? <p id="tp-desc-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.eventDescription}</p>
+                      : <p id="tp-desc-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Minimal 30 karakter.</p>}
                   </div>
                   <div>
                     <Label className={labelClass} htmlFor="tp-start">
-                      Tanggal mulai <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                      Rencana tanggal pelaksanaan <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
                     </Label>
                     <Input
                       id="tp-start"
                       type="date"
                       className={inputClass}
                       value={form.proposedStart}
-                      min={getTodayIsoLocal()}
+                      min={getTodayIsoWib()}
                       onChange={(e) => setField('proposedStart', e.target.value)}
                       aria-invalid={Boolean(fieldErrors.proposedStart)}
-                      aria-describedby={fieldErrors.proposedStart ? 'tp-start-err' : undefined}
+                      aria-describedby={fieldErrors.proposedStart ? 'tp-start-err' : 'tp-start-hint'}
                     />
-                    {fieldErrors.proposedStart && <p id="tp-start-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.proposedStart}</p>}
+                    {fieldErrors.proposedStart
+                      ? <p id="tp-start-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.proposedStart}</p>
+                      : <p id="tp-start-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Disarankan mengajukan minimal {MIN_RECOMMENDED_DAYS} hari sebelum tanggal rencana.</p>}
                   </div>
                   <div>
                     <Label className={labelClass} htmlFor="tp-end">Tanggal selesai</Label>
@@ -540,7 +596,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                       type="date"
                       className={inputClass}
                       value={form.proposedEnd}
-                      min={form.proposedStart || getTodayIsoLocal()}
+                      min={form.proposedStart || getTodayIsoWib()}
                       onChange={(e) => setField('proposedEnd', e.target.value)}
                       aria-describedby={fieldErrors.proposedEnd ? 'tp-end-err' : 'tp-end-hint'}
                     />
@@ -549,17 +605,36 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                       : <p id="tp-end-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Kosongkan bila kegiatan hanya sehari.</p>}
                   </div>
                   <div>
-                    <Label className={labelClass} htmlFor="tp-area">Area yang diinginkan</Label>
+                    <Label className={labelClass} htmlFor="tp-area">Preferensi area mall <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
                     {areaOptions.length > 0 ? (
-                      <NativeSelect id="tp-area" className={nativeSelectClass} value={form.preferredArea} onChange={(e) => setField('preferredArea', e.target.value)}>
-                        <option value="">Belum ditentukan</option>
+                      <NativeSelect
+                        id="tp-area"
+                        className={nativeSelectClass}
+                        value={form.preferredArea}
+                        onChange={(e) => setField('preferredArea', e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.preferredArea)}
+                        aria-describedby={fieldErrors.preferredArea ? 'tp-area-err' : 'tp-area-hint'}
+                      >
+                        <option value="">Pilih area yang diminati</option>
                         {areaOptions.map((name) => (
                           <option key={name} value={name}>{name}</option>
                         ))}
                       </NativeSelect>
                     ) : (
-                      <Input id="tp-area" className={inputClass} value={form.preferredArea} onChange={(e) => setField('preferredArea', e.target.value)} maxLength={200} placeholder="Contoh: Main Atrium" />
+                      <Input
+                        id="tp-area"
+                        className={inputClass}
+                        value={form.preferredArea}
+                        onChange={(e) => setField('preferredArea', e.target.value)}
+                        maxLength={200}
+                        placeholder="Contoh: Main Atrium"
+                        aria-invalid={Boolean(fieldErrors.preferredArea)}
+                        aria-describedby={fieldErrors.preferredArea ? 'tp-area-err' : 'tp-area-hint'}
+                      />
                     )}
+                    {fieldErrors.preferredArea
+                      ? <p id="tp-area-err" className="mt-1 text-xs text-rose-700 dark:text-rose-400">{fieldErrors.preferredArea}</p>
+                      : <p id="tp-area-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Pilihan area menyesuaikan ketersediaan jadwal dan ketentuan operasional mall.</p>}
                   </div>
                   <div>
                     <Label className={labelClass} htmlFor="tp-needs">Kebutuhan fasilitas</Label>
@@ -569,7 +644,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
               </fieldset>
 
               <div className="sm:col-span-2">
-                <Label className={labelClass} htmlFor="tp-file">Lampiran proposal (opsional)</Label>
+                <Label className={labelClass} htmlFor="tp-file">Lampiran Proposal Event (PDF, Word, atau gambar, maks. 20 MB)</Label>
                 <input id="tp-file" type="file" accept={ATTACHMENT_ACCEPT} className="sr-only" tabIndex={-1} onChange={handleFileChange} />
                 {file ? (
                   <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3">
@@ -599,6 +674,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                     Pilih berkas proposal (PDF, Word, PNG, atau JPEG, maksimal 20MB)
                   </Button>
                 )}
+                <p className="mt-1 text-xs text-[var(--wf-ink-muted)]">Sangat disarankan melampirkan deck atau proposal agar proses kurasi lebih cepat.</p>
               </div>
 
               {error && (
@@ -613,7 +689,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
                   className={`${focusRing} inline-flex h-auto items-center gap-2 whitespace-normal! rounded-full! bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold! text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]! active:translate-y-0! disabled:opacity-60`}
                 >
                   {submitting ? <Send className="size-4" aria-hidden="true" /> : <Handshake className="size-4" aria-hidden="true" />}
-                  {submitting ? 'Mengirim…' : 'Kirim pengajuan'}
+                  {submitting ? 'Mengirim proposal...' : 'Kirim proposal kolaborasi'}
                 </Button>
                 <p className="mt-2 text-xs text-[var(--wf-ink-muted)]">
                   Data kontak hanya dipakai tim Metropolitan Mall Bekasi untuk menindaklanjuti pengajuan ini.
