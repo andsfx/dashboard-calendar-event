@@ -1,7 +1,7 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Send, ArrowLeft, Paperclip, FileText, X, Copy, Check, MessageCircle } from 'lucide-react';
-import { submitCommunityRegistration, uploadRegistrationAttachment, type RegistrationProposalUpload } from '../../utils/domainApi';
+import { submitCommunityRegistration, uploadRegistrationAttachment } from '../../utils/domainApi';
 import { ApiError } from '../../lib/rest';
 import { RevealSection } from './CommunityRevealPrimitives';
 import { Button } from '../shadcn/button';
@@ -257,19 +257,13 @@ export function RegistrationForm() {
     setSubmitting(true);
     setUploading(Boolean(proposalFile));
 
+    let uploadPhase = Boolean(proposalFile);
     try {
-      let proposal: RegistrationProposalUpload | undefined;
-      if (proposalFile) {
-        try {
-          proposal = await uploadRegistrationAttachment(proposalFile);
-        } catch {
-          setSubmitErrorKind('network');
-          setSubmitErrorDetail('File gagal terunggah karena koneksi terganggu. Coba unggah ulang berkasmu.');
-          setSubmitting(false);
-          setUploading(false);
-          return;
-        }
-      }
+      // Presign juga kena rate limit (10/15 menit). Jangan telan di sini:
+      // biarkan ApiError naik ke pengklasifikasi di bawah agar 429 tampil
+      // sebagai pesan rate limit, bukan "koneksi terganggu".
+      const proposal = proposalFile ? await uploadRegistrationAttachment(proposalFile) : undefined;
+      uploadPhase = false;
       setUploading(false);
       const result = await submitCommunityRegistration({
         communityName: form.organizationName,
@@ -303,6 +297,9 @@ export function RegistrationForm() {
         setSubmitErrorDetail(err instanceof ApiError ? err.message : '');
       } else {
         setSubmitErrorKind('network');
+        setSubmitErrorDetail(uploadPhase
+          ? 'File gagal terunggah karena koneksi terganggu. Coba unggah ulang berkasmu.'
+          : '');
       }
     } finally {
       setSubmitting(false);

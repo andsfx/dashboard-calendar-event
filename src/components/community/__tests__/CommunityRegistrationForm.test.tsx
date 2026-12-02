@@ -133,6 +133,35 @@ describe('CommunityRegistrationForm', () => {
   })
 
   /**
+   * Presign lampiran dibatasi 10/15 menit dan membalas 429. Sebelumnya catch
+   * unggahan menelan semua galat sebagai "koneksi terganggu"; rate limit harus
+   * tampil sebagai rate limit dan isian tetap utuh untuk dicoba ulang.
+   */
+  it('keeps a rate-limited attachment upload as a rate error, not a network error', async () => {
+    vi.mocked(domainApi.uploadRegistrationAttachment).mockRejectedValue(
+      new ApiError('rate limit', '429'),
+    )
+    vi.mocked(domainApi.submitCommunityRegistration).mockClear()
+    renderForm()
+    clickCommunityType()
+    await fillRequiredFields()
+
+    const fileInput = document.getElementById('reg-proposal') as HTMLInputElement
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['%PDF-1.4'], 'proposal.pdf', { type: 'application/pdf' })] },
+    })
+
+    fireEvent.submit(screen.getByText('Kirim pengajuan event').closest('form')!)
+
+    await waitFor(() => {
+      expect(screen.getByText('Pengajuan dikirim terlalu cepat')).toBeInTheDocument()
+    })
+    expect(screen.queryByText(/Sepertinya koneksi ke server sedang terganggu/)).not.toBeInTheDocument()
+    expect(domainApi.submitCommunityRegistration).not.toHaveBeenCalled()
+    expect(screen.getByLabelText(/Nama komunitas/)).toHaveValue('Test Community')
+  })
+
+  /**
    * Subtree lampiran hanya dirender setelah tipe organisasi dipilih, jadi audit
    * halaman awal tidak pernah melihatnya. `sr-only` tidak mengeluarkan input
    * berkas dari pohon akses: tanpa `htmlFor`/`aria-describedby`, pembaca layar
