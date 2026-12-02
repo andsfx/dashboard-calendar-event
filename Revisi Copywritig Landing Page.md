@@ -63,12 +63,18 @@ Bagian ini memperbaiki teks pratinjau WhatsApp dan pencarian Google yang sebelum
 
 **Benefit (\#benefits):**
 
-* **H2:** Dukungan promosi sampai Lead Sponsor.  
-* **Subjudul:** Selain venue, acara kamu juga dibantu promosi agar jangkauannya makin luas.  
-* **Kartu 1 \- Peluang Lead Sponsor:** Kami bantu menghubungkan acara kamu dengan mitra dan tenant yang sesuai. \| CTA: Lihat peluang Lead Sponsor (rute /sponsor)  
-* **Kartu 2 \- Dukungan promosi:** Acara kamu dipromosikan lewat media sosial, layar informasi, dan kanal resmi Metmal Bekasi.  
-* **Kartu 3 \- Jejaring antarpenyelenggara:** Jangkau pengunjung Metmal Bekasi dan buka peluang kolaborasi dengan penyelenggara lain.  
-* **Kartu 4 \- Venue dan peralatan tanpa biaya sewa:** Panggung, sound system, lighting, dan kursi tersedia tanpa biaya sewa sesuai review dan jadwal.
+* **H2:** Keuntungan mengadakan acara di Metmal.
+* **Subjudul:** Selain venue, acara kamu juga dibantu promosi agar jangkauannya makin luas.
+* **Kartu 1 \- Dukungan promosi:** Acara kamu dipromosikan lewat media sosial, layar informasi, dan kanal resmi Metmal Bekasi.
+* **Kartu 2 \- Jejaring antarpenyelenggara:** Jangkau pengunjung Metmal Bekasi dan buka peluang kolaborasi dengan penyelenggara lain.
+* **Kartu 3 \- Venue dan peralatan tanpa biaya sewa:** Panggung, sound system, lighting, dan kursi tersedia tanpa biaya sewa sesuai review dan jadwal.
+
+**Sponsor (\#sponsor)** — section sendiri, tepat setelah Benefit (keputusan 2026-11-29):
+
+* **H2:** Dukungan promosi sampai Lead Sponsor.
+* **Paragraf:** Kami bantu menghubungkan acara kamu dengan mitra dan tenant yang sesuai.
+* **CTA:** Lihat peluang Lead Sponsor (rute /sponsor)
+* **Fine print:** Bentuk dukungan dan peluang sponsor ditentukan melalui review. Sponsor tidak otomatis tersedia.
 
 **Fasilitas (\#facilities):**
 

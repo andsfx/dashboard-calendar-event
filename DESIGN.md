@@ -1,7 +1,7 @@
 # DESIGN
 
 > **Source of truth:** `src/styles/tokens.css` + `src/styles/theme.css` (palet) · `src/styles/dashboard-wayfinding.css` (token `--wf-*` yang dipakai komponen)  
-> **Last updated:** 2026-11-11 (migrasi penuh ke shadcn/ui: dashboard + seluruh halaman publik, sertakan permukaan netral — pengecualian native tinggal empat kategori teknis)
+> **Last updated:** 2026-11-29 (landing `/` mengikuti prototipe Open Design: radius kartu konten 24px, sponsor jadi section sendiri, urutan section dikunci)
 
 ## Design Direction
 
@@ -164,6 +164,7 @@ Display: Bricolage Grotesque via `--font-display`. Body: Geist via `--font-body`
 - Section H2: bold, `text-4xl` to `sm:text-5xl`.
 - No eyebrow above a section heading. The H2 carries its own weight. Eyebrows were removed from every landing `/` section on 2026-09-24 (Agenda, Keuntungan, Fasilitas, Cara Daftar, FAQ, Galeri, Berita, Kontak, Foto Area Event, Sponsor & Support); this replaces the earlier rule that mandated them. Where a section genuinely needs a category label, fold it into the heading.
 - Body: `text-base`, relaxed `leading-7` or `leading-8`.
+- Section order on `/`: Hero → Social proof → Agenda → Keuntungan → **Sponsor** → Fasilitas → Foto area event (`#areas`) → Cara daftar → FAQ → Galeri → Berita → banner "Punya ide event?" → Form registrasi (`#register`) → Kontak → Footer. The sponsor block is its own section (`#sponsor`, H2 "Dukungan promosi sampai Lead Sponsor.", CTA to `/sponsor`) and is no longer merged into Keuntungan (user decision, 2026-11-29, `docs/AUDIT-landing-prototype-2026-11-29.md` §3.4). `#areas` staying before Cara daftar is also a locked decision (§3.6).
 - Metadata/chips: small but readable, usually `text-sm`. Descriptive or sentence-case text a reader must parse stays ≥`text-xs` (12px) — the org-type descriptors under `OrganizationTypeSelector` were `text-[10px]` and are now `text-xs`. Compact labels that sit adjacent to a larger value (category pills, status tags, countdown unit labels) may stay at `text-[10px]`/`text-[11px]`: tracking and context carry them, and they are labels, not reading text.
 
 ### Product/Admin UI
@@ -231,7 +232,7 @@ Secondary CTA:
 
 **Campaign / landing**
 
-- radius: `var(--radius-campaign-card)` (`2rem`)
+- radius: `var(--radius-card-lg)` (`1.5rem` / 24px) for every content card and panel on the landing page: event cards, facility cards, gallery tiles, form card. `var(--radius-campaign-card)` (`2rem` / 32px) is reserved for exactly two surfaces, the hero photo board and the solid conversion banner. This is a user decision (2026-11-29, `docs/AUDIT-landing-prototype-2026-11-29.md` §3.3); the earlier blanket "campaign cards 2rem" rule no longer applies to content cards.
 - soft border `border-slate-200/50` or `var(--border-subtle)`
 - warm card background
 - `var(--shadow-card-soft)`; raised on interactive hover
