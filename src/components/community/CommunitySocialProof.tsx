@@ -15,7 +15,7 @@ function AnimatedStatBadge({ value, label }: { value: number; label: string }) {
   const { ref, isVisible } = useScrollReveal();
   const counted = useCountUp(value, isVisible);
   return (
-    <div ref={ref as RefObject<HTMLDivElement>} className="flex items-baseline gap-4 border-l border-[var(--wf-rule)] pl-5 sm:pl-7">
+    <div ref={ref as RefObject<HTMLDivElement>} className="flex min-w-0 flex-col gap-1 border-l border-[var(--wf-rule)] pl-4 sm:flex-row sm:items-baseline sm:gap-4 sm:pl-7">
       <span className="font-display text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-none tracking-tight tabular-nums text-[var(--wf-ink)]">
         {formatStat(counted)}
       </span>
@@ -26,7 +26,7 @@ function AnimatedStatBadge({ value, label }: { value: number; label: string }) {
 
 function StatBadgeSkeleton({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-4 border-l border-[var(--wf-rule)] pl-5 sm:pl-7">
+    <div className="flex min-w-0 flex-col gap-1 border-l border-[var(--wf-rule)] pl-4 sm:flex-row sm:items-center sm:gap-4 sm:pl-7">
       <span className="inline-block h-9 w-20 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" />
       <span className="text-left text-sm leading-5 text-[var(--wf-ink-muted)]">{label}</span>
     </div>

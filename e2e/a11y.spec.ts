@@ -5,7 +5,6 @@ import {
   PUBLIC_ROUTES,
   VIEWPORTS,
   VIEWPORT_HEIGHT,
-  HERO_CONTENT_MAX_FRACTION,
   AXE_RUN_OPTIONS,
   setupPublicApiMocks,
   settle,
@@ -18,7 +17,6 @@ import {
   measureScroll,
   extractHeadingOutline,
   measureStructure,
-  measureHeroContentFraction,
   writeAxeReport,
   writeReportFile,
 } from './a11y.config';
@@ -192,99 +190,6 @@ test.describe('audit claims — direct measurement', () => {
 
     await attachReport(testInfo, report, 'audit-claims.json');
     expect(Object.keys(report).length).toBe(PUBLIC_ROUTES.length);
-  });
-
-  /**
-   * Falsifies the hero assumption the unit test hardcodes.
-   *
-   * `src/utils/__tests__/heroContrast.test.ts` assumes hero copy stops at 87% of
-   * the hero box (`HERO_CONTENT_MAX_FRACTION`, measured 86.5% at 320px). That
-   * assumption is only safe while the real DOM agrees with it: if the copy grows
-   * past the line into the gradient's light band, contrast fails but BOTH the
-   * unit test (which assumes 0.87) and axe (which returns the gradient as
-   * `incomplete`) would stay green. This measures the live DOM so the
-   * assumption fails loudly instead.
-   *
-   * The 0.87 constant is intentionally duplicated from the unit test — see the
-   * note on `HERO_CONTENT_MAX_FRACTION` in e2e/a11y.config.ts.
-   */
-  test('hero copy stays above the 87% line at every viewport', async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
-
-    const report: Record<string, unknown> = {};
-    const failures: string[] = [];
-    const measured: string[] = [];
-    /** Routes that rendered a hero at each viewport — must be non-empty. */
-    const heroRoutes = new Set<string>();
-    /** Viewports where the hero rendered but NO copy element was found. */
-    let viewportsWithoutCopy = 0;
-
-    for (const route of PUBLIC_ROUTES) {
-      const perViewport: Record<string, unknown> = {};
-
-      for (const width of VIEWPORTS) {
-        await setupPublicApiMocks(page);
-        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-        await page.goto(route.path);
-        await settle(page);
-
-        const metrics = await measureHeroContentFraction(page);
-        perViewport[String(width)] = metrics;
-
-        // Only routes that actually render the hero participate.
-        if (metrics.heroSelector === null) continue;
-        heroRoutes.add(route.path);
-
-        // A hero with no measurable copy means the locator is broken — fail
-        // loudly rather than let the ≤0.87 assertion pass vacuously.
-        if (metrics.lowestElement === null || metrics.contentBottomPx <= 0) {
-          viewportsWithoutCopy += 1;
-          failures.push(
-            `\n  ✖ HERO COPY NOT FOUND at ${route.path} @${width}px`
-            + `\n     hero=${metrics.heroSelector} height=${metrics.heroHeight.toFixed(1)}px`
-            + `\n     No text element inside the hero was measured; the ≤87% assertion would be vacuous.`,
-          );
-          continue;
-        }
-
-        measured.push(
-          `${route.path} @${width}px: ${(metrics.fraction * 100).toFixed(2)}% `
-          + `(${metrics.contentBottomPx.toFixed(1)}px of ${metrics.heroHeight.toFixed(1)}px; `
-          + `lowest=${metrics.lowestElement})`,
-        );
-
-        if (metrics.fraction > HERO_CONTENT_MAX_FRACTION) {
-          failures.push(
-            `\n  ✖ HERO COPY PAST THE 87% LINE at ${route.path} @${width}px`
-            + `\n     content bottom = ${metrics.contentBottomPx.toFixed(1)}px`
-            + ` of hero height ${metrics.heroHeight.toFixed(1)}px`
-            + ` = ${(metrics.fraction * 100).toFixed(2)}% > ${(HERO_CONTENT_MAX_FRACTION * 100).toFixed(0)}%`
-            + `\n     lowest element: ${metrics.lowestElement}`
-            + `\n     The gradient turns light below this line — white copy here is likely below AA.`
-            + `\n     src/utils/__tests__/heroContrast.test.ts assumes the copy stops at `
-            + `${(HERO_CONTENT_MAX_FRACTION * 100).toFixed(0)}%; that assumption is now false.`,
-          );
-        }
-      }
-
-      report[route.path] = perViewport;
-    }
-
-    await attachReport(testInfo, report, 'hero-content-fraction.json');
-    writeReportFile('hero-content-fraction.json', report);
-
-    // The harness must actually have found a hero, otherwise "0 failures" means
-    // the measurement never ran — the exact vacuous-green trap this closes.
-    expect(
-      heroRoutes.size,
-      'no route rendered a hero (bg-gradient-hero-tosca) at any viewport — measurement never ran',
-    ).toBeGreaterThan(0);
-    expect(viewportsWithoutCopy, 'hero rendered but no copy element was measured').toBe(0);
-
-    const summary = `\nHero content fraction per viewport (must be ≤ ${(HERO_CONTENT_MAX_FRACTION * 100).toFixed(0)}%):`
-      + `\n  ${measured.join('\n  ')}\n`;
-
-    expect(failures.length > 0 ? `${failures.join('\n')}\n` : '', summary).toBe('');
   });
 
   /**

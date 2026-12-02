@@ -120,9 +120,6 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
               <div data-hero-media className="absolute inset-x-0 -top-[10%] h-[120%]">
                 <img {...heroImgProps} alt="Suasana event komunitas di Metropolitan Mall Bekasi" className="h-full w-full object-cover" width="1600" height="1067" fetchPriority="high" decoding="async" />
               </div>
-              <figcaption className="absolute bottom-4 left-4 rounded-lg bg-[var(--wf-pink)] px-3 py-2 text-sm font-semibold text-[var(--wf-pink-ink)] sm:bottom-5 sm:left-5">
-                Ide kamu, panggung kita.
-              </figcaption>
             </figure>
 
             <div className="p-5 sm:p-6">

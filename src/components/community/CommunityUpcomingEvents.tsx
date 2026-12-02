@@ -201,7 +201,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   onClick={() => onDetail?.(mainEvent)}
                   aria-label={`Lihat detail ${mainEvent.acara}`}
                   aria-haspopup="dialog"
-                  className="block w-full overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
+                  className="flex min-h-11 w-full items-center overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
                 >
                   {mainEvent.acara}
                 </button>
@@ -216,13 +216,13 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   </span>
                 )}
                 {mainEvent.lokasi && (
-                  <span className="inline-flex min-h-11 items-center gap-2">
-                    <MapPin className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {mainEvent.lokasi}
+                  <span className="inline-flex min-h-11 min-w-0 items-center gap-2">
+                    <MapPin className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="min-w-0 break-words">{mainEvent.lokasi}</span>
                   </span>
                 )}
               </div>
               {mainEvent.keterangan && (
-                <p className="mt-6 max-w-2xl text-base leading-8 text-[var(--wf-ink-muted)] line-clamp-3">
+                <p className="mt-6 max-w-2xl text-base leading-8 text-[var(--wf-ink-muted)] line-clamp-3 [overflow-wrap:anywhere]">
                   {mainEvent.keterangan}
                 </p>
               )}
@@ -299,7 +299,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                       onClick={() => onDetail?.(ev)}
                       aria-label={`Lihat detail ${ev.acara}`}
                       aria-haspopup="dialog"
-                      className="block w-full overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
+                      className="flex min-h-11 w-full items-center overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
                     >
                       <span className="line-clamp-2">{ev.acara}</span>
                     </button>

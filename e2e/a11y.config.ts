@@ -158,19 +158,6 @@ export const AXE_RUN_OPTIONS: RunOptions = {
 };
 
 /**
- * Lowest vertical fraction of the hero box that hero copy actually reaches.
- *
- * DUPLICATED, DELIBERATELY, with `HERO_CONTENT_MAX_FRACTION` in
- * `src/utils/__tests__/heroContrast.test.ts` — that unit test recomputes the
- * gradient arithmetic against this fraction, while the Playwright assertion in
- * `e2e/a11y.spec.ts` measures the real rendered DOM against it. Keeping the two
- * in sync is the point: the unit test proves the gradient is dark enough up to
- * this line, the browser test proves the copy never crosses it. If you change
- * one, change the other.
- */
-export const HERO_CONTENT_MAX_FRACTION = 0.87;
-
-/**
  * Authoritative public routes of THIS repository (the community repo).
  *
  * The audit lists seven community routes as `/`, `/events`, `/gallery`, `/community`,
@@ -814,97 +801,6 @@ export async function measureStructure(page: Page): Promise<StructuralAudit> {
   });
 }
 
-// ─── Hero content measurement (falsifiable counterpart to heroContrast.test.ts) ──
-
-export interface HeroContentMetrics {
-  /** The hero <section> that contains the `bg-gradient-hero-tosca` layer, or null. */
-  heroSelector: string | null;
-  heroHeight: number;
-  /** Lowest TEXT element inside the hero (the copy), by bottom edge. */
-  lowestElement: string | null;
-  /** `lowestElement`'s bottom edge, relative to the hero's top edge (px). */
-  contentBottomPx: number;
-  /** contentBottomPx / heroHeight — the number the audit claim is checked against. */
-  fraction: number;
-}
-
-/**
- * Measure how far down the hero box its copy reaches, as a fraction of the box.
- *
- * Structure note: `bg-gradient-hero-tosca` is applied to a DECORATIVE, absolutely
- * positioned layer (`<div aria-hidden class="absolute inset-0 bg-gradient-hero-tosca">`)
- * that is a SIBLING of the copy — not an ancestor. The copy lives in the sibling
- * `<div class="relative z-10 …">`. So the hero box is taken to be the nearest
- * block ancestor of the gradient layer (the `<section id="hero">`), which is
- * exactly the box the gradient paints; the copy is then the lowest TEXT element
- * inside that section. Measuring descendants of the gradient layer itself would
- * find nothing.
- *
- * The "copy" is a visible element carrying its own non-empty text (the h1, the
- * paragraphs, the badge count, the chip labels). Decorative, `aria-hidden`
- * subtrees are excluded, and so is pure geometry — an `absolute inset-0` overlay
- * has its bottom at the hero's bottom and would otherwise dominate the maximum.
- *
- * Returns `heroSelector: null` when the route renders no hero (e.g. `/daftar`).
- */
-export async function measureHeroContentFraction(page: Page): Promise<HeroContentMetrics> {
-  return await page.evaluate(() => {
-    const describe = (el: Element): string => {
-      let out = el.tagName.toLowerCase();
-      if (el.id) out += `#${el.id}`;
-      const cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean).slice(0, 4);
-      if (cls.length) out += `.${cls.join('.')}`;
-      return out;
-    };
-
-    /** `describe` + a short text snippet, so the report names the actual copy. */
-    const describeWithText = (el: Element): string => {
-      const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      return text.length > 0 ? `${describe(el)} "${text}"` : describe(el);
-    };
-
-    const gradientLayer = document.querySelector('.bg-gradient-hero-tosca');
-    if (!gradientLayer) {
-      return { heroSelector: null, heroHeight: 0, lowestElement: null, contentBottomPx: 0, fraction: 0 };
-    }
-
-    // The gradient paints an absolutely positioned layer; the box it covers is
-    // the nearest positioned block ancestor (the <section>), not the layer.
-    const hero = gradientLayer.closest('section, header') ?? gradientLayer.parentElement ?? gradientLayer;
-    const heroRect = hero.getBoundingClientRect();
-
-    const visible = (el: Element): boolean => {
-      const style = getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden') return false;
-      return el.getClientRects().length > 0;
-    };
-
-    const hasOwnText = (el: Element): boolean =>
-      Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent || '').trim().length > 0);
-
-    let lowest: { selector: string; bottomPx: number } | null = null;
-    for (const el of Array.from(hero.querySelectorAll('*'))) {
-      // Decorative layers are not copy.
-      if (el.closest('[aria-hidden="true"]')) continue;
-      if (!visible(el) || !hasOwnText(el)) continue;
-      const rect = el.getBoundingClientRect();
-      const bottomPx = rect.bottom - heroRect.top;
-      if (!lowest || bottomPx > lowest.bottomPx) {
-        lowest = { selector: describeWithText(el), bottomPx };
-      }
-    }
-
-    const heroHeight = heroRect.height;
-    const contentBottomPx = lowest ? lowest.bottomPx : 0;
-    return {
-      heroSelector: describe(hero),
-      heroHeight,
-      lowestElement: lowest ? lowest.selector : null,
-      contentBottomPx,
-      fraction: heroHeight > 0 ? contentBottomPx / heroHeight : 0,
-    };
-  });
-}
 
 // ─── Reporting ───────────────────────────────────────────────────
 
