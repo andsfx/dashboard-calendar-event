@@ -307,7 +307,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   {(ev.jam || ev.lokasi) && (
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm leading-5 text-[var(--wf-ink-muted)]">
                       {ev.jam && <span className="flex min-h-11 items-center gap-1.5"><Clock className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {formatEventTime(ev.jam)}</span>}
-                      {ev.lokasi && <span className="flex min-h-11 items-center gap-1.5"><MapPin className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="line-clamp-1">{ev.lokasi}</span></span>}
+                      {ev.lokasi && <span className="flex min-h-11 min-w-0 items-center gap-1.5"><MapPin className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="line-clamp-1 min-w-0 [overflow-wrap:anywhere]">{ev.lokasi}</span></span>}
                     </div>
                   )}
                 </div>
