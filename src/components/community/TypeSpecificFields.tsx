@@ -53,7 +53,7 @@ function FieldLabel({ id, label, required, labelClass }: {
 }) {
   return (
     <Label htmlFor={id} className={labelClass}>
-      {label} {required && <><span className="text-rose-700" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></>}
+      {label} {required && <><span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></>}
     </Label>
   );
 }
@@ -61,7 +61,7 @@ function FieldLabel({ id, label, required, labelClass }: {
 function FieldError({ id, error }: { id: string; error?: string }) {
   if (!error) return null;
   return (
-    <p id={`${id}-error`} className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">{error}</p>
+    <p id={`${id}-error`} className="mt-1.5 text-sm text-[var(--wf-error)]" role="alert">{error}</p>
   );
 }
 
@@ -79,7 +79,7 @@ function SelectField({ id, label, value, options, onChange, labelClass, required
         value={value}
         onChange={e => onChange(e.target.value)}
         required={required}
-        className="w-full"
+        className="w-full [&_select]:!h-auto [&_select]:!min-h-[50px] [&_select]:!rounded-[var(--radius-control)] [&_select]:!border-[var(--wf-rule)] [&_select]:!bg-[var(--wf-board-2)] [&_select]:!px-4 [&_select]:!py-3 [&_select]:!text-base [&_select]:!text-[var(--wf-ink)]"
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
       >

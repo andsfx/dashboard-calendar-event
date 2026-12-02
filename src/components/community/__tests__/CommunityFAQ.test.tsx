@@ -11,7 +11,7 @@ describe('CommunityFAQ', () => {
 
   it('renders all FAQ questions', () => {
     render(<CommunityFAQ />)
-    expect(screen.getByText(/Benar gratis/)).toBeInTheDocument()
+    expect(screen.getByText(/Apakah benar tanpa biaya sewa/)).toBeInTheDocument()
     expect(screen.getByText(/Siapa saja yang bisa mendaftar/)).toBeInTheDocument()
     expect(screen.getByText(/Berapa lama proses review/)).toBeInTheDocument()
   })

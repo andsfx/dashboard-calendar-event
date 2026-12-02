@@ -5,7 +5,7 @@ import { RevealSection } from './CommunityRevealPrimitives';
 import { isGsapMotionLoaded, loadGsapMotion } from '../../lib/gsapMotion';
 
 const FAQS: Array<[string, string]> = [
-  ['Benar gratis? Ada biaya tersembunyi?', 'Venue, sound system, lighting, dan kursi disediakan tanpa biaya sewa. Syaratnya lolos review tim, konsep cocok, dan Jadwal Event tersedia.'],
+  ['Apakah benar tanpa biaya sewa? Ada biaya tersembunyi?', 'Venue, sound system, lighting, dan kursi disediakan tanpa biaya sewa. Syaratnya lolos review tim, konsep cocok, dan Jadwal Event tersedia.'],
   ['Siapa saja yang bisa mendaftar?', 'Komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi bisa mendaftar. Konsep acara wajib jelas dan sesuai ketentuan Metropolitan Mall Bekasi.'],
   ['Berapa lama proses review?', 'Tim kami meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja.'],
   ['Bisa pilih tanggal tertentu?', 'Bisa. Tulis preferensi tanggal di formulir. Tim kami mengecek ketersediaan Jadwal Event dan memberi kabar dalam 5 hari kerja.'],

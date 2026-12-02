@@ -8,6 +8,7 @@ import { filterUpcomingForMonth } from '../components/community/upcomingFilter';
 import mallLogo from '../assets/brand/LOGOMETMAL2016-01.svg';
 import { CommunityHero } from '../components/community/CommunityHero';
 import { CommunityBenefits } from '../components/community/CommunityBenefits';
+import { CommunitySponsor } from '../components/community/CommunitySponsor';
 import { CommunityFacilities } from '../components/community/CommunityFacilities';
 import { CommunityEventAreas } from '../components/community/CommunityEventAreas';
 import { CommunitySteps } from '../components/community/CommunitySteps';
@@ -102,7 +103,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
   const featuredUpcomingEvents = filterUpcomingForMonth(events, activeMonthKey);
 
   return (
-    <div className="community-landing min-h-screen overflow-x-clip bg-neutral-150 selection:bg-[color-mix(in_srgb,var(--brand-tosca)_20%,white)] selection:text-[var(--brand-tosca-dark)]  dark:selection:bg-[color-mix(in_srgb,var(--brand-tosca)_35%,black)] dark:selection:text-white">
+    <div className="community-landing min-h-screen overflow-x-clip bg-[var(--wf-page)] selection:bg-[color-mix(in_srgb,var(--brand-tosca)_20%,white)] selection:text-[var(--brand-tosca-dark)] dark:selection:bg-[color-mix(in_srgb,var(--brand-tosca)_35%,black)] dark:selection:text-white">
       <a
         href="#register"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -119,6 +120,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
         <CommunitySocialProof totalCompleted={stats?.completed} totalOrganizers={stats?.organizers} isLoading={isLoading} />
         <CommunityUpcomingEvents events={featuredUpcomingEvents} albums={albums} onDetail={onEventDetail} isLoading={isLoading} />
         <CommunityBenefits />
+        <CommunitySponsor />
         <CommunityFacilities />
         {/* Anchor `#areas` harus stabil: CommunityEventAreas mengembalikan null
             saat tidak ada area aktif, sehingga link nav "Area & Fasilitas" jadi
@@ -135,22 +137,24 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
         <CommunityFAQ />
         <CommunityGallery albums={albums} instagramPosts={instagramPosts} cachedIgPosts={cachedIgPosts} isLoading={isLoading} />
         <CommunityNews />
-        {/* Ajukan event — pipeline EO formal (pola Orchard Road / Scentre) */}
-        <section className="px-4 pt-16 pb-4 sm:px-6 sm:pt-24 lg:pt-32">
+        {/* Ajukan event — pipeline EO formal (pola Orchard Road / Scentre).
+            Visual prototipe: satu kartu aksen solid selebar kontainer, radius
+            kampanye 32px, judul + ajakan di kiri dan CTA di kanan. */}
+        <section className="px-4 pt-4 pb-4 sm:px-6">
           <div className="mx-auto max-w-7xl">
-            <div className="flex flex-col items-start justify-between gap-3 rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board)] px-6 py-5 sm:flex-row sm:items-center  ">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-7 rounded-[var(--radius-campaign-card)] bg-[var(--wf-accent)] px-6 py-9 text-[var(--wf-accent-ink)] sm:px-10">
+              <div className="max-w-[42rem]">
                 {/* Banner ajakan, bukan judul section: DESIGN.md membatasi heading
                     section ke `text-4xl`–`sm:text-5xl`, dan sebagai heading level 3
                     ia sejajar dengan sub-judul kartu lain di halaman. */}
-                <h3 className="font-display text-lg font-bold text-[var(--wf-ink)]">Punya ide event?</h3>
-                <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">
+                <h3 className="font-display text-2xl font-bold leading-tight sm:text-3xl">Punya ide event?</h3>
+                <p className="mt-3 text-base leading-7">
                   Ajukan acara komunitas, kampus, bisnis, atau instansi kamu di Metmal Bekasi.
                 </p>
               </div>
               <Link
                 to="#register"
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-bold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-[var(--wf-accent-ink)] px-5 py-3 text-sm font-bold text-[var(--wf-accent)] transition hover:opacity-90 ui-focus-ring"
               >
                 Daftar event
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -173,11 +177,11 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
           </div>
         )}
       </main>
-      <footer className="border-t border-black/5 bg-[var(--wf-board)] px-4 py-16   sm:px-6 sm:py-24 lg:py-32">
+      <footer className="border-t border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-12 sm:px-6 sm:py-16">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <LogoMark className="h-auto w-[102px] opacity-90" />
           <div className="flex flex-col gap-2 sm:items-end">
-            <Link to="/daftar" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--brand-tosca-dark)] hover:underline dark:text-[var(--brand-tosca-soft)]">
+            <Link to="/daftar" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline">
               Daftar event
             </Link>
             <p className="text-sm font-medium text-[var(--wf-ink-muted)]">

@@ -19,7 +19,7 @@ function SkeletonAreas() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
       {[0, 1, 2].map(i => (
-        <Skeleton key={i} className="h-56 rounded-[var(--radius-campaign-card)] border border-[var(--wf-rule)] bg-[var(--wf-rule)]" />
+        <Skeleton key={i} className="h-56 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-rule)]" />
       ))}
     </div>
   );
@@ -123,63 +123,63 @@ export function CommunityEventAreas({ areas, isLoading = false }: Props) {
   if (!isLoading && empty) return null;
 
   return (
-    <RevealSection className="border-b border-[var(--wf-rule)] bg-[var(--wf-board)]/60 px-4 py-16   sm:px-6 sm:py-24 lg:py-32" skeleton={<SkeletonAreas />} isLoading={isLoading}>
+    <RevealSection className="border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6" skeleton={<SkeletonAreas />} isLoading={isLoading}>
       <div className="mx-auto max-w-7xl">
-        <div className="max-w-2xl">
-          <h2 className="text-balance font-display text-4xl font-bold leading-tight tracking-tight text-[var(--wf-ink)] sm:text-5xl">
-            Area di Metropolitan Mall Bekasi
-          </h2>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
-            Pilihan Area acara yang tersedia di Metropolitan Mall Bekasi.
-          </p>
-        </div>
-
-        {visible.length > 0 ? (
-          <div className="mt-10 grid gap-4 sm:mt-14 lg:mt-16 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-            {visible.map(area => {
-              const photoCount = area.photoCount ?? 0;
-              const clickable = photoCount > 0;
-              return (
-              <figure
-                key={area.id}
-                className="ui-campaign-card group overflow-hidden rounded-[var(--radius-campaign-card)] bg-[var(--wf-board)] shadow-[var(--shadow-card-soft)] transition-shadow hover:shadow-[0_16px_36px_rgba(22,33,27,0.08)] "
-              >
-                {/* Interaksi ada di elemen nyata (<button> di dalam AreaMedia),
-                    bukan role="button" di atas <figure> — ARIA melarang role itu
-                    di figure (axe: aria-allowed-role). figure/figcaption tetap
-                    sebagai pembungkus semantik. */}
-                <AreaMedia
-                  area={area}
-                  photoCount={photoCount}
-                  clickable={clickable}
-                  onOpen={() => { void openArea(area); }}
-                />
-                <figcaption className="p-5 sm:p-6">
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
-                    <h3 className="text-lg font-bold leading-snug text-[var(--wf-ink)]">{area.name}</h3>
-                  </div>
-                  {area.description && (
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--wf-ink-muted)]">{area.description}</p>
-                  )}
-                </figcaption>
-              </figure>
-              );
-            })}
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+          <div className="max-w-xl">
+            <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
+              Area di Metropolitan Mall Bekasi
+            </h2>
+            <p className="mt-4 text-base leading-7 text-[var(--wf-ink-muted)]">
+              Pilihan Area acara yang tersedia di Metropolitan Mall Bekasi.
+            </p>
           </div>
-        ) : (
-          <Empty className="mt-10 rounded-[var(--radius-campaign-card)] border-2 border-dashed border-[var(--wf-rule)] py-14">
-            <EmptyMedia>
-              <MapPin className="h-10 w-10 text-[var(--wf-rule-strong)]" aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyHeader>
-              <EmptyTitle className="text-sm font-medium text-[var(--wf-ink-muted)]">Belum ada foto area</EmptyTitle>
-              <EmptyDescription className="text-xs text-[var(--wf-ink-muted)]">
-                Foto area akan tampil di sini saat admin menambahkannya.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        )}
+
+          <div>
+            {visible.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
+                {visible.map(area => {
+                  const photoCount = area.photoCount ?? 0;
+                  const clickable = photoCount > 0;
+                  return (
+                    <figure
+                      key={area.id}
+                      className="group overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)]"
+                    >
+                      <AreaMedia
+                        area={area}
+                        photoCount={photoCount}
+                        clickable={clickable}
+                        onOpen={() => { void openArea(area); }}
+                      />
+                      <figcaption className="p-5 sm:p-6">
+                        <div className="flex items-start gap-2">
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" />
+                          <h3 className="text-lg font-bold leading-snug text-[var(--wf-ink)]">{area.name}</h3>
+                        </div>
+                        {area.description && (
+                          <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-[var(--wf-ink-muted)]">{area.description}</p>
+                        )}
+                      </figcaption>
+                    </figure>
+                  );
+                })}
+              </div>
+            ) : (
+              <Empty className="rounded-[var(--radius-card-lg)] border border-dashed border-[var(--wf-rule)] py-14">
+                <EmptyMedia>
+                  <MapPin className="h-10 w-10 text-[var(--wf-rule-strong)]" aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyHeader>
+                  <EmptyTitle className="text-sm font-medium text-[var(--wf-ink-muted)]">Belum ada foto area</EmptyTitle>
+                  <EmptyDescription className="text-xs text-[var(--wf-ink-muted)]">
+                    Foto area akan tampil di sini saat admin menambahkannya.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            )}
+          </div>
+        </div>
 
         {/* Lightbox foto area — klik kartu (portal ke body: RevealSection pakai transform,
             tanpa portal overlay fixed terjebak di dalam section & tidak menutupi header) */}

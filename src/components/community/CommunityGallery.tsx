@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Camera, Globe } from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ArrowRight, Camera, Globe, Maximize2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PhotoAlbum } from '../../types';
 import { RevealSection } from './CommunityRevealPrimitives';
+import { PhotoLightbox } from '../media/PhotoLightbox';
+import { Button } from '../shadcn/button';
 import { thumbUrl } from '../../utils/imageOptim';
 import { createIntersectionObserver } from '../../utils/intersectionObserver';
 import { formatDateRange } from '../../utils/eventUtils';
 
-const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[var(--wf-page)]';
+const focusRing = 'ui-focus-ring';
 
 interface CachedInstagramPost {
   shortCode?: string;
@@ -20,28 +22,18 @@ interface CachedInstagramPost {
 function SkeletonGalleryAlbums() {
   return (
     <div className="mx-auto max-w-7xl">
-      <div className="text-center">
-        <div className="mx-auto h-3 w-16 rounded-full bg-[var(--wf-rule)]" />
-        <div className="mx-auto mt-4 h-9 w-72 rounded-lg bg-[var(--wf-rule)]" />
-        <div className="mx-auto mt-3 h-4 w-96 max-w-full rounded bg-[var(--wf-board-2)]" />
+      <div className="max-w-2xl">
+        <div className="h-10 w-72 max-w-full rounded-lg bg-[var(--wf-rule)]" />
+        <div className="mt-4 h-4 w-96 max-w-full rounded bg-[var(--wf-rule)]" />
       </div>
-      <div className="mt-10">
-        <div className="mb-6 flex items-center gap-2">
-          <div className="h-px flex-1 bg-[var(--wf-rule)]" />
-          <div className="h-3 w-32 rounded bg-[var(--wf-rule)]" />
-          <div className="h-px flex-1 bg-[var(--wf-rule)]" />
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="overflow-hidden rounded-2xl bg-[var(--wf-board)] shadow-sm ">
-              <div className="aspect-[16/9] bg-[var(--wf-rule)]" />
-              <div className="space-y-2 p-3 sm:p-4">
-                <div className="h-4 w-3/4 rounded bg-[var(--wf-rule)]" />
-                <div className="h-3 w-1/2 rounded bg-[var(--wf-board-2)]" />
-              </div>
-            </div>
-          ))}
-        </div>
+      <div className="mt-10 grid grid-cols-2 gap-6 sm:mt-14 lg:grid-cols-3">
+        {[...Array(3)].map((_, i) => (
+          <div key={i}>
+            <div className="aspect-[4/3] rounded-[var(--radius-card-lg)] bg-[var(--wf-rule)]" />
+            <div className="mt-4 h-4 w-3/4 rounded bg-[var(--wf-rule)]" />
+            <div className="mt-2 h-3 w-1/2 rounded bg-[var(--wf-board)]" />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -90,19 +82,19 @@ function LazyInstagramEmbed({ url }: { url: string }) {
   }, [isVisible, hasError]);
 
   return (
-    <div ref={containerRef} className="min-h-[350px] overflow-hidden rounded-2xl bg-[var(--wf-board)] shadow-sm ">
+    <div ref={containerRef} className="min-h-[350px] overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)]">
       {!isVisible ? (
-        <div className="flex h-[350px] items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--wf-rule)] border-t-[var(--brand-tosca)]" />
+        <div className="flex h-[350px] items-center justify-center" role="status" aria-label="Memuat konten Instagram">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--wf-rule)] border-t-[var(--brand-tosca)] motion-reduce:animate-none" />
         </div>
       ) : hasError || timedOut ? (
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-[350px] flex-col items-center justify-center gap-3 text-sm text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]"
+          className={`flex h-[350px] flex-col items-center justify-center gap-3 text-sm text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)] ${focusRing}`}
         >
-          <Globe className="h-8 w-8 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" />
+          <Globe className="h-8 w-8 text-[var(--wf-accent)]" aria-hidden="true" />
           <span className="inline-flex items-center gap-1.5">Lihat di Instagram <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
         </a>
       ) : (
@@ -130,29 +122,27 @@ function InstagramCachedCard({ post }: { post: CachedInstagramPost }) {
       href={post.postUrl || 'https://instagram.com/metmalbekasi'}
       target="_blank"
       rel="noopener noreferrer"
-      className={`group overflow-hidden rounded-2xl bg-[var(--wf-board)] shadow-sm transition hover:shadow-lg  ${focusRing}`}
+      className={`group block min-w-0 rounded-[var(--radius-card-lg)] ${focusRing}`}
     >
-      <div className="aspect-square overflow-hidden bg-[var(--wf-rule)]">
+      <div className="aspect-[4/3] overflow-hidden rounded-[var(--radius-card-lg)] bg-[var(--wf-rule)]">
         {imgSrc && !imgFailed ? (
           <img
             src={imgSrc}
-            // Caption tampil sebagai teks di kartu yang sama; alt yang mengulanginya
-            // membuat screen reader membaca dua kali (axe: image-redundant-alt).
             alt={post.caption ? '' : 'Instagram post'}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05] motion-reduce:transform-none"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none"
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <div className="flex h-full items-center justify-center bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)]">
-            <Globe className="h-10 w-10 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
+          <div className="flex h-full items-center justify-center bg-[var(--wf-board)]">
+            <Globe className="h-10 w-10 text-[var(--wf-accent)]" aria-hidden="true" />
           </div>
         )}
       </div>
       {post.caption && (
-        <div className="p-3 sm:p-4">
-          <p className="text-xs leading-relaxed text-[var(--wf-ink-muted)] line-clamp-2">{post.caption}</p>
+        <div className="mt-4">
+          <p className="line-clamp-2 text-sm leading-6 text-[var(--wf-ink-muted)]">{post.caption}</p>
         </div>
       )}
     </a>
@@ -166,16 +156,14 @@ function InstagramFallbackCard({ url }: { url: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--wf-board)] p-8 text-center shadow-[0_12px_32px_rgba(22,33,27,0.06)] transition hover:shadow-lg  "
+      className={`inline-flex min-h-11 items-center gap-3 text-sm font-semibold text-[var(--wf-accent)] underline-offset-4 hover:underline ${focusRing}`}
     >
-      <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)]">
-        <Globe className="h-10 w-10 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
-      </div>
-      <p className="mt-5 text-lg font-bold text-[var(--wf-ink)]">Lihat di Instagram</p>
-      <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">@metmalbekasi</p>
+      <Globe className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <span>Lihat di Instagram @metmalbekasi</span>
     </a>
   );
 }
+
 
 interface Props {
   albums: PhotoAlbum[];
@@ -185,11 +173,28 @@ interface Props {
 }
 
 export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], isLoading = false }: Props) {
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const visibleAlbums = albums.slice(0, 3);
+  const photoAlbums = visibleAlbums.filter(album => Boolean(album.coverPhotoUrl));
+  const lightboxPhotos = photoAlbums.map(album => ({
+    url: album.coverPhotoUrl,
+    caption: album.name,
+    eventDate: album.eventDate ? formatDateRange(album.eventDate) : undefined,
+  }));
+
+  const closeLightbox = useCallback(() => setLightboxIndex(null), []);
+  const showPreviousPhoto = useCallback(() => {
+    setLightboxIndex(index => index !== null && index > 0 ? index - 1 : index);
+  }, []);
+  const showNextPhoto = useCallback(() => {
+    setLightboxIndex(index => index !== null && index < lightboxPhotos.length - 1 ? index + 1 : index);
+  }, [lightboxPhotos.length]);
+
   return (
-    <RevealSection id="gallery" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--section-alt)] px-4 py-16  sm:px-6 sm:py-24 lg:py-32" skeleton={<SkeletonGalleryAlbums />} isLoading={isLoading}>
+    <RevealSection id="gallery" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6" skeleton={<SkeletonGalleryAlbums />} isLoading={isLoading}>
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
-          <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
+          <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[var(--wf-ink)]">
             Lihat suasana acaranya.
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
@@ -197,48 +202,62 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
           </p>
         </div>
 
-        {/* ── Dokumentasi Event ── */}
         {albums.length > 0 && (
-          <div className="mt-10 sm:mt-14 lg:mt-16">
+          <div className="mt-10 sm:mt-14">
             <div className="mb-6 flex items-center gap-3">
               <h3 className="text-xs font-bold tracking-wide text-[var(--wf-ink-muted)]">Dokumentasi event</h3>
               <div className="h-px flex-1 bg-[var(--wf-rule)]" />
             </div>
-
-            <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
-              {albums.slice(0, 3).map(album => (
-                <Link
-                  key={album.id}
-                  to={`/gallery/${album.slug}`}
-                  className={`group overflow-hidden rounded-2xl bg-[var(--wf-board)] shadow-sm transition hover:shadow-lg  ${focusRing}`}
-                >
-                  <div className="relative aspect-[16/9] overflow-hidden bg-[var(--wf-rule)]">
+            <div className="grid grid-cols-2 gap-6 lg:grid-cols-3">
+              {visibleAlbums.map(album => {
+                const photoIndex = photoAlbums.findIndex(photoAlbum => photoAlbum.id === album.id);
+                return (
+                  <article key={album.id} className="min-w-0" data-reveal-item>
                     {album.coverPhotoUrl ? (
-                      <img src={thumbUrl(album.coverPhotoUrl)} alt={album.name} className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05] motion-reduce:transform-none" loading="lazy" />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => { if (photoIndex >= 0) setLightboxIndex(photoIndex); }}
+                        aria-label={`Lihat foto album ${album.name}`}
+                        className={`group relative h-auto! min-h-11 w-full overflow-hidden rounded-[var(--radius-card-lg)]! bg-[var(--wf-rule)]! p-0! hover:bg-[var(--wf-rule)]! active:translate-y-0! ${focusRing}`}
+                      >
+                        <span className="block aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-card-lg)]">
+                          <img src={thumbUrl(album.coverPhotoUrl)} alt={album.name} className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transform-none" loading="lazy" />
+                        </span>
+                        <span className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-[var(--wf-board)] text-[var(--wf-ink)]" aria-hidden="true">
+                          <Maximize2 className="h-5 w-5" />
+                        </span>
+                      </Button>
                     ) : (
-                      <div className="flex h-full items-center justify-center bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_30%,black)]">
-                        <Camera className="h-8 w-8 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
+                      <div className="flex aspect-[4/3] items-center justify-center rounded-[var(--radius-card-lg)] bg-[var(--wf-board)] text-[var(--wf-accent)]">
+                        <Camera className="h-8 w-8" aria-hidden="true" />
                       </div>
                     )}
-                  </div>
-                  <div className="p-3 sm:p-4">
-                    <p className="text-sm font-semibold text-[var(--wf-ink)] line-clamp-1">{album.name}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--wf-ink-muted)]">
-                      {album.eventDate && <span>{formatDateRange(album.eventDate)}</span>}
-                      {typeof album.photoCount === 'number' && album.photoCount > 0 && (
-                        <span>{album.eventDate ? '·' : ''}{album.photoCount} foto</span>
-                      )}
-                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Lihat foto <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
+                    <div className="mt-4">
+                      <h3 className="text-base font-semibold leading-6 text-[var(--wf-ink)]">
+                        <Link to={`/gallery/${album.slug}`} className={`rounded-sm underline-offset-4 hover:text-[var(--wf-accent)] hover:underline ${focusRing}`}>
+                          {album.name}
+                        </Link>
+                      </h3>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+                        {album.eventDate && <span>{formatDateRange(album.eventDate)}</span>}
+                        {typeof album.photoCount === 'number' && album.photoCount > 0 && (
+                          <span>{album.eventDate ? '· ' : ''}{album.photoCount} foto</span>
+                        )}
+                      </div>
+                      <Link to={`/gallery/${album.slug}`} className={`mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--wf-accent)] underline-offset-4 hover:underline ${focusRing}`}>
+                        Lihat foto <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
                     </div>
-                  </div>
-                </Link>
-              ))}
+                  </article>
+                );
+              })}
             </div>
 
-            <div className="mt-6">
+            <div className="mt-8">
               <Link
                 to="/gallery"
-                className={`inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] px-6 py-3 text-sm font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)] ${focusRing}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--wf-rule)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-ink)] transition hover:bg-[var(--wf-board)] ${focusRing}`}
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
                 Lihat semua galeri
@@ -248,16 +267,11 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
           </div>
         )}
 
-        {/* ── Instagram ── */}
-        <div className={albums.length > 0 ? 'mt-14 sm:mt-16' : 'mt-10 sm:mt-14 lg:mt-16'}>
-          <div className="mb-6 flex items-center gap-3">
-              <h3 className="text-xs font-bold tracking-wide text-[var(--wf-ink-muted)]">Instagram</h3>
-            <div className="h-px flex-1 bg-[var(--wf-rule)]" />
-          </div>
+        <div className={albums.length > 0 ? 'mt-14 sm:mt-16' : 'mt-10 sm:mt-14'}>
+          <h3 className="mb-6 text-lg font-semibold text-[var(--wf-ink)]">Instagram</h3>
 
-          {/* Use cached posts if available (fast, no external scripts) */}
           {cachedIgPosts.length > 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {cachedIgPosts.map((post) => (
                 <InstagramCachedCard key={post.shortCode || post.postUrl} post={post} />
               ))}
@@ -273,8 +287,7 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
               })}
             </div>
           ) : (
-            /* Fallback: lightweight profile card (no external iframes) */
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               <InstagramFallbackCard url="https://instagram.com/metmalbekasi" />
             </div>
           )}
@@ -284,7 +297,7 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
               href="https://instagram.com/metmalbekasi"
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] px-6 py-3 text-sm font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)] ${focusRing}`}
+              className={`inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--wf-accent)] underline-offset-4 hover:underline ${focusRing}`}
             >
               <Globe className="h-4 w-4" aria-hidden="true" />
               Ikuti @metmalbekasi
@@ -293,6 +306,15 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
           </div>
         </div>
       </div>
+      {lightboxIndex !== null && lightboxPhotos.length > 0 && (
+        <PhotoLightbox
+          photos={lightboxPhotos}
+          currentIndex={lightboxIndex}
+          onClose={closeLightbox}
+          onPrev={showPreviousPhoto}
+          onNext={showNextPhoto}
+        />
+      )}
     </RevealSection>
   );
 }

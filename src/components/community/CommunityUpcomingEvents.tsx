@@ -11,7 +11,7 @@ import { RevealSection } from './CommunityRevealPrimitives';
 
 function EmptyEvents() {
   return (
-    <Empty className="mt-8 rounded-2xl border border-dashed border-[var(--wf-rule)] bg-[var(--wf-board)]/60 py-16">
+    <Empty className="mt-8 rounded-[var(--radius-card-lg)] border border-dashed border-[var(--wf-rule)] bg-[var(--wf-board)]/60 py-16">
       <EmptyMedia className="h-16 w-16 rounded-2xl bg-[color-mix(in_srgb,var(--brand-tosca)_10%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_20%,black)]">
         <CalendarDays className="h-8 w-8 text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
       </EmptyMedia>
@@ -21,7 +21,7 @@ function EmptyEvents() {
       </EmptyHeader>
       <a
         href="#contact"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)]"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
       >
         Hubungi kami <ArrowRight className="h-4 w-4" />
       </a>
@@ -78,11 +78,11 @@ function CountdownPill({ label, value, color }: { label: string; value: number; 
     : {};
   return (
     <div
-      className="rounded-2xl border border-[color-mix(in_srgb,var(--brand-tosca)_30%,transparent)] bg-[color-mix(in_srgb,var(--brand-tosca)_10%,white)] px-4 py-3 text-center text-[var(--brand-tosca-dark)] dark:border-[color-mix(in_srgb,var(--brand-tosca)_40%,black)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_20%,black)] dark:text-[var(--brand-tosca-soft)]"
+      className="rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-3 text-center text-[var(--wf-ink)]"
       style={pillStyle}
     >
-      <p className="text-2xl font-bold tabular-nums sm:text-3xl">{String(value).padStart(2, '0')}</p>
-      <p className="mt-1 text-[10px] font-medium tracking-wider">{label}</p>
+      <p className="text-2xl font-semibold tabular-nums sm:text-3xl">{String(value).padStart(2, '0')}</p>
+      <p className="mt-1 text-xs font-medium text-[var(--wf-ink-muted)]">{label}</p>
     </div>
   );
 }
@@ -96,12 +96,12 @@ interface Props {
 
 function UpcomingEventsSkeleton() {
   return (
-    <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-16  sm:px-6 sm:py-24 lg:py-32">
+    <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
+        <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Agenda event
         </h2>
-        <div className="mt-8 overflow-hidden rounded-[var(--radius-campaign-card)] border border-[var(--border-subtle)] bg-[var(--wf-board)]  " aria-hidden="true">
+        <div className="mt-8 overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board)]" aria-hidden="true">
           <div className="p-6 sm:p-10 lg:p-12">
             <span className="inline-block h-6 w-36 animate-pulse rounded-full bg-[var(--wf-rule)] motion-reduce:animate-none" />
             <span className="mt-6 block h-10 w-3/4 animate-pulse rounded-lg bg-[var(--wf-rule)] motion-reduce:animate-none" />
@@ -121,12 +121,11 @@ function UpcomingEventsSkeleton() {
     </RevealSection>
   );
 }
-/** Kelas kartu utama/sekunder: hover/transisi pindah dari `Button` ke kartu,
- *  tombol overlay di `h3` hanya membawa fokus ring. */
+/** Event cards use the shared 24px radius and a restrained raised surface. */
 const MAIN_CARD_CLASS =
-  'group relative flex w-full flex-col items-stretch rounded-[var(--radius-campaign-card)] border border-[var(--border-subtle)] bg-[var(--wf-board)] text-left shadow-[0_12px_32px_rgba(22,33,27,0.04)] transition-shadow hover:bg-[var(--wf-board-2)] hover:shadow-[0_16px_36px_rgba(22,33,27,0.08)] lg:justify-between';
+  'group relative flex w-full flex-col items-stretch rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] text-left shadow-[var(--wf-shadow)] transition-colors hover:bg-[var(--wf-board-2)] lg:justify-between';
 const OTHER_CARD_CLASS =
-  'group relative flex w-full flex-col items-start justify-start overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board)] text-left shadow-[0_4px_12px_rgba(22,33,27,0.02)] transition-shadow hover:bg-[var(--wf-board-2)] hover:shadow-[0_8px_24px_rgba(22,33,27,0.06)]';
+  'group relative flex w-full flex-col items-start justify-start overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] text-left shadow-[var(--wf-shadow)] transition-colors hover:bg-[var(--wf-board-2)]';
 
 
 export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = false }: Props) {
@@ -143,9 +142,9 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   }
   if (!mainEvent) {
     return (
-      <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-16  sm:px-6 sm:py-24 lg:py-32">
+      <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
         <div className="mx-auto max-w-7xl">
-          <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
+          <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
             Agenda event
           </h2>
           <EmptyEvents />
@@ -167,13 +166,13 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   const promoImageUrl = resolveEventPoster(mainEvent, albums);
 
   return (
-    <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-16  sm:px-6 sm:py-24 lg:py-32">
+    <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
         {/* Section tetap punya judul saat data ada. Sebelumnya H2 satu-satunya
             adalah nama event di kartu (`{mainEvent.acara}`), sehingga nama
             bagian ini berubah setiap kali jadwal berganti — sementara state
             skeleton dan kosong sudah memakai "Agenda event". */}
-        <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
+        <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Agenda event
         </h2>
         <div className={`mt-8 grid gap-6 lg:items-stretch ${promoImageUrl ? 'lg:grid-cols-[1.15fr_0.85fr]' : 'lg:grid-cols-1'}`}>
@@ -183,8 +182,8 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
               membuat area klik selebar kartu — tombol sengaja tanpa `relative`
               supaya pseudo-elemennya memakai kartu (positioned ancestor). */}
           <article className={MAIN_CARD_CLASS}>
-            <div className="p-6 sm:p-10 lg:p-12">
-              <span className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[var(--wf-ink)]" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}10` }}>
+            <div className="p-6 sm:p-8">
+              <span className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold text-[var(--wf-ink)]" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}10` }}>
                 {showOngoing && (
                   <span className="relative flex h-2 w-2 items-center justify-center">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 motion-reduce:hidden" style={{ backgroundColor: catColor }}></span>
@@ -196,7 +195,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
               {/* Satu tingkat di bawah H2 section: sebelumnya judul kartu memakai
                   skala H2 (36/48 px), sehingga setelah "Agenda event" kembali,
                   dua heading berskala sama bertumpuk dan hierarkinya hilang. */}
-              <h3 className="mt-6 text-3xl font-bold leading-[1.2] tracking-tight text-[var(--wf-ink)] sm:text-4xl">
+              <h3 className="mt-5 text-2xl font-bold leading-[1.2] tracking-tight text-[var(--wf-ink)] sm:text-3xl">
                 <button
                   type="button"
                   onClick={() => onDetail?.(mainEvent)}
@@ -207,18 +206,18 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   {mainEvent.acara}
                 </button>
               </h3>
-              <div className="mt-6 flex flex-wrap items-center gap-3 text-sm font-semibold text-[var(--wf-ink-muted)]">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/70 px-4 py-2">
-                  <CalendarDays className="size-4" style={{ color: catColor }} /> {mainEvent.tanggal}
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium text-[var(--wf-ink-muted)]">
+                <span className="inline-flex min-h-11 items-center gap-2">
+                  <CalendarDays className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {mainEvent.tanggal}
                 </span>
                 {mainEvent.jam && (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/70 px-4 py-2">
-                    <Clock className="size-4" style={{ color: catColor }} /> {formatEventTime(mainEvent.jam)}
+                  <span className="inline-flex min-h-11 items-center gap-2">
+                    <Clock className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {formatEventTime(mainEvent.jam)}
                   </span>
                 )}
                 {mainEvent.lokasi && (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/70 px-4 py-2">
-                    <MapPin className="size-4" style={{ color: catColor }} /> {mainEvent.lokasi}
+                  <span className="inline-flex min-h-11 items-center gap-2">
+                    <MapPin className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {mainEvent.lokasi}
                   </span>
                 )}
               </div>
@@ -229,7 +228,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
               )}
             </div>
 
-            <div className="border-t border-[var(--wf-rule)] bg-[var(--wf-board)]/50 p-6 sm:p-10   lg:rounded-b-[var(--radius-campaign-card)]">
+            <div className="border-t border-[var(--wf-rule)] p-6 sm:p-8">
               {showCountdown && countdown ? (
                 <>
                   <p className="mb-3 text-xs font-bold tracking-wide text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Mulai dalam</p>
@@ -240,14 +239,14 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   </div>
                 </>
               ) : showOngoing ? null : (
-                <div className="rounded-2xl border px-5 py-4" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}12` }}>
+                <div className="rounded-xl border px-5 py-4" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}12` }}>
                   <p className="text-xl font-bold sm:text-2xl" style={{ color: catColor }}>
                     Hari ini
                   </p>
                 </div>
               )}
               {/* Caption ini mengikuti overlay `h3`, bukan tombol tersendiri. */}
-              <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors group-hover:bg-[var(--wf-accent-hover)]">
+              <span className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors group-hover:bg-[var(--wf-accent-hover)]">
                 Lihat detail <ArrowRight className="size-4" aria-hidden="true" />
               </span>
             </div>
@@ -256,7 +255,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
           {/* Right: promo poster — hidden when no poster/flyer */}
           {promoImageUrl && (
             <div className="flex items-end justify-center mt-4 lg:mt-0 lg:justify-end">
-              <div className="w-full max-w-[280px] overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board-2)] shadow-[0_12px_32px_rgba(22,33,27,0.08)]">
+              <div className="w-full max-w-[280px] overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)]">
                 <img
                   src={promoImageUrl}
                   alt={`Promo ${mainEvent.acara}`}
@@ -281,17 +280,17 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                     <EventPosterBanner src={evPoster} alt="" />
                   </div>
                 )}
-                <div className="flex flex-col items-start gap-4 p-5">
+                <div className="flex flex-col items-start gap-4 p-6">
                   <div className="flex w-full items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>
-                    {STATUS_LABEL[ev.status]}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>
-                    <CalendarDays className="size-3" aria-hidden="true" />
-                    {ev.tanggal}
-                  </span>
-                  <ArrowRight className="size-4 text-[var(--wf-ink-muted)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--wf-ink-muted)]" aria-hidden="true" />
-                </div>
+                    <span className="inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-semibold text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>
+                      {STATUS_LABEL[ev.status]}
+                    </span>
+                    <span className="inline-flex min-h-11 items-center gap-2 text-xs font-medium text-[var(--wf-ink-muted)]">
+                      <CalendarDays className="size-4 text-[var(--wf-accent)]" aria-hidden="true" />
+                      {ev.tanggal}
+                    </span>
+                    <ArrowRight className="size-4 text-[var(--wf-ink-muted)] transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  </div>
 
                 <div>
                   <h3 className="text-lg font-bold leading-tight text-[var(--wf-ink)]">
@@ -306,9 +305,9 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                     </button>
                   </h3>
                   {(ev.jam || ev.lokasi) && (
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-[var(--wf-ink-muted)]">
-                      {ev.jam && <span className="flex items-center gap-1.5"><Clock className="size-3" aria-hidden="true" /> {formatEventTime(ev.jam)}</span>}
-                      {ev.lokasi && <span className="flex items-center gap-1.5"><MapPin className="size-3" aria-hidden="true" /> <span className="line-clamp-1">{ev.lokasi}</span></span>}
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm leading-5 text-[var(--wf-ink-muted)]">
+                      {ev.jam && <span className="flex min-h-11 items-center gap-1.5"><Clock className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {formatEventTime(ev.jam)}</span>}
+                      {ev.lokasi && <span className="flex min-h-11 items-center gap-1.5"><MapPin className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="line-clamp-1">{ev.lokasi}</span></span>}
                     </div>
                   )}
                 </div>
@@ -322,7 +321,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
         <div className="mt-8 flex justify-center">
           <Link
             to="/events"
-            className={`inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] px-6 py-3 text-sm font-semibold text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)] focus-visible:ring-offset-2`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--wf-rule)] px-6 py-3 text-sm font-semibold text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] ui-focus-ring"
           >
             Lihat Jadwal Event
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

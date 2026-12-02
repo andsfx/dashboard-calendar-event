@@ -259,14 +259,14 @@ export function RegistrationForm() {
     const orgType = form.organizationType as OrganizationType;
     const typeLabel = orgType ? (ORG_TYPE_LABELS[orgType] ?? 'Organisasi') : 'Organisasi';
     return (
-      <div className="ui-campaign-card p-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)]">
-          <CheckCircle2 className="h-8 w-8 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" />
+      <div className="ui-dashboard-panel p-6 text-center sm:p-8">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[var(--wf-tint)]">
+          <CheckCircle2 className="h-8 w-8 text-[var(--wf-accent)]" />
         </div>
         <h3 className="mt-5 text-2xl font-bold text-[var(--wf-ink)]">Pendaftaran terkirim!</h3>
         <p className="mt-3 text-sm leading-7 ui-text-secondary">
           Terima kasih sudah mendaftar! Tim kami akan mereview dan menghubungi kamu segera.
-          <br />Sambil menunggu, ikuti <a href="https://instagram.com/metmalbekasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--brand-tosca-dark)] hover:underline dark:text-[var(--brand-tosca-soft)]">@metmalbekasi</a> untuk update terbaru!
+          <br />Sambil menunggu, ikuti <a href="https://instagram.com/metmalbekasi" target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--wf-tint-ink)] hover:underline">@metmalbekasi</a> untuk update terbaru!
         </p>
         <Button
           type="button"
@@ -282,8 +282,8 @@ export function RegistrationForm() {
 
   // `Input`/`Textarea` shadcn membawa tinggi bawaan (h-8); `h-auto` + padding asli
   // mempertahankan tinggi field lama.
-  const inputClass = 'h-auto w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)] placeholder:text-[var(--wf-ink-muted)]!';
-  const labelClass = 'block text-xs font-semibold text-[var(--wf-ink-muted)] mb-1.5';
+  const inputClass = 'h-auto min-h-[50px] w-full rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-base text-[var(--wf-ink)] outline-none transition placeholder:text-[var(--wf-ink-muted)]! ui-focus-ring focus-visible:ring-0';
+  const labelClass = 'mb-2 block text-sm font-semibold text-[var(--wf-ink)]';
 
   const showForm = !!form.organizationType;
 
@@ -291,40 +291,50 @@ export function RegistrationForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="ui-campaign-card p-5 xl:p-7"
+      aria-describedby="registration-required-note"
+      className="rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 shadow-[var(--wf-shadow)] sm:p-6 lg:p-9"
     >
-      {/* Step 1: Organization Type Selector */}
-      <OrganizationTypeSelector
-        value={form.organizationType}
-        onChange={handleOrgTypeChange}
-        error={fieldErrors.organizationType}
-      />
+      <p id="registration-required-note" className="mb-7 text-sm leading-6 text-[var(--wf-ink-muted)]">
+        <span className="font-semibold text-[var(--wf-error)]" aria-hidden="true">*</span> Wajib diisi. Data hanya digunakan untuk proses pendaftaran dan koordinasi acara.
+      </p>
+      <fieldset className="min-w-0 border-0 p-0">
+        <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">1. Tentang organisasi</legend>
+        <div className="mt-5">
+          <OrganizationTypeSelector
+            value={form.organizationType}
+            onChange={handleOrgTypeChange}
+            error={fieldErrors.organizationType}
+          />
+        </div>
+      </fieldset>
+ 
+       {showForm && (
+        <fieldset className="mt-8 min-w-0 border-0 border-t border-[var(--wf-rule)] p-0 pt-7">
+          <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">2. Detail pendaftaran</legend>
+          <div className="mt-5 animate-[fade-in_0.3s_ease] space-y-4">
 
-      {/* Step 2: Form Fields (shown after type selection) */}
-      {showForm && (
-        <div className="mt-6 animate-[fade-in_0.3s_ease] space-y-4">
           {/* Divider with selected type */}
           <div className="flex items-center gap-3">
             <Button
               type="button"
               variant="ghost"
               onClick={() => setField('organizationType', '' as OrganizationType)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--wf-rule)] text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-rule-strong)] hover:bg-transparent hover:text-[var(--wf-ink)] dark:hover:bg-transparent active:translate-y-0"
+              className="flex size-11 items-center justify-center rounded-full border border-[var(--wf-rule)] text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-rule-strong)] hover:bg-transparent hover:text-[var(--wf-ink)] dark:hover:bg-transparent active:translate-y-0"
               title="Ganti tipe"
               aria-label="Ganti tipe organisasi"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <p className="text-xs font-semibold text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">
+            <p className="text-xs font-semibold text-[var(--wf-tint-ink)]">
               Pendaftaran {form.organizationType ? ORG_TYPE_LABELS[form.organizationType as OrganizationType] : ''}
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {/* Organization Name */}
-            <div className="sm:col-span-2">
+            <div className="md:col-span-2">
               <Label htmlFor="reg-org-name" className={labelClass}>
-                {form.organizationType === 'community' ? 'Nama komunitas' : 'Nama organisasi'} <span className="text-rose-700" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                {form.organizationType === 'community' ? 'Nama komunitas' : 'Nama organisasi'} <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
               </Label>
               <Input
                 id="reg-org-name"
@@ -337,7 +347,7 @@ export function RegistrationForm() {
                 aria-describedby={fieldErrors.organizationName ? 'organization-name-error' : undefined}
               />
               {fieldErrors.organizationName && (
-                <p id="organization-name-error" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">
+                <p id="organization-name-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
                   {fieldErrors.organizationName}
                 </p>
               )}
@@ -359,16 +369,16 @@ export function RegistrationForm() {
 
             {/* Common Fields */}
             <div>
-              <Label htmlFor="reg-pic" className={labelClass}>Nama PIC <span className="text-rose-700" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
+              <Label htmlFor="reg-pic" className={labelClass}>Nama PIC <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
               <Input id="reg-pic" value={form.pic} onChange={e => setField('pic', e.target.value)} placeholder="Nama penanggung jawab" required className={inputClass} aria-invalid={!!fieldErrors.pic} aria-describedby={fieldErrors.pic ? 'pic-error' : undefined} />
               {fieldErrors.pic && (
-                <p id="pic-error" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">
+                <p id="pic-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
                   {fieldErrors.pic}
                 </p>
               )}
             </div>
             <div>
-              <Label htmlFor="reg-phone" className={labelClass}>Nomor WhatsApp <span className="text-rose-700" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
+              <Label htmlFor="reg-phone" className={labelClass}>Nomor WhatsApp <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
               <Input 
                 id="reg-phone" 
                 value={form.phone} 
@@ -379,16 +389,17 @@ export function RegistrationForm() {
                 required 
                 className={inputClass}
                 aria-invalid={!!fieldErrors.phone}
-                aria-describedby={fieldErrors.phone ? 'phone-error' : undefined}
+                aria-describedby={fieldErrors.phone ? 'phone-error' : 'phone-hint'}
               />
+              <p id="phone-hint" className="mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]">Contoh: 081234567890 atau +6281234567890.</p>
               {fieldErrors.phone && (
-                <p id="phone-error" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">
+                <p id="phone-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
                   {fieldErrors.phone}
                 </p>
               )}
             </div>
             <div>
-              <Label htmlFor="reg-email" className={labelClass}>Email</Label>
+              <Label htmlFor="reg-email" className={labelClass}>Email <span className="font-normal text-[var(--wf-ink-muted)]">(opsional)</span></Label>
               <Input 
                 id="reg-email" 
                 value={form.email} 
@@ -398,10 +409,11 @@ export function RegistrationForm() {
                 autoComplete="email" 
                 className={inputClass}
                 aria-invalid={!!fieldErrors.email}
-                aria-describedby={fieldErrors.email ? 'email-error' : undefined}
+                aria-describedby={fieldErrors.email ? 'email-error' : 'email-hint'}
               />
+              <p id="email-hint" className="mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]">Dipakai bila tim perlu mengirim detail pendaftaran.</p>
               {fieldErrors.email && (
-                <p id="email-error" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">
+                <p id="email-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
                   {fieldErrors.email}
                 </p>
               )}
@@ -418,7 +430,7 @@ export function RegistrationForm() {
                 aria-describedby={fieldErrors.instagram ? 'instagram-error' : undefined}
               />
               {fieldErrors.instagram && (
-                <p id="instagram-error" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">
+                <p id="instagram-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">
                   {fieldErrors.instagram}
                 </p>
               )}
@@ -427,12 +439,13 @@ export function RegistrationForm() {
               <Label htmlFor="reg-date" className={labelClass}>Preferensi tanggal event</Label>
               <Input id="reg-date" type="date" min={todayIso()} value={form.preferredDate} onChange={e => setField('preferredDate', e.target.value)} className={inputClass} />
             </div>
-            <div className="sm:col-span-2">
+            <div className="md:col-span-2">
               <Label htmlFor="reg-desc" className={labelClass}>Deskripsi / proposal event</Label>
-              <Textarea id="reg-desc" value={form.description} onChange={e => setField('description', e.target.value)} rows={4} placeholder="Ceritain tentang rencana event yang mau diadain di Metropolitan Mall Bekasi…" className={`${inputClass} resize-none`} />
+              <Textarea id="reg-desc" value={form.description} onChange={e => setField('description', e.target.value)} rows={4} placeholder="Ceritain tentang rencana event yang mau diadain di Metropolitan Mall Bekasi…" className={`${inputClass} resize-none`} aria-describedby="description-hint" />
+              <p id="description-hint" className="mt-1.5 text-xs leading-5 text-[var(--wf-ink-muted)]">Ceritakan kegiatan, audiens, dan kebutuhan utama bila sudah ada.</p>
             </div>
             {/* Proposal / Company Profile Upload (optional) */}
-            <div className="sm:col-span-2">
+            <div className="md:col-span-2">
               <Label className={labelClass}>Lampiran proposal / company profile (opsional)</Label>
               {/* Pengecualian kategori (b): input berkas tersembunyi — tetap native,
                   `Input` akan menggambar kotak yang tidak diinginkan. */}
@@ -446,7 +459,7 @@ export function RegistrationForm() {
               {proposalFile ? (
                 <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2">
-                    <FileText className="h-4 w-4 shrink-0 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" />
+                    <FileText className="h-4 w-4 shrink-0 text-[var(--wf-accent)]" />
                     <span className="truncate text-sm text-[var(--wf-ink)]">{proposalFile.name}</span>
                     <span className="shrink-0 text-xs text-[var(--wf-ink-muted)]">{(proposalFile.size / (1024 * 1024)).toFixed(1)} MB</span>
                   </div>
@@ -465,7 +478,7 @@ export function RegistrationForm() {
                   type="button"
                   variant="ghost"
                   onClick={() => document.getElementById('reg-proposal')?.click()}
-                  className={`flex h-auto w-full items-center justify-start gap-2 whitespace-normal rounded-[var(--radius-control)] border border-dashed border-[var(--wf-rule-strong)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink-muted)] transition hover:border-[var(--brand-tosca)] hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+                  className={`flex h-auto min-h-[50px] w-full items-center justify-start gap-2 whitespace-normal rounded-[var(--radius-control)] border border-dashed border-[var(--wf-rule-strong)] bg-[var(--wf-board-2)] px-4 py-3 text-sm text-[var(--wf-ink-muted)] transition hover:border-[var(--wf-accent)] hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] active:translate-y-0 ${focusRing} focus-visible:ring-0`}
                 >
                   <Paperclip className="h-4 w-4" />
                   Pilih file
@@ -475,16 +488,17 @@ export function RegistrationForm() {
             </div>
           </div>
         </div>
+        </fieldset>
       )}
 
-      {error && <p className="mt-4 text-sm text-rose-700 dark:text-rose-400" role="alert">{error}</p>}
+      {error && <p className="mt-4 text-sm text-[var(--wf-error)]" role="alert">{error}</p>}
 
       <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border-subtle)]  pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-md text-xs leading-6 text-[var(--wf-ink-muted)]">* Wajib diisi. Data hanya digunakan untuk proses pendaftaran dan koordinasi acara.</p>
+        <p className="max-w-md text-xs leading-6 text-[var(--wf-ink-muted)]">Data hanya digunakan untuk proses pendaftaran dan koordinasi acara.</p>
         <Button
           type="submit"
           disabled={submitting}
-          className={`inline-flex h-auto items-center justify-center gap-2 whitespace-normal rounded-full bg-[var(--wf-accent)] px-7 py-3.5 text-sm font-bold text-[var(--wf-accent-ink)] shadow-lg transition hover:bg-[var(--wf-accent-hover)]! disabled:opacity-60 motion-reduce:transition-none active:translate-y-0 ${focusRing} focus-visible:ring-0`}
+          className={`inline-flex h-auto min-h-[50px] items-center justify-center gap-2 whitespace-normal rounded-full bg-[var(--wf-cta)] px-7 py-3.5 text-sm font-bold text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent-hover)]! disabled:opacity-60 motion-reduce:transition-none active:translate-y-0 ${focusRing} focus-visible:ring-0`}
         >
           <Send className="h-4 w-4" />
           {submitting ? 'Mengirim…' : 'Kirim pendaftaran'}
@@ -496,12 +510,14 @@ export function RegistrationForm() {
 
 export function CommunityRegistrationForm() {
   return (
-    <section id="register" tabIndex={-1} className="scroll-mt-28 px-4 py-16 outline-none sm:px-6 sm:py-24 lg:py-32">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.65fr_1.35fr] lg:items-start">
-        <RevealSection as="div" className="max-w-md">
-          <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
-            Daftar event di Metmal Bekasi
-          </h2>
+    <section id="register" tabIndex={-1} className="scroll-mt-28 bg-[var(--wf-page)] px-4 py-16 outline-none sm:px-6 sm:py-24 lg:py-28">
+      <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[0.85fr_1.15fr] md:items-start lg:gap-20">
+        <div className="max-w-md md:sticky md:top-28">
+          <RevealSection as="div">
+            <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-tight text-[var(--wf-ink)]">
+              Daftar event di Metmal Bekasi
+            </h2>
+          </RevealSection>
           <p className="mt-5 text-sm leading-7 ui-text-secondary">
             Isi formulir di bawah untuk mengajukan acara kamu. Tim kami meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja.
           </p>
@@ -515,40 +531,40 @@ export function CommunityRegistrationForm() {
             <h3 className="text-sm font-bold text-[var(--wf-ink)]">Cara mengisi formulir pendaftaran</h3>
             <ol className="mt-3 space-y-2.5 text-sm leading-6 ui-text-secondary">
               <li className="flex gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] text-xs font-bold text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]">1</span>
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)] text-xs font-bold text-[var(--wf-tint-ink)]">1</span>
                 Pilih tipe organisasi di bagian atas formulir.
               </li>
               <li className="flex gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] text-xs font-bold text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]">2</span>
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)] text-xs font-bold text-[var(--wf-tint-ink)]">2</span>
                 Lengkapi data organisasi dan PIC. Lampirkan profil organisasi atau Proposal Event bila ada (opsional, PDF/Word maks. 20 MB).
               </li>
               <li className="flex gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] text-xs font-bold text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]">3</span>
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)] text-xs font-bold text-[var(--wf-tint-ink)]">3</span>
                 Kirim pendaftaran. Tim kami menghubungi PIC lewat WhatsApp dalam 5 hari kerja.
               </li>
             </ol>
           </div>
           <div className="mt-8 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)]">
-                <CheckCircle2 className="h-4 w-4 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)]">
+                <CheckCircle2 className="h-4 w-4 text-[var(--wf-accent)]" />
               </div>
               <p className="text-sm leading-6 ui-text-secondary">Pengajuan ditinjau tim Metmal Bekasi dalam 5 hari kerja</p>
             </div>
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)]">
-                <CheckCircle2 className="h-4 w-4 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)]">
+                <CheckCircle2 className="h-4 w-4 text-[var(--wf-accent)]" />
               </div>
               <p className="text-sm leading-6 ui-text-secondary">Venue dan peralatan tanpa biaya sewa sesuai review dan Jadwal Event</p>
             </div>
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)]">
-                <CheckCircle2 className="h-4 w-4 text-[var(--brand-tosca)] dark:text-[var(--brand-tosca-soft)]" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-tint)]">
+                <CheckCircle2 className="h-4 w-4 text-[var(--wf-accent)]" />
               </div>
               <p className="text-sm leading-6 ui-text-secondary">Terbuka untuk komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi</p>
             </div>
           </div>
-        </RevealSection>
+        </div>
         <RegistrationForm />
       </div>
     </section>

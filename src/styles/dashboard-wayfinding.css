@@ -46,6 +46,13 @@
   --wf-action: #9a4a06; /* amber gelap · 6.09 on board · 5.48 on board-2 */
   --wf-live: #046a4e; /* emerald gelap · 6.43 on board · 5.79 on board-2 */
   --wf-danger: #b91c1c; /* merah gelap · 6.29 on board · 5.66 on board-2 */
+  --wf-error: #be123c; /* rose-700 · 6.12:1 di atas board — error/required form */
+  --wf-cta: #007a78; /* permukaan CTA solid · putih di atasnya AA 5.18:1 */
+  --wf-tint: #e6f7f6; /* wash tosca — latar chip/panel info */
+  --wf-tint-ink: #006260; /* teks di atas tint · 6.52:1 */
+  --wf-pink: #f9c5d7; /* wash pink — maks satu sinyal per region */
+  --wf-pink-ink: #721a3a; /* teks di atas wash pink · 8.26:1 */
+  --wf-shadow: 0 18px 45px rgba(22, 33, 27, 0.08); /* bayangan hangat, bukan slate dingin */
 
   --wf-radius-board: 0.75rem;
   --wf-radius-control: 0.5rem;
@@ -68,6 +75,13 @@
   --wf-action: #fbbf24; /* amber-400 · 9.92:1 */
   --wf-live: #34d399; /* emerald-400 · 8.62:1 */
   --wf-danger: #fca5a5; /* red-300 · 8.73:1 */
+  --wf-error: #fda4af; /* rose-300 di atas page gelap */
+  --wf-cta: #33bfbc; /* tosca-400 · #06120f di atasnya 8.46:1 */
+  --wf-tint: #173a34; /* wash tosca gelap */
+  --wf-tint-ink: #99dfde; /* teks di atas tint gelap · 8.26:1 */
+  --wf-pink: #721a3a; /* wash pink gelap */
+  --wf-pink-ink: #fce7ef; /* teks di atas wash pink gelap */
+  --wf-shadow: 0 18px 45px rgba(0, 0, 0, 0.2);
 }
 
 /* ── Rail (navigation panel) ────────────────────────────────────────────── */

@@ -12,8 +12,8 @@ interface OrgTypeOption {
 }
 
 const TONE_CLASS: Record<OrgTypeOption['tone'], string> = {
-  tosca: 'bg-[color-mix(in_srgb,var(--brand-tosca)_14%,white)] text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]',
-  pink: 'bg-[color-mix(in_srgb,var(--brand-pink)_14%,white)] text-[var(--brand-pink-600)] dark:bg-[color-mix(in_srgb,var(--brand-pink)_25%,black)] dark:text-[var(--brand-pink-soft)]',
+  tosca: 'bg-[var(--wf-tint)] text-[var(--wf-tint-ink)]',
+  pink: 'bg-[var(--wf-pink)] text-[var(--wf-pink-ink)]',
   muted: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]',
 };
 
@@ -60,8 +60,8 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
 
   return (
     <div className="space-y-3">
-      <p id="organization-type-label" className="text-xs font-semibold text-[var(--wf-ink-muted)]">
-        Tipe organisasi <span className="text-rose-700" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+      <p id="organization-type-label" className="text-sm font-semibold text-[var(--wf-ink)]">
+        Tipe organisasi <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
       </p>
       <div
         className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
@@ -84,23 +84,21 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
               tabIndex={isSelected || (!value && index === Math.max(selectedIndex, 0)) ? 0 : -1}
               onClick={() => onChange(opt.value)}
               onKeyDown={event => handleKeyDown(event, index)}
-              className={`ui-focus-ring relative flex h-auto flex-col items-center gap-2 whitespace-normal rounded-2xl border-2 p-4 text-center font-normal transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-0 active:translate-y-0 ${
+              className={`ui-focus-ring relative flex min-h-[116px] h-auto flex-col items-center gap-2 whitespace-normal rounded-[var(--radius-control)] border-2 p-3 text-center font-normal transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-0 active:translate-y-0 sm:p-4 ${
                 isSelected
-                  ? 'border-[var(--brand-tosca)] bg-[color-mix(in_srgb,var(--brand-tosca)_10%,white)] shadow-md hover:bg-[color-mix(in_srgb,var(--brand-tosca)_10%,white)] dark:border-[var(--brand-tosca-soft)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_20%,black)] dark:hover:bg-[color-mix(in_srgb,var(--brand-tosca)_20%,black)]'
+                  ? 'border-[var(--wf-accent)] bg-[var(--wf-tint)] shadow-sm hover:bg-[var(--wf-tint)]'
                   : error
-                    ? 'border-rose-300 bg-rose-50/60 hover:border-rose-400 hover:bg-rose-50/60 dark:border-rose-800 dark:bg-rose-950/20 dark:hover:bg-rose-950/20'
-                    : 'border-[var(--wf-rule)] bg-[var(--wf-board)] hover:border-[var(--wf-rule-strong)] hover:bg-[var(--wf-board)] hover:shadow-sm'
+                    ? 'border-[var(--wf-error)] bg-[var(--wf-board)] hover:border-[var(--wf-error)] hover:bg-[var(--wf-board)]'
+                    : 'border-[var(--wf-rule)] bg-[var(--wf-board)] hover:border-[var(--wf-rule-strong)] hover:bg-[var(--wf-board-2)] hover:shadow-sm'
               }`}
             >
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${TONE_CLASS[opt.tone]}`}>
+              <div className={`flex size-10 items-center justify-center rounded-[var(--radius-control)] ${TONE_CLASS[opt.tone]}`}>
                 <Icon className="h-5 w-5 size-5" aria-hidden="true" />
               </div>
               <div>
-                <p className={`text-xs font-bold ${
+                <p className={`text-sm font-bold ${
                   isSelected
-                    ? opt.tone === 'pink'
-                      ? 'text-[var(--brand-pink-600)] dark:text-[var(--brand-pink-soft)]'
-                      : 'text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]'
+                    ? 'text-[var(--wf-tint-ink)]'
                     : 'text-[var(--wf-ink-muted)]'
                 }`}>
                   {ORG_TYPE_LABELS[opt.value]}
@@ -124,7 +122,7 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
         </p>
       )}
       {error && (
-        <p id="organization-type-error" className="text-sm text-rose-700" role="alert">
+        <p id="organization-type-error" className="text-sm text-[var(--wf-error)]" role="alert">
           {error}
         </p>
       )}

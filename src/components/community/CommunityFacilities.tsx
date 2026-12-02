@@ -1,4 +1,4 @@
-import { Fragment, ReactNode } from 'react';
+import { ReactNode } from 'react';
 import { Armchair, Gavel, Lightbulb, MapPin, Mic2, Speaker } from 'lucide-react';
 import { RevealSection } from './CommunityRevealPrimitives';
 
@@ -11,44 +11,34 @@ const FACILITIES: Array<{ icon: ReactNode; title: string; detail: string }> = [
   { icon: <Gavel className="h-5 w-5" aria-hidden="true" />, title: 'Meja juri', detail: 'Meja juri tersedia untuk kompetisi, audisi, atau ujian kenaikan kelas.' },
 ];
 
-/* M4 (skill 4.7, Section-Layout-Repetition Ban): this section used to be a
-   "headline + card grid" — the same layout family as Benefits, Steps and
-   Gallery. It is now the page's single "two-column definition grid" family:
-   each facility is one row of [title column | detail column] (icon + heading
-   on the left, the detail on the right), so the label/value pairing is
-   structural rather than card-shaped. No card surfaces, no borders under rows
-   (9.F); it collapses to a single column below `sm`. String copy was later
-   reworded by plain-language alignment (sentence case, "&" → "dan"); heading
-   levels and the section anchor are unchanged. */
 export function CommunityFacilities() {
   return (
-    <RevealSection id="facilities" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-16  sm:px-6 sm:py-24 lg:py-32">
+    <RevealSection id="facilities" className="scroll-mt-28 border-b border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="flex flex-col gap-5">
-          <div className="max-w-2xl">
-            <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
-              Semua sudah disiapkan.
-            </h2>
-            <p className="mt-4 max-w-[65ch] text-base leading-7 ui-text-secondary">
-              Dari panggung sampai meja juri, fasilitas siap pakai tanpa biaya sewa.
-            </p>
-          </div>
-          <p className="max-w-[65ch] text-sm leading-7 ui-text-secondary">
+        <div className="max-w-2xl">
+          <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
+            Semua sudah disiapkan.
+          </h2>
+          <p className="mt-4 max-w-[65ch] text-base leading-7 text-[var(--wf-ink-muted)]">
+            Dari panggung sampai meja juri, fasilitas siap pakai tanpa biaya sewa.
+          </p>
+          <p className="mt-3 max-w-[65ch] text-sm leading-7 text-[var(--wf-ink-muted)]">
             Berlaku sesuai review dan jadwal. Kamu cukup fokus menyiapkan konsep acara.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-x-10 gap-y-8 sm:mt-14 sm:grid-cols-[minmax(0,15rem)_1fr] lg:mt-16">
-          {FACILITIES.map((f) => (
-            <Fragment key={f.title}>
-              <h3 className="flex items-start gap-3 text-lg font-bold text-[var(--wf-ink)]">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]">
-                  {f.icon}
-                </span>
-                <span className="mt-1.5">{f.title}</span>
-              </h3>
-              <p className="max-w-[65ch] text-sm leading-6 text-[var(--wf-ink-muted)] sm:mt-2.5">{f.detail}</p>
-            </Fragment>
+        <div className="mt-10 grid gap-5 sm:mt-14 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
+          {FACILITIES.map((f, index) => (
+            <article key={f.title} data-reveal-item className="flex min-h-64 flex-col items-start rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6 sm:p-8">
+              <div className="mb-9 flex w-full items-start justify-between gap-3">
+                <span className="text-[var(--wf-accent)] [&_svg]:h-10 [&_svg]:w-10">{f.icon}</span>
+                <span className="text-sm tabular-nums text-[var(--wf-ink-muted)]">{String(index + 1).padStart(2, '0')}</span>
+              </div>
+              <div className="mt-auto">
+                <h3 className="text-2xl font-bold leading-tight text-[var(--wf-ink)]">{f.title}</h3>
+                <p className="mt-3 text-[0.9375rem] leading-6 text-[var(--wf-ink-muted)]">{f.detail}</p>
+              </div>
+            </article>
           ))}
         </div>
       </div>

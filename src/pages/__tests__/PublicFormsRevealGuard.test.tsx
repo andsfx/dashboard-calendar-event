@@ -44,7 +44,7 @@ describe('form publik tidak berada di dalam subtree reveal', () => {
         body: {
           success: true,
           data: [{
-            id: 'ev-1', date_str: '2026-12-01', acara: 'Bazar Akhir Tahun', lokasi: 'Atrium',
+            id: 'ev-1', date_str: '2026-12-31', acara: 'Bazar Akhir Tahun', lokasi: 'Atrium',
             jam: '10:00', eo: 'EO A',
             event_proposals: { id: 'prp-1', file_url: 'https://x/proposal.pdf', file_name: 'p.pdf', mime_type: 'application/pdf' },
           }],

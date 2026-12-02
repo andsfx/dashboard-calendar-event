@@ -15,32 +15,32 @@ function AnimatedStatBadge({ value, label }: { value: number; label: string }) {
   const { ref, isVisible } = useScrollReveal();
   const counted = useCountUp(value, isVisible);
   return (
-    <div ref={ref as RefObject<HTMLDivElement>} className="flex items-center gap-3">
-      <span className="text-2xl font-extrabold tabular-nums text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)] sm:text-3xl">
+    <div ref={ref as RefObject<HTMLDivElement>} className="flex items-baseline gap-4 border-l border-[var(--wf-rule)] pl-5 sm:pl-7">
+      <span className="font-display text-[clamp(2rem,4vw,2.75rem)] font-semibold leading-none tracking-tight tabular-nums text-[var(--wf-ink)]">
         {formatStat(counted)}
       </span>
-      <span className="text-left text-xs font-medium leading-tight text-[var(--wf-ink-muted)]">{label}</span>
+      <span className="text-left text-sm leading-5 text-[var(--wf-ink-muted)]">{label}</span>
     </div>
   );
 }
 
 function StatBadgeSkeleton({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="inline-block h-8 w-16 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" />
-      <span className="text-left text-xs font-medium leading-tight text-[var(--wf-ink-muted)]">{label}</span>
+    <div className="flex items-center gap-4 border-l border-[var(--wf-rule)] pl-5 sm:pl-7">
+      <span className="inline-block h-9 w-20 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" />
+      <span className="text-left text-sm leading-5 text-[var(--wf-ink-muted)]">{label}</span>
     </div>
   );
 }
 
 export function CommunitySocialProof({ totalCompleted = 0, totalOrganizers = 0, isLoading = false }: Props) {
   return (
-    <RevealSection className="border-b border-[var(--wf-rule)] bg-[var(--section-alt)] px-4 py-16 sm:px-6 sm:py-24 lg:py-32">
-      <div className="mx-auto max-w-7xl text-center">
-        <p className="text-xs font-semibold tracking-wide text-[var(--wf-ink-muted)]">
-          Dipercaya oleh penyelenggara acara di Bekasi
-        </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-4" aria-live="polite" aria-busy={isLoading}>
+    <RevealSection className="px-4 py-8 sm:px-6 sm:py-12">
+      <div className="mx-auto grid max-w-7xl gap-6 border-y border-[var(--wf-rule)] py-7 md:grid-cols-[minmax(0,0.8fr)_1.2fr] md:items-center md:gap-10 md:py-9">
+        <div className="max-w-xs">
+          <h2 className="text-xl font-semibold leading-snug tracking-tight text-[var(--wf-ink)]">Dipercaya oleh penyelenggara acara di Bekasi.</h2>
+        </div>
+        <div className="grid grid-cols-2 gap-x-5 gap-y-4" aria-live="polite" aria-busy={isLoading}>
           {isLoading ? (
             <>
               <StatBadgeSkeleton label={COMMUNITY_STAT_LABELS.completed} />

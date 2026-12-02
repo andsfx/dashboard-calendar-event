@@ -16,7 +16,9 @@ describe('CommunityHero', () => {
     const heading = screen.getByRole('heading', { level: 1 })
     expect(heading).toHaveTextContent('Panggung tanpa biaya sewa untuk acara kamu di Bekasi')
     const highlight = screen.getByText('tanpa biaya sewa')
-    expect(highlight).toHaveClass('text-brand-primary-300')
+    // Hero prototipe duduk di atas warm paper, bukan gradien gelap; aksen
+    // memakai token `--wf-accent` (5,54:1 di atas page), bukan tosca-300.
+    expect(highlight.className).toContain('--wf-accent')
   })
 
   it('renders CTA buttons', () => {
@@ -48,12 +50,13 @@ describe('CommunityHero', () => {
       categories: ['Umum'], priority: 'medium', eventModel: '',
       eventNominal: '', eventModelNotes: '',
     };
-    // Tanpa event: label metrik "Berlangsung" tetap ada, badge status tidak.
     const { unmount } = render(
       <MemoryRouter>
         <CommunityHero />
       </MemoryRouter>,
     );
+    // Tanpa event: klaim status tidak boleh muncul sama sekali (badge digate
+    // `ongoingCount > 0`); label metrik papan tetap ada.
     expect(screen.getAllByText('Berlangsung')).toHaveLength(1);
     unmount();
 
