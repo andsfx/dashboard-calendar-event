@@ -9,7 +9,7 @@
  *
  * @vitest-environment node
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dbState = {
   /** (group, value) yang aktif di tenant_participation_options. */
@@ -105,9 +105,16 @@ const VOUCHER_ONLY = {
 
 describe('submit publik — validasi opsi mengikuti kind', () => {
   beforeEach(() => {
+    // Cutoff H-1 membandingkan `date_str` fixture dengan tanggal WIB hari ini;
+    // tanpa jam dipaku, tes ini mati sendiri mulai 2026-12-01.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T03:00:00.000Z'));
     dbState.inserted = null;
     dbState.queries = [];
     RATE.blocked = false;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('pengajuan voucher-only tetap diterima walau skema booth dimatikan admin', async () => {

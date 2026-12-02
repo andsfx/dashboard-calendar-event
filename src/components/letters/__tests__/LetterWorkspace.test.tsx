@@ -228,17 +228,25 @@ describe('LetterWorkspace — autosave & riwayat lokal', () => {
   });
 
   it('duplikat menghasilkan id baru dan nomor baru', async () => {
-    const base = pair({ id: 'pair_a', title: 'Event A', ske: { ...EMPTY_SKE, nomorSurat: '041/MMB/VII/2026' }, sik: { ...EMPTY_SIK, nomorSurat: '041A/MMB/MKT.SIKI/VII/2026' } });
-    savePairs([base]);
-    render(<LetterWorkspace events={[makeEvent()]} readOnly={false} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Buka riwayat surat' }));
-    const row = screen.getByText('Event A').closest('li')!;
-    fireEvent.click(within(row).getByRole('button', { name: 'Duplikat' }));
-    await waitFor(() => expect(loadPairs()).toHaveLength(2));
-    const dup = loadPairs().find((p) => p.id !== 'pair_a')!;
-    expect(dup.id).not.toBe('pair_a');
-    expect((dup.ske as { nomorSurat: string }).nomorSurat).toBe('042/MMB/MKT.MC/XI/2026');
-    expect((dup.sik as { nomorSurat: string }).nomorSurat).toBe('042A/MMB/MKT.SIKI/XI/2026');
+    // `handleDuplicate` memakai `new Date()`; tanpa jam dipaku, tes ini bergantung bulan berjalan.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 15, 10, 0, 0));
+    try {
+      const base = pair({ id: 'pair_a', title: 'Event A', ske: { ...EMPTY_SKE, nomorSurat: '041/MMB/VII/2026' }, sik: { ...EMPTY_SIK, nomorSurat: '041A/MMB/MKT.SIKI/VII/2026' } });
+      savePairs([base]);
+      render(<LetterWorkspace events={[makeEvent()]} readOnly={false} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Buka riwayat surat' }));
+      const row = screen.getByText('Event A').closest('li')!;
+      fireEvent.click(within(row).getByRole('button', { name: 'Duplikat' }));
+      await waitFor(() => expect(loadPairs()).toHaveLength(2));
+      const dup = loadPairs().find((p) => p.id !== 'pair_a')!;
+      expect(dup.id).not.toBe('pair_a');
+      // `ske`/`sik` bertipe record; nilai dibaca lewat key runtime, bukan cast inline.
+      expect(dup.ske['nomorSurat']).toBe('042/MMB/MKT.MC/XI/2026');
+      expect(dup.sik['nomorSurat']).toBe('042A/MMB/MKT.SIKI/XI/2026');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('backup JSON round-trip lewat exportBackup/importBackup', () => {
