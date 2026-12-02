@@ -70,7 +70,7 @@ import { CategoryBadges } from '../components/ui/CategoryBadges';
 import { HighlightEventCard } from './EventsLandingCards';
 import { EventsErrorState, EventsRailSection } from './EventsRailSection';
 import { EventsCalendarSection, EventsCtaSection, EventsFooter } from './EventsPageSections';
-import { EventsHeroSection } from './EventsHeroSection';
+import { EventsHeroSection, EventsHeroSupport } from './EventsHeroSection';
 import { EventsFilterBar } from './EventsFilterBar';
 import { CalendarView } from '../components/views/CalendarView';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
@@ -337,16 +337,28 @@ export function EventsLandingPage({
         return events && events.length > 0 ? [{ area, events }] : [];
       });
     const primary = ordered[0] ?? null;
-    // Blok "Lokasi Lainnya" dikelompokkan per area, bukan grid datar: judul
-    // grup menyebut area + jumlah agendanya, sehingga subjudul section cukup
-    // menyebut total area/agenda (tidak ada lagi "+N lainnya" yang tidak
-    // dijelaskan isi grid). Event tanpa area tetap tampil di grup sendiri.
+    /**
+     * Grup non-primer diurutkan menurut acara TERDEKAT, bukan `sortOrder`.
+     * Bentuk pemisahan tetap "section per lokasi" (keputusan owner D2 di
+     * `docs/prd/features/update-fitur-lokasi-event.md`), tetapi urutan
+     * `sortOrder` membuat acara 5 Desember jatuh di grup ke-4 setelah grup
+     * berisi 6/12/13 Desember — pengunjung harus memindai enam grup untuk
+     * menemukan acara terdekat. Area Utama tetap di depan sebagai sorotan.
+     */
     const otherGroups = [
       ...ordered.slice(1).map(group => ({ key: group.area.id, name: group.area.name, events: group.events })),
       ...(unmapped.length > 0
-        ? [{ key: '__unmapped', name: 'Area belum ditentukan', events: unmapped }]
+        // Label publik, bukan istilah kerja internal: "Area belum ditentukan"
+        // adalah nama bucket sistem yang tidak boleh tampil ke pengunjung.
+        ? [{ key: '__unmapped', name: 'Lokasi menyusul', events: unmapped }]
         : []),
-    ];
+    ].sort((a, b) => {
+      // Tanggal acara terdekat per grup; `events` selalu tidak kosong di sini
+      // (grup hanya dibuat untuk area/bucket yang punya acara).
+      const first = (events: EventItem[]) =>
+        events.reduce((min, ev) => (ev.dateStr < min ? ev.dateStr : min), events[0]?.dateStr ?? '');
+      return first(a.events).localeCompare(first(b.events));
+    });
     const others = otherGroups.flatMap(group => group.events);
     return { primary, otherGroups, others };
   }, [displayFilteredEvents, areas]);
@@ -499,6 +511,26 @@ export function EventsLandingPage({
           onDetail={onDetail}
           resetFilter={resetFilter}
         />
+
+        {/* Mobile (<lg): statistik + aksi halaman dipindah ke sini supaya
+            layar pertama menampilkan acara, bukan angka dan tombol. Di `lg`
+            ke atas blok yang sama dirender di dalam hero (kolom kiri, baris
+            kedua) — satu salinan selalu `display:none`. */}
+        <div className="px-4 pb-10 sm:px-6 lg:hidden">
+          <div className="mx-auto max-w-7xl">
+            <EventsHeroSupport
+              isLoading={isLoading}
+              error={error}
+              displayEvents={displayEvents}
+              ongoing={ongoing}
+              upcoming={upcoming}
+              liveEventCount={liveEvents.length}
+              onOpenCalendarSync={() => setIsCalendarSyncOpen(true)}
+              onOpenExport={() => setIsExportOptionsOpen(true)}
+              afterList
+            />
+          </div>
+        </div>
 
         <EventsCalendarSection
           isLoading={isLoading}

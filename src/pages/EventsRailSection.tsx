@@ -55,12 +55,12 @@ export function EventsRailSection({
   railOverflow, railPosters, onDetail, resetFilter,
 }: EventsRailSectionProps) {
   return (
-    <section id="featured" className="px-4 py-16 sm:px-6 sm:py-24 lg:py-32">
+    <section id="featured" className="px-4 py-6 sm:px-6 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl">
             {isLoading ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {[0, 1, 2, 3].map(i => (
-                  <div key={i} className="h-36 animate-pulse rounded-[var(--radius-campaign-card)] border border-[var(--wf-rule)] bg-[var(--wf-rule)]" />
+                  <div key={i} className="h-36 animate-pulse rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-rule)]" />
                 ))}
               </div>
             ) : error ? (
@@ -73,7 +73,7 @@ export function EventsRailSection({
                     dan judul kartu H4 — tiga level, tiga tag berbeda.
                     Filter aktif hanya mengganti judul dan aksi kanan — isinya
                     tetap pengelompokan venue yang sama, bukan grid datar kedua. */}
-                <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-8">
                   <div>
                     <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-accent)]">
                       Agenda per lokasi
@@ -94,8 +94,8 @@ export function EventsRailSection({
                       <X className="size-3.5" aria-hidden="true" /> Reset filter
                     </Button>
                   ) : (
-                    <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--wf-ink-muted)]">
-                      {displayFilteredEvents.length} event
+                    <p className="hidden font-mono text-xs uppercase tracking-[0.08em] text-[var(--wf-ink-muted)] sm:block">
+                      {displayFilteredEvents.length} seri acara
                     </p>
                   )}
                 </div>
@@ -119,8 +119,8 @@ export function EventsRailSection({
                 ) : (
                   <>
                     {primaryVenue && (
-                      <div className="mb-12">
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="mb-8 sm:mb-12">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
                           <div className="flex items-start gap-3">
                             <span
                               className="mt-2 size-3 shrink-0 rounded-full bg-[var(--wf-accent)]"
@@ -130,7 +130,7 @@ export function EventsRailSection({
                               <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--wf-ink)]">
                                 {primaryVenue.area.name}
                               </h3>
-                              <p className="mt-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--wf-ink-muted)]">
+                              <p className="mt-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--wf-ink-muted)] line-clamp-1 sm:line-clamp-none">
                                 {primaryVenue.events.length} acara dijadwalkan
                                 {primaryVenue.area.description ? ` · ${primaryVenue.area.description}` : ''}
                               </p>
@@ -150,7 +150,7 @@ export function EventsRailSection({
 
                     {others.length > 0 && (
                       <div>
-                        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
                           <div className="flex items-start gap-3">
                             <span
                               className="mt-2 size-3 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--wf-accent)_45%,transparent)]"
@@ -187,7 +187,7 @@ export function EventsRailSection({
                                   {group.events.length} agenda
                                 </span>
                               </h3>
-                              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                              <div className="mt-3 grid gap-4 sm:mt-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                 {group.events.map(ev => (
                                   <EventRailCard key={ev.id} event={ev} posterUrl={venuePosters.get(ev.id) ?? ''} onDetail={onDetail} />
                                 ))}
@@ -212,7 +212,7 @@ export function EventsRailSection({
                     </h2>
                   </div>
                   <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--wf-ink-muted)]">
-                    {railRest.length} event
+                    {railRest.length} seri acara
                   </p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

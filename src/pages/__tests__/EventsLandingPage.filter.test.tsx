@@ -2,8 +2,9 @@
  * Filter waktu `/events` sebagai satu kontrol satu-of.
  *
  * Kontrak:
- *  1. Sentinel default berlabel "Aktif" — halaman hanya memuat event yang
- *     belum selesai, jadi "Semua" akan menjanjikan arsip yang tidak dirender.
+ *  1. Sentinel default berlabel "Semua aktif" — artinya "belum selesai"
+ *     (berlangsung + mendatang). Halaman memang tidak merender arsip, jadi
+ *     label "Semua" ditolak: ia akan menjanjikan data yang tidak ada.
  *  2. Tepat satu segmen tercentang pada satu waktu; memilih preset menulis
  *     `?waktu=` dan menyaring kartu.
  *  3. Memilih sentinel lagi mengembalikan URL ke tanpa parameter, bukan
@@ -63,10 +64,10 @@ function featured() {
 }
 
 describe('EventsLandingPage — filter waktu satu-of', () => {
-  it('mencentang "Aktif" secara default dan tidak mengirim parameter waktu', () => {
+  it('mencentang "Semua aktif" secara default dan tidak mengirim parameter waktu', () => {
     renderPage();
     const group = screen.getByRole('radiogroup', { name: 'Filter waktu' });
-    expect(within(group).getByRole('radio', { name: 'Aktif' })).toHaveAttribute('aria-checked', 'true');
+    expect(within(group).getByRole('radio', { name: 'Semua aktif' })).toHaveAttribute('aria-checked', 'true');
     expect(within(group).getByRole('radio', { name: 'Hari ini' })).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByTestId('lokasi-url')).not.toHaveTextContent('waktu=');
   });
@@ -81,11 +82,11 @@ describe('EventsLandingPage — filter waktu satu-of', () => {
     expect(screen.getByRole('radio', { name: 'Hari ini' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('memilih kembali "Aktif" mencabut parameter waktu', async () => {
+  it('memilih kembali "Semua aktif" mencabut parameter waktu', async () => {
     renderPage('/events?waktu=besok');
     expect(screen.getByRole('radio', { name: 'Besok' })).toHaveAttribute('aria-checked', 'true');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Aktif' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Semua aktif' }));
 
     await waitFor(() => expect(screen.getByTestId('lokasi-url')).not.toHaveTextContent('waktu='));
     // Tanpa filter aktif, hero memegang event terdekat dan rail memuat sisanya.

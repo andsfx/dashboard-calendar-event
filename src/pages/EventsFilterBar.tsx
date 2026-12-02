@@ -19,10 +19,11 @@ export function EventsFilterBar({
           <div className="mx-auto flex max-w-7xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             {/* Satu kontrol satu-of (`radiogroup` Radix): tab tidak membungkus
                 (4 tab butuh ~361px di 390px), jadi strip tetap pendek dan
-                anchor `scroll-margin-top` 13rem sah. Sentinel `Aktif` (bukan
-                `Semua`) karena halaman ini memang hanya memuat event yang
-                belum selesai — label "Semua" akan menjanjikan arsip yang
-                sengaja tidak dirender. Tiap segmen `min-h-11` (44px). */}
+                anchor `scroll-margin-top` 13rem sah. Sentinel "Semua aktif"
+                (bukan "Semua") karena halaman ini memang hanya memuat event
+                yang belum selesai — label "Semua" akan menjanjikan arsip yang
+                sengaja tidak dirender, sementara "Aktif" sendirian ambigu
+                (dibaca "sedang berlangsung"). Tiap segmen `min-h-11` (44px). */}
             <ToggleGroup
               type="single"
               value={waktu ?? 'aktif'}
@@ -30,11 +31,11 @@ export function EventsFilterBar({
               aria-label="Filter waktu"
               className="no-scrollbar flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] p-1"
             >
-              {([['aktif', 'Aktif'], ['hari-ini', 'Hari ini'], ['besok', 'Besok'], ['akhir-pekan', 'Akhir pekan ini']] as const).map(([value, label]) => (
+              {([['aktif', 'Semua aktif'], ['hari-ini', 'Hari ini'], ['besok', 'Besok'], ['akhir-pekan', 'Akhir pekan ini']] as const).map(([value, label]) => (
                 <ToggleGroupItem
                   key={value}
                   value={value}
-                  className="h-auto min-h-11 shrink-0 rounded-full px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--wf-ink-muted)] transition-colors whitespace-nowrap hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] aria-checked:bg-[var(--wf-accent)]! aria-checked:text-[var(--wf-accent-ink)]! aria-checked:hover:bg-[var(--wf-accent-hover)]! aria-checked:hover:text-[var(--wf-accent-ink)]! ui-focus-ring"
+                  className="h-auto min-h-11 shrink-0 rounded-full px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.08em] text-[var(--wf-ink-muted)] transition-colors whitespace-nowrap hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] aria-checked:bg-[var(--wf-accent)]! aria-checked:text-[var(--wf-accent-ink)]! aria-checked:hover:bg-[var(--wf-accent-hover)]! aria-checked:hover:text-[var(--wf-accent-ink)]! ui-focus-ring"
                 >
                   {label}
                 </ToggleGroupItem>

@@ -229,7 +229,7 @@ export function HighlightEventCard({
         </div>
       )}
 
-      <div className="flex flex-1 flex-col p-6 sm:p-8">
+      <div className="flex flex-1 flex-col p-4 sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
           <span
             className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs font-bold uppercase tracking-[0.08em]"
@@ -268,47 +268,51 @@ export function HighlightEventCard({
           {event.acara}
         </h2>
 
-        <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold text-[var(--wf-ink-muted)]">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/80 px-3.5 py-2">
-            {isRecurring ? (
-              <Repeat className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
-            ) : (
-              <CalendarDays className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
-            )}
-            {isRecurring ? recurringScheduleLabel(event) : event.tanggal}
-          </span>
-          {event.jam && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/80 px-3.5 py-2">
-              <Clock className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
-              {event.jam}
-            </span>
-          )}
-          {event.lokasi && (
-            <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/80 px-3.5 py-2">
-              <MapPin className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
-              <span className="line-clamp-1">{event.lokasi}</span>
-            </span>
-          )}
-        </div>
-
         {event.keterangan && (
-          <p className="mt-4 line-clamp-2 text-sm leading-7 text-[var(--wf-ink-muted)] sm:text-base sm:leading-8">
+          <p className="mt-4 hidden line-clamp-2 text-sm leading-7 text-[var(--wf-ink-muted)] sm:block sm:text-base sm:leading-8">
             {event.keterangan}
           </p>
         )}
       </div>
 
-      <div className="border-t border-black/5 bg-[var(--wf-board)] p-6 sm:p-8">
+      <div className="border-t border-black/5 bg-[var(--wf-board)] p-4 sm:p-8">
         {/* Status dan tombol sengaja ditumpuk, bukan sebaris: keduanya
             `inline-flex` dan tanpa pembungkus mereka mengalir satu baris
             dengan jarak 0px — teks "Sedang berlangsung" menempel persis di
             tepi tombol (terukur gap 0px di 768–1440px). `items-start` menjaga
             tombol tetap selebar kontennya, tidak melar penuh. */}
         <div className="flex flex-col items-start gap-4">
+          {/* Fakta acara (tanggal/jam/lokasi) tinggal di band aksi, bukan di
+              blok konten: di mobile ia tampil SETELAH tombol supaya tombol
+              tetap masuk layar pertama (terukur tombol naik dari y=860 ke
+              bawah 812); di `sm` ke atas urutannya kembali seperti semula
+              (fakta → hitung mundur → tombol) lewat `order`. */}
+          <div className="order-3 flex w-full flex-wrap gap-2 text-sm font-semibold text-[var(--wf-ink-muted)] sm:order-1">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/80 px-3 py-1.5 sm:px-3.5 sm:py-2">
+              {isRecurring ? (
+                <Repeat className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
+              ) : (
+                <CalendarDays className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
+              )}
+              {isRecurring ? recurringScheduleLabel(event) : event.tanggal}
+            </span>
+            {event.jam && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/80 px-3 py-1.5 sm:px-3.5 sm:py-2">
+                <Clock className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
+                {event.jam}
+              </span>
+            )}
+            {event.lokasi && (
+              <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)]/80 px-3 py-1.5 sm:px-3.5 sm:py-2">
+                <MapPin className="h-4 w-4 shrink-0" style={{ color: catColor }} aria-hidden="true" />
+                <span className="line-clamp-1">{event.lokasi}</span>
+              </span>
+            )}
+          </div>
           {!isLive && !isRecurring && (
             <>
               <p
-                className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--wf-ink-muted)]"
+                className="order-2 hidden font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--wf-ink-muted)] sm:order-2 sm:block"
                 data-chip-tone=""
                 style={
                   {
@@ -322,7 +326,7 @@ export function HighlightEventCard({
               <div
                 role="group"
                 aria-label={`Hitung mundur menuju ${event.acara}, ${event.tanggal}`}
-                className="grid w-full max-w-sm grid-cols-4 gap-2"
+                className="order-3 hidden w-full max-w-sm grid-cols-4 gap-2 sm:order-3 sm:grid"
               >
                 <CountdownCell label="Hari" value={countdown.days} />
                 <CountdownCell label="Jam" value={countdown.hours} />
@@ -332,7 +336,7 @@ export function HighlightEventCard({
             </>
           )}
           {isLive && (
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--wf-ink)]">
+            <p className="order-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--wf-ink)] sm:order-4">
               <Zap className="h-4 w-4 animate-pulse motion-reduce:animate-none text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               Sedang berlangsung
             </p>
@@ -341,7 +345,7 @@ export function HighlightEventCard({
             type="button"
             variant="ghost"
             onClick={() => onDetail(event)}
-            className="group inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]! ui-focus-ring h-auto border-0 rounded-full! font-bold! active:translate-y-0!"
+            className="group order-2 inline-flex items-center gap-2 rounded-full bg-[var(--wf-cta)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] shadow-sm transition sm:order-5 hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]! ui-focus-ring h-auto border-0 rounded-full! font-bold! active:translate-y-0!"
           >
             Lihat detail event
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
@@ -383,7 +387,7 @@ export function EventRailCard({
   return (
     <div
       data-reveal-item
-      className="group relative flex min-w-0 flex-col items-start overflow-hidden rounded-[var(--radius-campaign-card)] border border-[var(--border-subtle)] bg-[var(--wf-board)] text-left shadow-[var(--shadow-card-soft)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-raised)] motion-reduce:hover:translate-y-0"
+      className="group relative flex min-w-0 flex-col items-start overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board)] text-left shadow-[var(--shadow-card-soft)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-raised)] motion-reduce:hover:translate-y-0"
     >
       {/* Media slot bertinggi tetap: tinggi kartu dan tinggi baris grid tidak
           lagi bergantung pada ada/tidaknya poster. Placeholder bertint kategori

@@ -37,6 +37,8 @@ export function EventPosterBanner({
         className="h-full w-full object-cover"
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
+        width={1200}
+        height={900}
         {...(eager ? { fetchPriority: 'high' as const } : {})}
         onError={(e) => {
           const wrap = e.currentTarget.closest('[data-event-poster]');

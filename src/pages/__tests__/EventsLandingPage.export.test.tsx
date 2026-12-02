@@ -45,11 +45,19 @@ function renderPage() {
   );
 }
 
+/** Statistik + aksi halaman dirender dua kali (hero untuk lg+, blok bawah
+ *  daftar untuk <lg) dengan satu salinan selalu `display:none`. jsdom tidak
+ *  menerapkan stylesheet, jadi kedua salinan terlihat oleh RTL: ambil yang
+ *  pertama di DOM (salinan hero) supaya kueri tidak ambigu. */
+function exportTrigger() {
+  return screen.getAllByRole('button', { name: /Unduh jadwal event sebagai PDF/i })[0]!;
+}
+
 /** Membuka pemilih ekspor lalu mengembalikan isi dialognya.
  *  Kueri harus di-scope ke dialog: nama event juga tampil di badan halaman,
  *  jadi pencarian global akan cocok dengan daftar event, bukan pemilihnya. */
 async function openExportDialog() {
-  fireEvent.click(screen.getByRole('button', { name: /Unduh jadwal event sebagai PDF/i }));
+  fireEvent.click(exportTrigger());
   const dialog = await screen.findByRole('dialog');
   return within(dialog);
 }
@@ -61,7 +69,7 @@ beforeEach(() => {
 describe('EventsLandingPage — ekspor PDF', () => {
   it('membuka pemilih bagian, bukan langsung mengunduh', async () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /Unduh jadwal event sebagai PDF/i }));
+    fireEvent.click(exportTrigger());
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Tabel jadwal')).toBeInTheDocument();
@@ -99,7 +107,7 @@ describe('EventsLandingPage — ekspor PDF', () => {
 
   it('tidak bisa mematikan bagian tabel jadwal', async () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: /Unduh jadwal event sebagai PDF/i }));
+    fireEvent.click(exportTrigger());
     await screen.findByRole('dialog');
     expect(screen.getByRole('checkbox', { name: /Tabel jadwal/ })).toBeDisabled();
   });

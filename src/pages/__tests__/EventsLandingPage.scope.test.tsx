@@ -9,7 +9,7 @@
  *  3. Event berstatus `past` ("Selesai") tidak pernah tampil — tidak di
  *     `#featured`, tidak di panel agenda kalender — sementara `ongoing` dan
  *     `upcoming` tetap tampil.
- *  4. Angka "Total event" di hero hanya menghitung event yang belum selesai.
+ *  4. Angka "Seri acara" di hero hanya menghitung event yang belum selesai.
  *  5. Bila semua event sudah lewat, hero dan `#featured` jatuh ke kondisi
  *     kosong yang sudah ada, tanpa `undefined` dan tanpa kartu setengah jadi.
  */
@@ -123,10 +123,12 @@ describe('EventsLandingPage — hanya event yang belum selesai', () => {
     expect(calendar.queryByText('Selesai')).toBeNull();
   });
 
-  it('tidak menghitung event past di angka "Total event"', () => {
+  // Statistik dirender dua kali (hero lg+ dan blok bawah daftar <lg); jsdom
+  // tidak menerapkan stylesheet, jadi pakai kemunculan pertama.
+  it('tidak menghitung event past di angka "Seri acara"', () => {
     renderPage(EVENTS);
 
-    const totalTerm = screen.getByText('Total event');
+    const totalTerm = screen.getAllByText('Seri acara')[0]!;
     const totalValue = totalTerm.parentElement?.querySelector('dd');
     expect(totalValue).toHaveTextContent('2');
   });
@@ -142,7 +144,7 @@ describe('EventsLandingPage — hanya event yang belum selesai', () => {
     expect(screen.queryByText('Pameran Selesai')).toBeNull();
     expect(screen.queryByText('Bazar Selesai')).toBeNull();
 
-    const totalValue = screen.getByText('Total event').parentElement?.querySelector('dd');
+    const totalValue = screen.getAllByText('Seri acara')[0]!.parentElement?.querySelector('dd');
     expect(totalValue).toHaveTextContent('0');
   });
 });
@@ -159,10 +161,10 @@ describe('EventsLandingPage — urutan grup kalender', () => {
     const calendar = section('calendar');
     const utamaHeading = calendar.getByText(/^Area Utama \(\d+\)$/);
     const panggungHeading = calendar.getByText(/^Panggung \(\d+\)$/);
-    const unmappedHeading = calendar.getByText(/^Area belum ditentukan \(\d+\)$/);
+    const unmappedHeading = calendar.getByText(/^Lokasi menyusul \(\d+\)$/);
 
     // Urutan grup mengikuti sortOrder area: Area Utama (1) sebelum Panggung (2);
-    // event tanpa area masuk "Area belum ditentukan" paling akhir.
+    // event tanpa area tampil dengan label publik "Lokasi menyusul".
     expect(
       utamaHeading.compareDocumentPosition(panggungHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -172,6 +174,34 @@ describe('EventsLandingPage — urutan grup kalender', () => {
     // Header grup status tidak ada lagi.
     expect(calendar.queryByText(/^Berlangsung \(\d+\)$/)).toBeNull();
     expect(calendar.queryByText(/^Mendatang \(\d+\)$/)).toBeNull();
+  });
+});
+
+describe('EventsLandingPage — urutan grup lokasi di blok sorotan', () => {
+  it('mengurutkan grup non-primer menurut acara terdekat, dan tetap merender semua area terpetakan', () => {
+    renderPage([
+      // Area Utama (sortOrder 1) tetap jadi sorotan pertama.
+      ev({ id: 'm1', status: 'upcoming', acara: 'Acara Utama', areaId: 'main', dateStr: dayInThisMonth('10') }),
+      // Panggung punya sortOrder lebih kecil daripada bucket tanpa area, tetapi
+      // acaranya lebih lambat — urutan render harus ikut tanggal, bukan sortOrder.
+      ev({ id: 's1', status: 'upcoming', acara: 'Acara Panggung Lambat', areaId: 'stage', dateStr: dayInThisMonth('20') }),
+      ev({ id: 'n1', status: 'upcoming', acara: 'Acara Tanpa Area Cepat', areaId: null, dateStr: dayInThisMonth('02') }),
+    ]);
+
+    const featured = section('featured');
+    // Penjaga anti-vakum: subjudul ini hanya dirender di cabang berkelompok
+    // ("Lokasi Lainnya"), bukan di rail datar.
+    expect(featured.getByText(/agenda di \d+ area/)).toBeInTheDocument();
+    const unmapped = featured.getByText(/^Lokasi menyusul$/);
+    const stage = featured.getByText(/^Panggung$/);
+
+    // Tanpa area (2 Des) tampil sebelum Panggung (20 Des).
+    expect(
+      unmapped.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Kedua grup benar-benar dirender bersama kartunya (bukan hanya salah satu).
+    expect(featured.getByText('Acara Tanpa Area Cepat')).toBeInTheDocument();
+    expect(featured.getByText('Acara Panggung Lambat')).toBeInTheDocument();
   });
 });
 

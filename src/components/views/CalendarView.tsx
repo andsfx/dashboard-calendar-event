@@ -60,7 +60,7 @@ function groupByArea(
       const evs = byArea.get(area.id);
       return evs && evs.length > 0 ? [{ key: area.id, name: area.name, events: evs }] : [];
     });
-  if (unmapped.length > 0) groups.push({ key: '__unmapped', name: 'Area belum ditentukan', events: unmapped });
+  if (unmapped.length > 0) groups.push({ key: '__unmapped', name: 'Lokasi menyusul', events: unmapped });
   return groups;
 }
 
@@ -222,7 +222,7 @@ export function CalendarView({ events, areas = [], holidays, onDetail }: Props) 
           </Button>
           <div className="text-center">
             <p className={headerTitleClass}>{MONTH_ID[month]}</p>
-            <p className={headerSubClass}>{year} · {monthEvents.length} acara</p>
+            <p className={headerSubClass}>{year} · {monthEvents.length} jadwal</p>
           </div>
           <Button type="button" variant="ghost" size="icon-sm" onClick={nextMonth} aria-label="Bulan berikutnya" className={headerBtnClass}>
             <ChevronRight className="h-5 w-5" />
@@ -341,7 +341,7 @@ export function CalendarView({ events, areas = [], holidays, onDetail }: Props) 
                   <div>
                     <h3 className="text-sm font-bold text-[var(--wf-ink)] ">Acara</h3>
                     <p className="text-xs text-[var(--wf-ink-muted)] ">
-                      {monthEvents.length} acara di bulan ini
+                      {monthEvents.length} jadwal di bulan ini
                       {monthEvents.length > 0 && (
                         <span>
                           {' '}({[
