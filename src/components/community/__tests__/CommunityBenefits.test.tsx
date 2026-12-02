@@ -15,7 +15,7 @@ function renderWithRouter() {
 describe('CommunityBenefits', () => {
   it('renders section heading', () => {
     renderWithRouter()
-    expect(screen.getByText('Dukungan promosi sampai Lead Sponsor.')).toBeInTheDocument()
+    expect(screen.getByText('Keuntungan mengadakan acara di Metmal.')).toBeInTheDocument()
   })
 
   it('renders all benefit cards', () => {
@@ -35,11 +35,9 @@ describe('CommunityBenefits', () => {
     expect(screen.getByText(/Selain venue, acara kamu juga dibantu promosi/)).toBeInTheDocument()
   })
 
-  it('renders sponsorship CTA card with link to /sponsor', () => {
+  it('no longer carries the sponsor opportunity, which lives in its own section', () => {
     renderWithRouter()
-    expect(screen.getByText('Peluang Lead Sponsor')).toBeInTheDocument()
-    expect(screen.getByText(/Kami bantu menghubungkan acara kamu/)).toBeInTheDocument()
-    const link = screen.getByRole('link', { name: /Lihat peluang Lead Sponsor/ })
-    expect(link).toHaveAttribute('href', '/sponsor')
+    expect(screen.queryByText('Peluang Lead Sponsor')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Lihat peluang Lead Sponsor/ })).not.toBeInTheDocument()
   })
 })
