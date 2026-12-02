@@ -143,7 +143,7 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 - **GSAP** — animasi hero & reveal scroll (lazy chunk)
 - **jsPDF + jspdf-autotable** — generator PDF (jadwal & surat)
 - **qr-creator** — QR code (link survey)
-- **Express + pg + Postgres 16** — backend REST di VPS (Opsi B; Supabase sudah dilepas total — lihat [ADR 005](./docs/adr/005-vps-postgres-lepas-supabase.md))
+- **Express + pg + Postgres 16** — backend REST di VPS (Opsi B; Supabase sudah dilepas total — lihat [ADR 005](./docs/prd/adr/005-vps-postgres-lepas-supabase.md))
 - **bcrypt + jose (JWT)** — autentikasi (cookie HttpOnly)
 - **Cloudflare R2** — media (foto/proposal)
 - **@vercel/analytics** + **@vercel/speed-insights** — analytics
@@ -190,7 +190,7 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 - **Dark mode** (deteksi sistem) + toggle manual.
 - **Auto-detect kategori** dari nama event.
 - **Tema Tahunan** — payung visual timeline (rentang tanggal, nama, warna).
-- **Pusat Komando** — papan triage: strip status antrian, register "Perlu tindakan", band "Hari ini di mall", dan direktori "Semua modul" (lihat [ADR 009](./docs/adr/009-pusat-komando-papan-triage.md)).
+- **Pusat Komando** — papan triage: strip status antrian, register "Perlu tindakan", band "Hari ini di mall", dan direktori "Semua modul" (lihat [ADR 009](./docs/prd/adr/009-pusat-komando-papan-triage.md)).
 - **Insight Cerdas** (`/dashboard/insights`) — analisis otomatis dari data event & modul lain, dengan tombol tindak lanjut berfilter, saringan tingkat kepentingan, sembunyikan/pulihkan, dan "Salin ringkasan"; ringkasan AI opsional di atasnya.
 - **Analitik** — tren bulanan, perbandingan tahun, kategori, model event, top lokasi, jam tersibuk.
 - **Manajemen Pengguna** & **Log Aktivitas** (superadmin).
@@ -198,14 +198,14 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 #### Kelola Event
 
 - **Event** (jadwal resmi) + **Draft** (antrian pra-jadwal) — dua entitas; publish Draft → spawn Event.
-- Status Event **dihitung dari tanggal** (bukan workflow manual) — lihat [ADR 002](./docs/adr/002-event-status-from-dates.md).
+- Status Event **dihitung dari tanggal** (bukan workflow manual) — lihat [ADR 002](./docs/prd/adr/002-event-status-from-dates.md).
 - Bentuk waktu: **single / multi-day / recurring** (`recurrenceGroupId`, hapus series terpisah dari hapus satu occurrence).
 - **Pameran & Aktivasi** — kelola pameran, tautan aktivasi, pengajuan brand/EO.
 - **Surat** — generator PDF → **GeneratedLetter** (Postgres VPS via REST); bukan Google Apps Script.
 
 #### Interaksi
 
-- **Pendaftaran komunitas** — list + detail, ubah status + `adminNote`; approve **tidak** auto-buat Draft (CTA manual "Buat Draft dari pendaftaran") — lihat [ADR 003](./docs/adr/003-registration-not-auto-draft.md).
+- **Pendaftaran komunitas** — list + detail, ubah status + `adminNote`; approve **tidak** auto-buat Draft (CTA manual "Buat Draft dari pendaftaran") — lihat [ADR 003](./docs/prd/adr/003-registration-not-auto-draft.md).
 - **Kolaborasi Tenant** — antrean pengajuan event kerja sama dari tenant: saringan status, kartu ringkas + detail yang bisa dibuka, catatan internal, dan koreksi isian per-field.
 - **Partisipasi Tenant** — antrean open booth & voucher per event: status review (Menunggu/Dihubungi/Disetujui/Ditolak), koreksi isian tenant, serta **Kelola opsi** untuk mengatur pilihan dropdown form publik (skema/ukuran booth, jenis/format voucher).
 - **Survey Kepuasan** — config per event (`is_active`, auto-activate), hasil & analytics.
@@ -226,7 +226,7 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 - **Publish Draft**: buat Event baru, set `sourceDraftId`, set Draft `published=true` — Draft tetap di antrian sebagai arsip.
 - **Kolaborasi Tenant** (`tenant_event_proposals`): pengajuan event kerja sama dari tenant — status `pending → contacted → approved / rejected`; menyetujui **tidak** membuat Event (ADR 003); tenant dipilih dari master tenant MID (`tenant_id`), isian manual ditandai kosong.
 - **Partisipasi Tenant** (`tenant_participations`): pengajuan open booth/voucher pada event terjadwal — satu kode cek status `TPR-XXXXXX` per pengajuan, cutoff otomatis H-1 sebelum event mulai, dan daftar yang disetujui tampil tanpa PII di halaman detail event.
-- **Multi-role**: `superadmin`, `admin`, `viewer`, `demo` (read-only penuh), `eo_tenant`, `tenant_relation` — capability matrix di [docs/SPEC.md](./docs/SPEC.md).
+- **Multi-role**: `superadmin`, `admin`, `viewer`, `demo` (read-only penuh), `eo_tenant`, `tenant_relation` — capability matrix di [docs/prd/SPEC.md](./docs/prd/SPEC.md).
 
 ### Admin Mode
 
@@ -299,12 +299,12 @@ Unit (vitest) men-cover domain guards: status derive, publish Draft, permission 
 
 ## Domain docs (bahasa bersama)
 
-- [CONTEXT.md](./CONTEXT.md) — glossary + bounded contexts
-- [docs/SPEC.md](./docs/SPEC.md) — product behavior
-- [docs/SPEC-hygiene.md](./docs/SPEC-hygiene.md) — repo hygiene + letter cutover
-- [docs/tickets/](./docs/tickets/) — board T-* / H-*
-- [docs/adr/](./docs/adr/) — keputusan keras (Draft/Event, status, registration, letter, VPS, Pusat Komando)
-- [docs/features/](./docs/features/) — brief fitur (`update-fitur-*.md`)
+- [CONTEXT.md](./docs/prd/CONTEXT.md) — glossary + bounded contexts
+- [docs/prd/SPEC.md](./docs/prd/SPEC.md) — product behavior
+- [docs/prd/SPEC-hygiene.md](./docs/prd/SPEC-hygiene.md) — repo hygiene + letter cutover
+- [docs/prd/tickets/](./docs/prd/tickets/) — board T-* / H-*
+- [docs/prd/adr/](./docs/prd/adr/) — keputusan keras (Draft/Event, status, registration, letter, VPS, Pusat Komando)
+- [docs/prd/features/](./docs/prd/features/) — brief fitur (`update-fitur-*.md`)
 - [src/data/featureDocs.ts](./src/data/featureDocs.ts) — isi halaman publik `/docs` (tata cara penggunaan tiap fitur)
 
 ## Konfigurasi
@@ -368,11 +368,9 @@ server/             # Backend REST (Express + Postgres) — lihat server/src/rou
 ├── migrations/     # Migrasi SQL idempoten (dijalankan manual di VPS sebelum deploy)
 └── schema.sql      # DDL untuk DB baru
 docs/
-├── features/       # Brief fitur (update-fitur-*.md, draft-voucher-tenant.md)
+├── prd/            # PRD + domain docs (PRD, SPEC, CONTEXT, PRODUCT, adr/, features/, tickets/)
 ├── research/       # Riset platform/venue
 ├── reports/        # Laporan audit (lokal, tidak di-commit)
-├── adr/            # Keputusan arsitektur
-├── tickets/        # Board T-* / H-*
 └── agents/         # Panduan alur agent (triage, issue tracker, akses DB VPS)
 public/screenshots/ # Tangkapan layar fitur (README)
 ```

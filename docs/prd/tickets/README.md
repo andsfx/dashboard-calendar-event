@@ -1,6 +1,6 @@
 # Tickets — Dashboard Calendar Event
 
-Dari [SPEC.md](../SPEC.md) + [CONTEXT.md](../../CONTEXT.md).  
+Dari [SPEC.md](../SPEC.md) + [CONTEXT.md](../CONTEXT.md).  
 Pipeline: grill → spec → **tickets** → implement → review.
 
 ## Board

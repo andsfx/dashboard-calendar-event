@@ -1,6 +1,6 @@
 # Update fitur — Redesign halaman `/events`
 
-> Brief handoff untuk coding agent. Prototype = `jadwal-event.html` (single-file HTML, high-fidelity, interaksi berfungsi). Target = `src/pages/EventsLandingPage.tsx` + komponen turunan. Baca `AGENTS.md`, `DESIGN.md`, `CONTEXT.md`, dan `docs/adr/` sebelum mulai.
+> Brief handoff untuk coding agent. Prototype = `jadwal-event.html` (single-file HTML, high-fidelity, interaksi berfungsi). Target = `src/pages/EventsLandingPage.tsx` + komponen turunan. Baca `AGENTS.md`, `DESIGN.md`, `CONTEXT.md`, dan `docs/prd/adr/` sebelum mulai.
 
 ## 1. Ringkasan
 

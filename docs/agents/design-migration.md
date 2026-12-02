@@ -46,7 +46,7 @@ Token `--wf-*` sudah berganti sendiri di tema gelap. Jangan menambahkan `dark:` 
 5. Target sentuh minimal 44 px pada breakpoint mobile dashboard, termasuk tombol ikon di tabel.
 6. Fokus keyboard harus terlihat memakai `ui-focus-ring`. Modal harus bisa ditutup dengan Escape, menahan fokus, dan mengembalikan fokus ke pemicunya.
 7. Kontras teks minimal 4,5:1 untuk teks normal dan 3:1 untuk teks besar atau ikon, di tema terang dan gelap. Warna aksen `#00918e` tidak memenuhi 4,5:1 untuk teks putih, jadi gunakan pasangan `--wf-accent` dan `--wf-accent-ink` untuk tombol solid.
-8. Label, pesan error, dan status memakai Bahasa Indonesia. Istilah domain mengikuti `CONTEXT.md`.
+8. Label, pesan error, dan status memakai Bahasa Indonesia. Istilah domain mengikuti `docs/prd/CONTEXT.md`.
 9. Gerakan dibatasi pada transisi yang menjelaskan perubahan state. Hormati `prefers-reduced-motion`, dan jangan menambah animasi masuk yang menunda pembacaan data.
 10. Setiap keputusan visual utama harus punya alasan satu baris yang bisa ditulis di handoff: mengapa layout ini, mengapa aksen di titik itu, mengapa kepadatan tersebut.
 

@@ -39,12 +39,12 @@
 
 | Istilah | Arti kanonik |
 |---------|--------------|
-| **Dashboard Group** | Kelompok navigasi admin: Ringkasan · Kelola Event · Interaksi · Sistem · Konten. |
-| **Ringkasan** | Pusat Komando, Insight Cerdas, Analitik, Hasil Evaluasi Tenant. |
+| **Dashboard Group** | Kelompok navigasi admin: Ringkasan · Kelola Event · Interaksi · Survei · Sistem · Konten. |
+| **Ringkasan** | Pusat Komando, Insight Cerdas, Analitik. |
 | **Kelola Event** | Jadwal Event, Antrian Draft, Tema Tahunan, Pameran & Aktivasi — tampilan Event Tabel/Kalender/Kanban/Timeline. |
-| **Interaksi** | Pendaftaran, Kolaborasi Tenant, Partisipasi Tenant, Survey Kepuasan, Evaluasi Tenant. |
+| **Interaksi** | Pendaftaran, Kolaborasi Tenant, Partisipasi Tenant. |
+| **Survei** | Survey Kepuasan, Evaluasi Tenant, Hasil Evaluasi Tenant. |
 | **Sistem** | Manajemen Pengguna, Log Aktivitas. |
-| **Konten** | Halaman Landing, Galeri Album, Foto Area Event, Buat Surat, Berita, Sponsorship. |
 | **Publik** | Landing event, Galeri album, Surat, Survey, Pendaftaran Sponsor/Community. |
 | **Alur Draft** | Siklus draft: buat → review → publish → pulihkan. |
 | **Role Akses** | Hierarki superadmin → admin → viewer → eo_tenant/tenant_relation. |

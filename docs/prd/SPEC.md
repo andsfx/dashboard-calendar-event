@@ -1,6 +1,6 @@
 # SPEC — Dashboard Calendar Event
 
-Domain + product spec. Source: `CONTEXT.md` + `docs/adr/*`.  
+Domain + product spec. Source: `CONTEXT.md` + `adr/*`.  
 Pipeline: grill-with-docs → **to-spec (this)** → [to-tickets](tickets/README.md) → implement.
 
 **Not:** UI pixel spec, API OpenAPI, or implementation plan.  
@@ -404,7 +404,7 @@ Spek = target domain. Kode boleh nyusul.
 
 ## 10. Tickets
 
-Board: [docs/tickets/README.md](tickets/README.md)
+Board: [tickets/README.md](tickets/README.md)
 
 | ID | P | Judul |
 |----|---|-------|
@@ -432,7 +432,7 @@ Board: [docs/tickets/README.md](tickets/README.md)
 
 ## References
 
-- [CONTEXT.md](../CONTEXT.md)
+- [CONTEXT.md](CONTEXT.md)
 - [SPEC-hygiene.md](SPEC-hygiene.md)
 - [ADR 001 Draft/Event dual entity](adr/001-draft-event-dual-entity.md)
 - [ADR 002 Event status from dates](adr/002-event-status-from-dates.md)

@@ -2,7 +2,7 @@
 export type EventOperationalStatus = 'upcoming' | 'ongoing' | 'past';
 /**
  * Event row status including legacy internal `draft` flag.
- * `draft` here is NOT the Draft antrian entity (see DraftEventItem / CONTEXT.md).
+ * `draft` here is NOT the Draft antrian entity (see DraftEventItem / docs/prd/CONTEXT.md).
  * Public surfaces must hide `draft`. Prefer EventOperationalStatus for new code.
  *
  * TECH DEBT (#7 design-thinking): remove `| 'draft'` and use `isDraft?: boolean`

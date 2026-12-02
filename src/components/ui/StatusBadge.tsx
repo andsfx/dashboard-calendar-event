@@ -4,7 +4,7 @@ import { Badge } from '../shadcn/badge';
 
 const CONFIG: Record<EventStatus, { label: string; className: string; dotClass: string }> = {
   draft: {
-    // Internal Event flag — not Draft antrian (CONTEXT.md)
+    // Internal Event flag — not Draft antrian (docs/prd/CONTEXT.md)
     label: 'Internal',
     className: 'bg-[var(--wf-accent-soft)] text-[var(--wf-accent)] ring-1 ring-[var(--wf-accent)]',
     dotClass: 'bg-[var(--wf-accent)]',

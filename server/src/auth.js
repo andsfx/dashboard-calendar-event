@@ -42,7 +42,7 @@ export const LIST_READ_ROLES = ['superadmin', 'admin', 'tenant_relation', 'eo_te
 export const DEMO_ROLE = 'demo';
 /**
  * Role `viewer` — baca-saja seperti demo, tapi HANYA pada permukaan yang memang
- * boleh dibaca viewer (SPEC.md §2: registrasi + survey kepuasan). Permukaan yang
+ * boleh dibaca viewer (docs/prd/SPEC.md §2: registrasi + survey kepuasan). Permukaan yang
  * SPEC tutup untuk viewer (activity log, manage users, export Evaluasi Tenant)
  * tetap memakai `DEMO_READ_ROLES`, jadi viewer tidak ikut masuk ke sana.
  */
@@ -69,7 +69,7 @@ export const ADMIN_READ_ROLES = [...STAFF_ROLES, ...READ_ONLY_ROLES];
  * dibagikan: seluruh permukaan dashboard boleh dilihat (dengan PII disamarkan
  * di handler), KECUALI `getInsightNarrative` — aksi itu memanggil API AI
  * berbayar per panggilan dan menulis `activity_logs`, biaya/jejak yang tidak
- * boleh dipicu akun bersama. `viewer` tetap memilikinya (SPEC.md §2).
+ * boleh dipicu akun bersama. `viewer` tetap memilikinya (docs/prd/SPEC.md §2).
  *
  * Sengaja allowlist (bukan blocklist): aksi baru otomatis TERTUTUP untuk role
  * baca-saja. Lupa menambahkannya berarti mereka tidak bisa membacanya — bukan
@@ -88,7 +88,7 @@ export const DEMO_READ_ACTIONS = new Set([
   // dibagikan, sedangkan handler ini memanggil API AI berbayar per panggilan
   // DAN menulis baris `activity_logs`. Akun bersama tidak boleh membakar biaya
   // atau meninggalkan jejak tulis. `viewer` (staf read-only) tetap boleh,
-  // sesuai SPEC.md §2.
+  // sesuai docs/prd/SPEC.md §2.
   'listExhibitions',
   'listExhibitionLeads',
   'listExhibitionActivations',
@@ -100,7 +100,7 @@ export const DEMO_READ_ACTIONS = new Set([
 
 /**
  * Aksi admin yang AMAN dibaca role `viewer`. Jauh lebih sempit dari demo:
- * SPEC.md §2 hanya memberi viewer "view" pada registrasi komunitas, kolaborasi
+ * docs/prd/SPEC.md §2 hanya memberi viewer "view" pada registrasi komunitas, kolaborasi
  * & partisipasi tenant, plus Insight Cerdas. Event, draft, surat, sponsor,
  * pameran, dan pemetaan lokasi tetap tertutup untuknya.
  *
@@ -116,7 +116,7 @@ export const VIEWER_READ_ACTIONS = new Set([
   'listTenantEventProposals',
   'listTenantParticipations',
   'listTenantParticipationOptions',
-  // SPEC.md §2 memberi viewer "Insight Cerdas" — dipertahankan. yang
+  // docs/prd/SPEC.md §2 memberi viewer "Insight Cerdas" — dipertahankan. yang
   // dikecualikan hanya `demo` (lihat DEMO_READ_ACTIONS).
   'getInsightNarrative',
 ]);

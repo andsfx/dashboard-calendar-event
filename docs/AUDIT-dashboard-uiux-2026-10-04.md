@@ -150,7 +150,7 @@ terpisah** untuk ditriase sendiri; jangan diklaim hijau.
 
 ## 7. Aksi berikutnya
 
-1. **Triage utang desain** (m1–m5) ke tiket `docs/tickets/` sebelum redesign.
+1. **Triage utang desain** (m1–m5) ke tiket `docs/prd/tickets/` sebelum redesign.
 2. **Redesign shell/navigasi**: prioritaskan skala kontrol (m1) & tipografi (m2) — dua akar utang terbesar.
 3. **Satukan atau dokumentasikan** batas token `--wf-*` vs `--brand-*` (m4).
 4. **Triase utang publik `/events` dark** (§6) sebagai item terpisah.
@@ -165,5 +165,5 @@ terpisah** untuk ditriase sendiri; jangan diklaim hijau.
 | Harness audit (spec + config + measure) | `e2e/audit-dashboard.spec.ts`, `e2e/audit-dashboard.config.ts`, `e2e/audit-dashboard.measure.ts` |
 | Config Playwright audit | `playwright.audit.config.ts` (port 5175, tanpa reuse server) |
 | Script | `package.json` → `test:audit`, `test:audit:a11y` |
-| Keputusan | `docs/adr/006-audit-harness-dashboard-di-commit.md` |
+| Keputusan | `docs/prd/adr/006-audit-harness-dashboard-di-commit.md` |
 | Bukti terukur | `reports/audit/*.json` + `*.png` (gitignored) |

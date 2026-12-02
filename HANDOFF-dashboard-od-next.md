@@ -205,7 +205,7 @@ Baca berurutan, jangan dilewati:
 4. `src/styles/dashboard-wayfinding.css` — token `--wf-*` dan kelas `wf-*`.
 5. `src/styles/theme.css` — palet merek, tipografi, skala radius.
 6. Handoff desain di §3.
-7. `docs/adr/007`, `docs/adr/009` — riwayat Pusat Komando (penting, lihat §4).
+7. `docs/prd/adr/007`, `docs/prd/adr/009` — riwayat Pusat Komando (penting, lihat §4).
 8. `docs/agents/local-development.md` bila perlu menjalankan server lokal.
 
 ---
@@ -273,7 +273,7 @@ untuk kuantitas/tanggal/jam).
 
 Berdasarkan pembacaan dokumen dan kode saat handoff ini dibuat:
 
-- `docs/adr/009-pusat-komando-papan-triage.md` berstatus **accepted** dan sudah
+- `docs/prd/adr/009-pusat-komando-papan-triage.md` berstatus **accepted** dan sudah
   dilaksanakan: Pusat Komando kini empat blok (strip status bertingkat, register
   "Perlu tindakan", band agenda, direktori tanpa angka).
 - `DashboardStats.tsx` sudah menjumlahkan **lima** sumber antrean (draf,

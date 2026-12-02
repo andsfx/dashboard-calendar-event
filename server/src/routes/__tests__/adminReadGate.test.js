@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  *
  * Dua role baca-saja punya allowlist BERBEDA (lihat auth.js):
  *   - `demo`   → akun peragaan: aksi baca, PII disamarkan handler.
- *   - `viewer` → SPEC.md §2: hanya registrasi komunitas dan kolaborasi &
+ *   - `viewer` → docs/prd/SPEC.md §2: hanya registrasi komunitas dan kolaborasi &
  *                partisipasi tenant. Permukaan konten/area versi ADMIN (draft
  *                ikut / area non-aktif ikut) tetap tertutup.
  *
@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  *   - demo    → aksi baca 200 (PII disamarkan handler), tulis 403
  *   - demo    → `getInsightNarrative` DITOLAK: akun peragaan yang dibagikan,
  *                sedangkan handler memanggil API AI berbayar + INSERT log
- *   - viewer  → `getInsightNarrative` TETAP 200 (SPEC.md §2: Insight Cerdas)
+ *   - viewer  → `getInsightNarrative` TETAP 200 (docs/prd/SPEC.md §2: Insight Cerdas)
  *   - eo_tenant / tenant_relation → tetap 403 (SPEC tidak memberi akses admin)
  *   - staff   → lolos gate (400 dari zod = sudah masuk handler, bukan ditolak)
  *
@@ -87,13 +87,13 @@ async function callAs(role, action) {
   return { status: res.statusCode, error: res._body?.error };
 }
 
-/** Aksi baca yang SPEC.md §2 berikan ke viewer. */
+/** Aksi baca yang docs/prd/SPEC.md §2 berikan ke viewer. */
 const VIEWER_READ_ACTIONS = [
   'readRegistrations',
   'listTenantEventProposals',
   'listTenantParticipations',
   'listTenantParticipationOptions',
-  // SPEC.md §2: Insight Cerdas tetap milik viewer.
+  // docs/prd/SPEC.md §2: Insight Cerdas tetap milik viewer.
   'getInsightNarrative',
 ];
 
@@ -176,7 +176,7 @@ describe('viewer — baca terbatas, tulis ditolak', () => {
     }
   });
 
-  it('tetap boleh Insight Cerdas (SPEC.md §2)', async () => {
+  it('tetap boleh Insight Cerdas (docs/prd/SPEC.md §2)', async () => {
     const { status } = await callAs('viewer', 'getInsightNarrative');
     expect(status).toBe(200);
   });

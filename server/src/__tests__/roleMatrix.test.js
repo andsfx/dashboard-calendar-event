@@ -2,7 +2,7 @@
  * Matriks role baca-saja (`demo` vs `viewer`) — kontrak keamanan.
  *
  * Demo adalah akun peragaan: seluruh permukaan dashboard boleh dilihat.
- * Viewer hanya boleh membaca permukaan yang SPEC.md §2 berikan: registrasi
+ * Viewer hanya boleh membaca permukaan yang docs/prd/SPEC.md §2 berikan: registrasi
  * komunitas + kolaborasi tenant. Sebelum pemisahan ini keduanya berbagi satu
  * allowlist, sehingga viewer bisa membaca event, draft, surat, dan lead sponsor
  * yang bukan haknya.
@@ -41,7 +41,7 @@ const VIEWER_ALLOWED = [
   'listTenantEventProposals',
   'listTenantParticipations',
   'listTenantParticipationOptions',
-  // SPEC.md §2: viewer (staf read-only) tetap punya Insight Cerdas.
+  // docs/prd/SPEC.md §2: viewer (staf read-only) tetap punya Insight Cerdas.
   'getInsightNarrative',
 ];
 
@@ -82,7 +82,7 @@ describe('demo — baca terbuka kecuali aksi berbiaya AI', () => {
   it('mengizinkan aksi baca yang tersisa', () => {
     // 15 → 14: `getInsightNarrative` dikeluarkan dari allowlist DEMO saja
     // (audit 2026-10-31): akun peragaan dibagikan, sedangkan handler memanggil
-    // API AI berbayar + INSERT log. Viewer tetap memilikinya (SPEC.md §2).
+    // API AI berbayar + INSERT log. Viewer tetap memilikinya (docs/prd/SPEC.md §2).
     // +1 (2026-11-23): `listExhibitionSlots` untuk modul Kolaborasi (slot tanggal).
     expect(DEMO_READ_ACTIONS.size).toBe(15);
     for (const action of DEMO_READ_ACTIONS) {
@@ -92,7 +92,7 @@ describe('demo — baca terbuka kecuali aksi berbiaya AI', () => {
 
   it('menolak aksi yang menagih biaya AI untuk akun bersama (demo) saja', () => {
     // `demo` = akun peragaan yang dibagikan: API AI berbayar per panggilan +
-    // INSERT activity_logs. Viewer adalah staf read-only yang menurut SPEC.md §2
+    // INSERT activity_logs. Viewer adalah staf read-only yang menurut docs/prd/SPEC.md §2
     // memang berhak Insight Cerdas → tetap diizinkan.
     expect(canPerformAdminAction('demo', 'getInsightNarrative')).toBe(false);
     expect(canPerformAdminAction('viewer', 'getInsightNarrative')).toBe(true);

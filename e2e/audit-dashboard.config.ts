@@ -3,7 +3,7 @@ import type { Page, Route } from '@playwright/test';
 /**
  * Konfigurasi + data mock untuk audit UI/UX dashboard admin.
  *
- * Lihat `docs/adr/006-audit-harness-dashboard-di-commit.md` — harness ini
+ * Lihat `docs/prd/adr/006-audit-harness-dashboard-di-commit.md` — harness ini
  * SENGAJA di-commit (bukan `e2e/__*` yang gitignored) supaya baseline audit
  * bisa direproduksi ulang & di-diff (before/after) oleh siapa pun.
  *

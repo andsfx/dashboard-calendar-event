@@ -2,7 +2,7 @@
 
 Status: **SELESAI** (live: halaman publik `/partisipasi-tenant` di Vercel; API `/api/v1/tenant-participations*` di VPS; tabel `tenant_participations` + `tenant_participation_options` sudah dimigrasi di produksi) · Repo: schedule-event-v2 · Stack: Opsi B (Express/Postgres VPS, ADR 005) · 2026-10-15
 
-Preseden: `update-fitur-kolaborasi-tenant.md` (halaman publik + form + antrean review), `docs/features/draft-voucher-tenant.md` (konsep program voucher, open item #5/#6 diputuskan di sini), `update-fitur-sponsorship.md` (tata letak antrean lead).
+Preseden: `update-fitur-kolaborasi-tenant.md` (halaman publik + form + antrean review), `docs/prd/features/draft-voucher-tenant.md` (konsep program voucher, open item #5/#6 diputuskan di sini), `update-fitur-sponsorship.md` (tata letak antrean lead).
 
 ## 1. Ringkasan
 

@@ -1,6 +1,6 @@
 # SPEC — Repo hygiene & letter cutover
 
-Source: grill 2026-07-25 + [CONTEXT.md](../CONTEXT.md) § Repo hygiene + [ADR 004](adr/004-letter-supabase-kill-gas.md).  
+Source: grill 2026-07-25 + [CONTEXT.md](CONTEXT.md) § Repo hygiene + [ADR 004](adr/004-letter-supabase-kill-gas.md).  
 Complements [SPEC.md](SPEC.md) (domain product). This file = tree, tooling, leftover policy, letter backend.
 
 ---
@@ -133,7 +133,7 @@ Status per 2026-09-10: **selesai** (ADR 004 + ADR 005). Kolom "Current" kini = k
 
 ## 9. References
 
-- [CONTEXT.md](../CONTEXT.md) — Repo hygiene glossary
+- [CONTEXT.md](CONTEXT.md) — Repo hygiene glossary
 - [ADR 004](adr/004-letter-supabase-kill-gas.md)
 - [ADR 002](adr/002-event-status-from-dates.md)
 - Domain product: [SPEC.md](SPEC.md)
