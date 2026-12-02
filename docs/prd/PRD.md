@@ -112,9 +112,9 @@ Visibilitas modul mengikuti peran (`getAllowedDashboardPaths`); menyembunyikan d
 | Kolaborasi Tenant | `tenant_event_proposals` | `pending → contacted → approved/rejected` + `internal_notes` | Menyetujui **tidak** membuat Event/Draft; tenant dari master MID; antrean privat (tidak ada endpoint baca publik) |
 | Partisipasi Tenant | `tenant_participations` | `pending → contacted → approved/rejected` | Hanya event published yang belum mulai; cutoff otomatis H-1 ditegakkan server; kode `TPR-XXXXXX` ditampilkan sekali; yang `approved` tampil publik **tanpa PII** |
 | Sponsor | `sponsor_leads` + `event_proposals` | `pending → contacted → agreed/declined` | Proposal Event = tepat satu file per Event (1-to-1 FK) |
-| Survey Kepuasan | `survey_config`, `survey_responses` | config per event (`is_active`, auto-activate) | Skala 1–10; public boleh rating EO; terikat event |
+| Survey Kepuasan | `survey_config`, `survey_responses` | config per event (`is_active`) | Skala 1–10; public boleh rating EO; terikat event. `auto_activate_after_event` ada sebagai kolom config tapi belum ada logika aktivasi otomatis yang memakainya |
 | Evaluasi Tenant | `tenant_survey_config`, `tenant_event_surveys` | `draft → submitted → reviewed` | Skala 1–5; review hanya admin/superadmin (`POST /review` = `STAFF_ROLES`); tenant_relation baca hasil/analytics dengan PII stripped; naming terpisah dari Survey Kepuasan |
-| Surat | `generated_letters` | active/archived/deleted | Generator PDF di VPS via REST; bukan Apps Script (ADR 004); tidak mengubah progress/status jadwal |
+| Surat | `generated_letters` | active/archived/deleted | PDF dibangun di klien (jsPDF: `buildLetterPdf`/`buildSikPdf`) lalu dikirim sebagai `pdfBase64` lewat `adminAction('createLetter'/'updateLetter')`; server hanya menyimpan (ADR 004); tidak mengubah progress/status jadwal |
 | Pameran & aktivasi | `exhibitions`, `exhibition_slots`, `exhibition_leads`, `exhibition_activations` | lead: `submitted → in_review/need_info → approved/scheduled/completed` atau `rejected/cancelled` | Pengajuan brand/EO (booth/activation/both); slot pameran dihitung ulang otomatis dari lead yang disetujui |
 
 ## 5. Aturan Bisnis Lintas-Cutting
