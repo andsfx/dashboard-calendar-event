@@ -5,9 +5,9 @@ import { EventItem, PhotoAlbum } from '../../types';
 import { CATEGORY_COLORS, FALLBACK_CATEGORY_COLOR, STATUS_LABEL } from '../../utils/eventUtils';
 import { parseStartTime, parseTimeRange } from '../../utils/eventDateTime';
 import { resolveEventPoster } from '../../utils/eventPoster';
-import { EventPosterBanner } from '../events/EventPosterBanner';
+import { Button } from '../shadcn/button';
+import { Card } from '../shadcn/card';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../shadcn/empty';
-import { RevealSection } from './CommunityRevealPrimitives';
 
 function EmptyEvents() {
   return (
@@ -19,12 +19,14 @@ function EmptyEvents() {
         <EmptyTitle className="text-base font-semibold text-[var(--wf-ink-muted)]">Jadwal baru sedang disiapkan</EmptyTitle>
         <EmptyDescription className="max-w-sm text-sm text-[var(--wf-ink-muted)]">Punya rencana kegiatan? Jadilah yang pertama mengisi jadwal bulan depan.</EmptyDescription>
       </EmptyHeader>
-      <a
-        href="#register"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
+      <Button
+        asChild
+        className="h-auto min-h-11 gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
       >
-        Ajukan acaramu <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </a>
+        <a href="#register">
+          Ajukan acaramu <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </a>
+      </Button>
     </Empty>
   );
 }
@@ -96,7 +98,7 @@ interface Props {
 
 function UpcomingEventsSkeleton() {
   return (
-    <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Event yang siap meramaikan Metmal Bekasi
@@ -121,18 +123,18 @@ function UpcomingEventsSkeleton() {
           </div>
         </div>
       </div>
-    </RevealSection>
+    </section>
   );
 }
-/** Event cards use the shared 24px radius and a restrained raised surface. */
 const MAIN_CARD_CLASS =
-  'group relative flex w-full flex-col items-stretch rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] text-left shadow-[var(--wf-shadow)] transition-colors hover:bg-[var(--wf-board-2)] lg:justify-between';
+  'grid w-full grid-cols-1 gap-0 overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] py-0 text-left text-[var(--wf-ink)] shadow-[var(--wf-shadow)] ring-0 lg:grid-cols-12 dark:ring-0';
 const OTHER_CARD_CLASS =
-  'group relative flex w-full flex-col items-start justify-start overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] text-left shadow-[var(--wf-shadow)] transition-colors hover:bg-[var(--wf-board-2)]';
+  'relative flex h-full min-w-0 flex-row items-start gap-4 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4 text-left text-[var(--wf-ink)] shadow-none ring-0 sm:p-5 dark:ring-0';
 
 
 export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = false }: Props) {
   const [now, setNow] = useState(() => Date.now());
+  const [failedPosters, setFailedPosters] = useState<string[]>([]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -145,7 +147,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   }
   if (!mainEvent) {
     return (
-      <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+      <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
             Event yang siap meramaikan Metmal Bekasi
@@ -155,7 +157,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
           </p>
           <EmptyEvents />
         </div>
-      </RevealSection>
+      </section>
     );
   }
   const otherEvents = events.slice(1, 3);
@@ -170,179 +172,181 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   const showOngoing = mainEvent.status === 'ongoing';
   const countdown = showCountdown ? getCountdownFromDiff(countdownDiff) : null;
   const promoImageUrl = resolveEventPoster(mainEvent, albums);
+  const hasPoster = Boolean(promoImageUrl && !failedPosters.includes(promoImageUrl));
 
   return (
-    <RevealSection id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
-        {/* Section tetap punya judul saat data ada. Sebelumnya H2 satu-satunya
-            adalah nama event di kartu (`{mainEvent.acara}`), sehingga nama
-            bagian ini berubah setiap kali jadwal berganti — sementara state
-            skeleton dan kosong sudah memakai "Agenda event". */}
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Event yang siap meramaikan Metmal Bekasi
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
           Intip beragam kegiatan komunitas, hiburan, sampai olahraga pagi yang segera berlangsung. Acaramu juga bisa tampil di jadwal ini.
         </p>
-        <div className={`mt-8 grid gap-6 lg:items-stretch ${promoImageUrl ? 'lg:grid-cols-[1.15fr_0.85fr]' : 'lg:grid-cols-1'}`}>
-          {/* Akar kartu `<article>` dan kontrol hanyalah tombol overlay di dalam
-              `h3`: `button` tidak menerima heading/blok, jadi `<h3>` di dalam
-              `<Button>` tidak sah (axe: nested-interactive). `after:inset-0`
-              membuat area klik selebar kartu — tombol sengaja tanpa `relative`
-              supaya pseudo-elemennya memakai kartu (positioned ancestor). */}
-          <article className={MAIN_CARD_CLASS}>
-            <div className="p-6 sm:p-8">
-              <span className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold text-[var(--wf-ink)]" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}10` }}>
-                {showOngoing && (
-                  <span className="relative flex h-2 w-2 items-center justify-center">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 motion-reduce:hidden" style={{ backgroundColor: catColor }}></span>
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }}></span>
-                  </span>
-                )}
-                {showOngoing ? 'Berlangsung' : 'Mendatang'}
-              </span>
-              {/* Satu tingkat di bawah H2 section: sebelumnya judul kartu memakai
-                  skala H2 (36/48 px), sehingga setelah "Agenda event" kembali,
-                  dua heading berskala sama bertumpuk dan hierarkinya hilang. */}
-              <h3 className="mt-5 text-2xl font-bold leading-[1.2] tracking-tight text-[var(--wf-ink)] sm:text-3xl">
-                <button
-                  type="button"
-                  onClick={() => onDetail?.(mainEvent)}
-                  aria-label={`Lihat detail ${mainEvent.acara}`}
-                  aria-haspopup="dialog"
-                  className="flex min-h-11 w-full items-center overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
-                >
-                  {mainEvent.acara}
-                </button>
-              </h3>
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium text-[var(--wf-ink-muted)]">
-                <span className="inline-flex min-h-11 items-center gap-2">
-                  <CalendarDays className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {mainEvent.tanggal}
-                </span>
-                {mainEvent.jam && (
-                  <span className="inline-flex min-h-11 items-center gap-2">
-                    <Clock className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {formatEventTime(mainEvent.jam)}
-                  </span>
-                )}
-                {mainEvent.lokasi && (
-                  <span className="inline-flex min-h-11 min-w-0 items-center gap-2">
-                    <MapPin className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="min-w-0 break-words">{mainEvent.lokasi}</span>
-                  </span>
-                )}
-              </div>
-              {mainEvent.keterangan && (
-                <p className="mt-6 max-w-2xl text-base leading-8 text-[var(--wf-ink-muted)] line-clamp-3 [overflow-wrap:anywhere]">
-                  {mainEvent.keterangan}
-                </p>
-              )}
-            </div>
-
-            <div className="border-t border-[var(--wf-rule)] p-6 sm:p-8">
-              {showCountdown && countdown ? (
-                <>
-                  <p className="mb-3 text-xs font-bold tracking-wide text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Dimulai dalam</p>
-                  <div className="grid max-w-md grid-cols-3 gap-3">
-                    <CountdownPill label="Hari" value={countdown.days} color={catColor} />
-                    <CountdownPill label="Jam" value={countdown.hours} color={catColor} />
-                    <CountdownPill label="Menit" value={countdown.minutes} color={catColor} />
-                  </div>
-                </>
-              ) : showOngoing ? null : (
-                <div className="rounded-xl border px-5 py-4" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}12` }}>
-                  <p className="text-xl font-bold sm:text-2xl" style={{ color: catColor }}>
-                    Hari ini
-                  </p>
-                </div>
-              )}
-              {/* Caption ini mengikuti overlay `h3`, bukan tombol tersendiri. */}
-              <span className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors group-hover:bg-[var(--wf-accent-hover)]">
-                Lihat detail acara <ArrowRight className="size-4" aria-hidden="true" />
-              </span>
-            </div>
-          </article>
-
-          {/* Right: promo poster — hidden when no poster/flyer */}
-          {promoImageUrl && (
-            <div className="flex items-end justify-center mt-4 lg:mt-0 lg:justify-end">
-              <div className="w-full max-w-[280px] overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)]">
+        <article className="mt-8 min-w-0">
+          <Card className={MAIN_CARD_CLASS}>
+            {hasPoster && (
+              <div className="flex min-w-0 items-center justify-center border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-4 sm:p-6 lg:order-2 lg:col-span-5 lg:border-b-0 lg:border-l">
                 <img
                   src={promoImageUrl}
                   alt={`Promo ${mainEvent.acara}`}
-                  className="aspect-[3/4] w-full object-cover"
+                  className="max-h-[28rem] w-full object-contain sm:max-h-[32rem] lg:max-h-[40rem]"
                   loading="lazy"
+                  decoding="async"
+                  onError={() => setFailedPosters(urls => [...urls, promoImageUrl])}
                 />
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── Other upcoming events ── */}
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {otherEvents.map(ev => {
-            const evCat = (ev.categories?.length ? ev.categories[0] : ev.category) || 'Umum';
-            const color = CATEGORY_COLORS[evCat] ?? FALLBACK_CATEGORY_COLOR;
-            const evPoster = resolveEventPoster(ev, albums);
-            return (
-              <article key={ev.id} className={OTHER_CARD_CLASS}>
-                {evPoster && (
-                  <div className="w-full shrink-0">
-                    <EventPosterBanner src={evPoster} alt="" />
-                  </div>
-                )}
-                <div className="flex flex-col items-start gap-4 p-6">
-                  <div className="flex w-full items-center justify-between gap-3">
-                    <span className="inline-flex min-h-11 items-center rounded-md px-3 py-2 text-xs font-semibold text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>
-                      {STATUS_LABEL[ev.status]}
+            )}
+            <div className={`flex min-w-0 flex-col lg:order-1 ${hasPoster ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+              <div className="p-6 sm:p-8">
+                <span className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold text-[var(--wf-ink)]" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}10` }}>
+                  {showOngoing && (
+                    <span className="relative flex h-2 w-2 items-center justify-center" aria-hidden="true">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 motion-reduce:hidden" style={{ backgroundColor: catColor }}></span>
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }}></span>
                     </span>
-                    <span className="inline-flex min-h-11 items-center gap-2 text-xs font-medium text-[var(--wf-ink-muted)]">
-                      <CalendarDays className="size-4 text-[var(--wf-accent)]" aria-hidden="true" />
-                      {ev.tanggal}
+                  )}
+                  {STATUS_LABEL[mainEvent.status]}
+                </span>
+                <h3 className="mt-5 text-2xl font-bold leading-[1.2] tracking-tight text-[var(--wf-ink)] [overflow-wrap:anywhere] sm:text-3xl">
+                  {mainEvent.acara}
+                </h3>
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium text-[var(--wf-ink-muted)]">
+                  <span className="inline-flex min-h-11 min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
+                    <CalendarDays className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> {mainEvent.tanggal}
+                  </span>
+                  {mainEvent.jam && (
+                    <span className="inline-flex min-h-11 min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
+                      <Clock className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> {formatEventTime(mainEvent.jam)}
                     </span>
-                    <ArrowRight className="size-4 text-[var(--wf-ink-muted)] transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                  </div>
-
-                <div>
-                  <h3 className="text-lg font-bold leading-tight text-[var(--wf-ink)]">
-                    <button
-                      type="button"
-                      onClick={() => onDetail?.(ev)}
-                      aria-label={`Lihat detail ${ev.acara}`}
-                      aria-haspopup="dialog"
-                      className="flex min-h-11 w-full items-center overflow-visible text-left ui-focus-ring after:absolute after:inset-0 after:content-['']"
-                    >
-                      <span className="line-clamp-2">{ev.acara}</span>
-                    </button>
-                  </h3>
-                  {(ev.jam || ev.lokasi) && (
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm leading-5 text-[var(--wf-ink-muted)]">
-                      {ev.jam && <span className="flex min-h-11 items-center gap-1.5"><Clock className="size-4 text-[var(--wf-accent)]" aria-hidden="true" /> {formatEventTime(ev.jam)}</span>}
-                      {ev.lokasi && <span className="flex min-h-11 min-w-0 items-center gap-1.5"><MapPin className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="line-clamp-1 min-w-0 [overflow-wrap:anywhere]">{ev.lokasi}</span></span>}
-                    </div>
+                  )}
+                  {mainEvent.lokasi && (
+                    <span className="inline-flex min-h-11 min-w-0 items-center gap-2">
+                      <MapPin className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="min-w-0 [overflow-wrap:anywhere]">{mainEvent.lokasi}</span>
+                    </span>
                   )}
                 </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                {mainEvent.keterangan && (
+                  <p className="mt-6 max-w-2xl text-base leading-8 text-[var(--wf-ink-muted)] line-clamp-3 [overflow-wrap:anywhere]">
+                    {mainEvent.keterangan}
+                  </p>
+                )}
+              </div>
+              <div className="mt-auto border-t border-[var(--wf-rule)] p-6 sm:p-8">
+                {showCountdown && countdown ? (
+                  <>
+                    <p className="mb-3 text-xs font-bold tracking-wide text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Dimulai dalam</p>
+                    <div className="grid max-w-md grid-cols-3 gap-3">
+                      <CountdownPill label="Hari" value={countdown.days} color={catColor} />
+                      <CountdownPill label="Jam" value={countdown.hours} color={catColor} />
+                      <CountdownPill label="Menit" value={countdown.minutes} color={catColor} />
+                    </div>
+                  </>
+                ) : showOngoing ? null : (
+                  <div className="rounded-xl border px-5 py-4" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}12` }}>
+                    <p className="text-xl font-bold text-[var(--wf-ink)] sm:text-2xl">
+                      {STATUS_LABEL[mainEvent.status]}
+                    </p>
+                  </div>
+                )}
+                <Button
+                  asChild={!onDetail}
+                  type={onDetail ? 'button' : undefined}
+                  onClick={onDetail ? () => onDetail(mainEvent) : undefined}
+                  aria-label={`Lihat detail ${mainEvent.acara}`}
+                  aria-haspopup={onDetail ? 'dialog' : undefined}
+                  className={`${showOngoing ? '' : 'mt-5 '}h-auto min-h-11 max-w-full gap-2 whitespace-normal rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring`}
+                >
+                  {onDetail ? (
+                    <>Lihat detail acara <ArrowRight className="size-4" aria-hidden="true" /></>
+                  ) : (
+                    <Link to={`/events/${mainEvent.id}`}>
+                      Lihat detail acara <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </article>
 
-        {/* ── Link ke semua event ── */}
+        {otherEvents.length > 0 && (
+          <div className={`mt-6 grid gap-4 ${otherEvents.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+            {otherEvents.map(ev => {
+              const evCat = (ev.categories?.length ? ev.categories[0] : ev.category) || 'Umum';
+              const color = CATEGORY_COLORS[evCat] ?? FALLBACK_CATEGORY_COLOR;
+              const evPoster = resolveEventPoster(ev, albums);
+              return (
+                <article key={ev.id} className="min-w-0">
+                  <Card className={OTHER_CARD_CLASS}>
+                    {evPoster && !failedPosters.includes(evPoster) && (
+                      <div className="size-20 shrink-0 overflow-hidden rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)]">
+                        <img
+                          src={evPoster}
+                          alt=""
+                          className="h-full w-full object-contain"
+                          loading="lazy"
+                          decoding="async"
+                          onError={() => setFailedPosters(urls => [...urls, evPoster])}
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="inline-flex min-h-8 items-center rounded-md px-2 py-1 text-xs font-semibold text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>
+                          {STATUS_LABEL[ev.status]}
+                        </span>
+                        <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-[var(--wf-ink-muted)] [overflow-wrap:anywhere]">
+                          <CalendarDays className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" />
+                          {ev.tanggal}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-lg font-bold leading-tight text-[var(--wf-ink)]">
+                        <Button
+                          asChild={!onDetail}
+                          variant="ghost"
+                          type={onDetail ? 'button' : undefined}
+                          onClick={onDetail ? () => onDetail(ev) : undefined}
+                          aria-label={`Lihat detail ${ev.acara}`}
+                          aria-haspopup={onDetail ? 'dialog' : undefined}
+                          className="h-auto min-h-11 w-full min-w-0 justify-start whitespace-normal rounded-md p-0 text-left text-lg font-bold leading-tight text-[var(--wf-ink)] hover:bg-transparent hover:text-[var(--wf-accent)] [overflow-wrap:anywhere] ui-focus-ring"
+                        >
+                          {onDetail ? ev.acara : <Link to={`/events/${ev.id}`}>{ev.acara}</Link>}
+                        </Button>
+                      </h3>
+                      {(ev.jam || ev.lokasi) && (
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm leading-5 text-[var(--wf-ink-muted)]">
+                          {ev.jam && <span className="flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]"><Clock className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> {formatEventTime(ev.jam)}</span>}
+                          {ev.lokasi && <span className="flex min-w-0 items-center gap-1.5"><MapPin className="size-4 shrink-0 text-[var(--wf-accent)]" aria-hidden="true" /> <span className="min-w-0 [overflow-wrap:anywhere]">{ev.lokasi}</span></span>}
+                        </div>
+                      )}
+                    </div>
+                  </Card>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
         <div className="mt-8 flex flex-col items-center gap-3">
-          <Link
-            to="/events"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--wf-rule)] px-6 py-3 text-sm font-semibold text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] ui-focus-ring"
+          <Button
+            asChild
+            variant="outline"
+            className="h-auto min-h-11 max-w-full gap-2 whitespace-normal rounded-full border-[var(--wf-rule)] bg-transparent px-6 py-3 text-sm font-semibold text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] ui-focus-ring"
           >
-            Lihat semua Jadwal Event
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+            <Link to="/events">
+              Lihat semua Jadwal Event
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Button>
           <p className="text-center text-sm leading-6 text-[var(--wf-ink-muted)]">
             Punya konsep serupa atau beda sama sekali?{' '}
-            <a href="#register" className="font-semibold text-[var(--wf-accent)] hover:underline">
+            <a href="#register" className="font-semibold text-[var(--wf-accent)] hover:underline ui-focus-ring">
               Ajukan acaramu untuk jadwal berikutnya
             </a>
           </p>
         </div>
       </div>
-    </RevealSection>
+    </section>
   );
 }

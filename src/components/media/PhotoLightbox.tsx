@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, X } from 'lucide-react';
+import { Camera, ChevronDown, Loader2, X } from 'lucide-react';
 import { lightboxUrl } from '../../utils/imageOptim';
 import { Button } from '../shadcn/button';
 import { useBackgroundInert } from './overlayLayer';
@@ -13,7 +13,7 @@ export interface LightboxPhoto {
 }
 
 /* ─── Standalone Lightbox (shared: galeri publik + foto area event) ─── */
-export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, hideCaption = false, title }: {
+export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, hideCaption = false, title, isLoading = false, error }: {
   photos: LightboxPhoto[];
   currentIndex: number;
   onClose: () => void;
@@ -23,8 +23,13 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
   hideCaption?: boolean;
   /** Judul aksesibilitas dialog saat caption disembunyikan (mis. nama area). */
   title?: string;
+  isLoading?: boolean;
+  error?: string;
 }) {
   const photo = photos[currentIndex];
+  const active = Boolean(photo || isLoading || error);
+  const showingPhoto = Boolean(photo) && !isLoading && !error;
+  const statusId = useId();
   const lightboxRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -37,7 +42,7 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   }, []);
 
-  useBackgroundInert(Boolean(photo));
+  useBackgroundInert(active);
 
   // Kembalikan fokus ke pembuka saat dialog ditutup (termasuk lewat Escape).
   useEffect(() => () => {
@@ -47,19 +52,19 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
 
   // Keyboard navigation
   useEffect(() => {
-    if (!photo) return;
+    if (!active) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowLeft') onPrev();
-      if (e.key === 'ArrowRight') onNext();
+      if (showingPhoto && e.key === 'ArrowLeft') onPrev();
+      if (showingPhoto && e.key === 'ArrowRight') onNext();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [photo, onClose, onPrev, onNext]);
+  }, [active, showingPhoto, onClose, onPrev, onNext]);
 
   // Focus trap
   useEffect(() => {
-    if (!photo || !lightboxRef.current) return;
+    if (!active || !lightboxRef.current) return;
     const container = lightboxRef.current;
     const focusableSelector = 'button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -81,9 +86,9 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
     };
     document.addEventListener('keydown', handleTab);
     return () => document.removeEventListener('keydown', handleTab);
-  }, [photo]);
+  }, [active]);
 
-  if (!photo) return null;
+  if (!active) return null;
 
   // Portal ke `document.body`: overlay `fixed` tidak boleh terjebak di dalam
   // ancestor ber-`transform` (RevealSection) dan latar `#root` bisa di-`inert`.
@@ -92,9 +97,11 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
       ref={lightboxRef}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/85"
       onClick={onClose}
-      role="dialog"
+      role={error ? 'alertdialog' : 'dialog'}
       aria-modal="true"
-      aria-label={hideCaption ? `Foto: ${title || photo.caption}` : `Foto: ${photo.caption}`}
+      aria-busy={isLoading || undefined}
+      aria-describedby={error ? statusId : undefined}
+      aria-label={error ? `Foto ${title || 'area'} gagal dimuat` : isLoading ? `Memuat foto${title ? ` ${title}` : ''}` : `Foto: ${hideCaption ? title || photo?.caption : photo?.caption}`}
     >
       {/* Close button */}
       <Button
@@ -108,7 +115,7 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
       </Button>
 
       {/* Prev / Next — min 44x44 touch target */}
-      {photos.length > 1 && (
+      {showingPhoto && photos.length > 1 && (
         <>
           <Button
             variant="ghost"
@@ -129,7 +136,20 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
         </>
       )}
 
-      {/* Image + caption */}
+      {error ? (
+        <div className="flex flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
+          <Camera className="h-8 w-8 text-white/80" aria-hidden="true" />
+          <p id={statusId} className="max-w-sm px-6 text-center text-sm text-white/80">{error}</p>
+          <Button type="button" onClick={onClose} className="mt-2 h-auto rounded-full px-5 py-2.5 text-sm font-semibold">
+            Tutup
+          </Button>
+        </div>
+      ) : isLoading ? (
+        <div className="flex flex-col items-center gap-3" role="status" onClick={(e) => e.stopPropagation()}>
+          <Loader2 className="h-8 w-8 animate-spin text-white/80" aria-hidden="true" />
+          <p className="text-sm text-white/70">Memuat foto…</p>
+        </div>
+      ) : photo && (
       <div className="max-w-4xl px-16" onClick={(e) => e.stopPropagation()}>
         <img
           src={lightboxUrl(photo.url)}
@@ -147,6 +167,7 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onPrev, onNext, h
           <p className="text-xs text-white/70">{currentIndex + 1} / {photos.length}</p>
         </div>
       </div>
+      )}
     </div>,
     document.body,
   );

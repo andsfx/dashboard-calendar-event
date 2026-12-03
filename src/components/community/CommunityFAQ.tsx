@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button } from '../shadcn/button';
 import { RevealSection } from './CommunityRevealPrimitives';
+import { Card } from '../shadcn/card';
 import { isGsapMotionLoaded, loadGsapMotion } from '../../lib/gsapMotion';
 import { MIN_RECOMMENDED_DAYS } from '../../constants/sop';
 
@@ -118,7 +119,7 @@ function FaqItem({
   }, [isOpen]);
 
   return (
-    <div className="ui-campaign-card overflow-hidden">
+    <Card className="gap-0! overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)]! p-0! shadow-none! ring-0!">
       <Button
         type="button"
         variant="ghost"
@@ -126,7 +127,7 @@ function FaqItem({
         onClick={onToggle}
         className={`flex h-auto w-full items-center justify-between gap-4 whitespace-normal rounded-none border-0 px-5 py-5 text-left font-normal hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent active:translate-y-0 sm:px-6 ${focusRing} focus-visible:ring-0`}
         aria-expanded={isOpen}
-        aria-controls={isOpen ? `community-faq-${index}` : undefined}
+        aria-controls={`community-faq-${index}`}
       >
         <span className="text-lg font-semibold text-[var(--wf-ink)]">{question}</span>
         <ChevronDown
@@ -145,7 +146,7 @@ function FaqItem({
           {answer}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -153,14 +154,14 @@ export function CommunityFAQ() {
   const [openFaq, setOpenFaq] = useState(0);
 
   return (
-    <RevealSection id="faq" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-16  sm:px-6 sm:py-24 lg:py-32">
-      <div className="mx-auto max-w-5xl">
-        <div className="max-w-2xl">
+    <section id="faq" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-16 sm:px-6 sm:py-24 lg:py-28">
+      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        <RevealSection as="div" className="max-w-xl">
           <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
             Masih penasaran? Ini jawaban singkatnya
           </h2>
-        </div>
-        <div className="mt-10 space-y-3">
+        </RevealSection>
+        <div className="min-w-0 space-y-3">
           {FAQS.map(([question, answer], index) => {
             const isOpen = openFaq === index;
             return (
@@ -176,6 +177,6 @@ export function CommunityFAQ() {
           })}
         </div>
       </div>
-    </RevealSection>
+    </section>
   );
 }

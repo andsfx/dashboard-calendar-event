@@ -18,14 +18,16 @@ export function CommunitySteps() {
           </h2>
         </div>
 
-        <ol className="mt-10 grid gap-x-8 sm:mt-14 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
-          {STEPS.map((s, index) => (
-            <li key={s.num} data-reveal-item className="border-t border-[var(--wf-rule)] pt-5">
-              <span className={`mb-6 flex size-12 items-center justify-center rounded-full border text-xl font-semibold tabular-nums ${index === 0 ? 'border-[var(--wf-accent)] bg-[var(--wf-accent)] text-[var(--wf-accent-ink)]' : 'border-[var(--wf-rule-control)] text-[var(--wf-ink)]'}`}>
+        <ol className="mt-10 grid gap-x-8 gap-y-8 sm:mt-14 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
+          {STEPS.map(s => (
+            <li key={s.num} data-reveal-item className="relative grid grid-cols-[3rem_minmax(0,1fr)] gap-x-4 sm:block before:absolute before:left-6 before:top-12 before:-bottom-8 before:w-px before:bg-[var(--wf-rule-strong)] last:before:hidden sm:before:hidden lg:before:block lg:before:left-12 lg:before:right-[-2rem] lg:before:top-6 lg:before:bottom-auto lg:before:h-px lg:before:w-auto">
+              <span className="relative z-10 flex size-12 items-center justify-center rounded-full border border-[var(--wf-accent)] bg-[var(--wf-board-2)] text-xl font-semibold tabular-nums text-[var(--wf-accent)] sm:mb-6">
                 {s.num}
               </span>
-              <h3 className="mb-3 text-xl font-bold text-[var(--wf-ink)]">{s.title}</h3>
-              <p className="max-w-[36ch] text-[0.9375rem] leading-6 text-[var(--wf-ink-muted)]">{s.desc}</p>
+              <div>
+                <h3 className="mb-3 text-xl font-bold text-[var(--wf-ink)]">{s.title}</h3>
+                <p className="max-w-[36ch] text-[0.9375rem] leading-6 text-[var(--wf-ink-muted)]">{s.desc}</p>
+              </div>
             </li>
           ))}
         </ol>
