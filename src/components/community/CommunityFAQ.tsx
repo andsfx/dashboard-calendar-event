@@ -119,7 +119,7 @@ function FaqItem({
   }, [isOpen]);
 
   return (
-    <Card className="gap-0! overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)]! p-0! shadow-none! ring-0!">
+    <Card className="gap-0! overflow-hidden rounded-2xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! p-0! shadow-none! ring-0!">
       <Button
         type="button"
         variant="ghost"
@@ -142,7 +142,7 @@ function FaqItem({
         aria-labelledby={`community-faq-trigger-${index}`}
         className={`faq-panel ${isOpen ? 'faq-panel-open' : ''}`}
       >
-        <div className="border-t border-[var(--wf-rule)] px-5 py-5 text-sm leading-7 text-[var(--wf-ink-muted)] sm:px-6">
+        <div className="border-t border-[var(--border-subtle)] px-5 py-5 text-sm leading-7 text-[var(--wf-ink-muted)] sm:px-6">
           {answer}
         </div>
       </div>
@@ -154,14 +154,14 @@ export function CommunityFAQ() {
   const [openFaq, setOpenFaq] = useState(0);
 
   return (
-    <section id="faq" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-16 sm:px-6 sm:py-24 lg:py-28">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
-        <RevealSection as="div" className="max-w-xl">
+    <section id="faq" className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-6">
+        <RevealSection as="div" className="max-w-xl lg:col-span-4">
           <h2 className="text-balance text-4xl font-bold leading-tight text-[var(--wf-ink)] sm:text-5xl">
             Masih penasaran? Ini jawaban singkatnya
           </h2>
         </RevealSection>
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-3 lg:col-span-8">
           {FAQS.map(([question, answer], index) => {
             const isOpen = openFaq === index;
             return (

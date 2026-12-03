@@ -35,12 +35,12 @@ function StatBadgeSkeleton({ label }: { label: string }) {
 
 export function CommunitySocialProof({ totalCompleted = 0, totalOrganizers = 0, isLoading = false }: Props) {
   return (
-    <RevealSection className="px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto grid max-w-7xl gap-6 border-y border-[var(--wf-rule)] py-7 md:grid-cols-[minmax(0,0.8fr)_1.2fr] md:items-center md:gap-8 md:py-9">
-        <div className="max-w-xs">
+    <RevealSection className="community-trust bg-[var(--surface-base)] px-4 pb-20 sm:px-6 lg:px-8 lg:pb-24">
+      <div className="mx-auto grid max-w-7xl gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 md:grid-cols-2 md:items-center md:gap-8 lg:grid-cols-4 lg:p-8">
+        <div className="max-w-xl lg:col-span-2">
           <h2 className="text-xl font-semibold leading-snug tracking-tight text-[var(--wf-ink)]">Sudah jadi rumah bagi ratusan penyelenggara acara di Bekasi</h2>
         </div>
-        <div className="grid w-full max-w-xl grid-cols-2 gap-x-5 gap-y-4" aria-live="polite" aria-busy={isLoading}>
+        <div className="grid w-full grid-cols-2 gap-x-5 gap-y-4 lg:col-span-2" aria-live="polite" aria-busy={isLoading}>
           {isLoading ? (
             <>
               <StatBadgeSkeleton label={COMMUNITY_STAT_LABELS.completed} />

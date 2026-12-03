@@ -11,7 +11,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '..
 
 function EmptyEvents() {
   return (
-    <Empty className="mt-8 rounded-[var(--radius-card-lg)] border border-dashed border-[var(--wf-rule)] bg-[var(--wf-board)]/60 py-16">
+    <Empty className="mt-8 rounded-2xl border border-dashed border-[var(--border-subtle)]! bg-[var(--surface-card)]! py-16">
       <EmptyMedia className="h-16 w-16 rounded-2xl bg-[color-mix(in_srgb,var(--brand-tosca)_10%,white)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_20%,black)]">
         <CalendarDays className="h-8 w-8 text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
       </EmptyMedia>
@@ -98,7 +98,7 @@ interface Props {
 
 function UpcomingEventsSkeleton() {
   return (
-    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Event yang siap meramaikan Metmal Bekasi
@@ -106,7 +106,7 @@ function UpcomingEventsSkeleton() {
         <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
           Intip beragam kegiatan komunitas, hiburan, sampai olahraga pagi yang segera berlangsung. Acaramu juga bisa tampil di jadwal ini.
         </p>
-        <div className="mt-8 overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--border-subtle)] bg-[var(--wf-board)]" aria-hidden="true">
+        <div className="mt-8 overflow-hidden rounded-3xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]!" aria-hidden="true">
           <div className="p-6 sm:p-10 lg:p-12">
             <span className="inline-block h-6 w-36 animate-pulse rounded-full bg-[var(--wf-rule)] motion-reduce:animate-none" />
             <span className="mt-6 block h-10 w-3/4 animate-pulse rounded-lg bg-[var(--wf-rule)] motion-reduce:animate-none" />
@@ -114,7 +114,7 @@ function UpcomingEventsSkeleton() {
             <span className="mt-8 block h-4 w-full animate-pulse rounded bg-[var(--wf-rule)] motion-reduce:animate-none" />
             <span className="mt-3 block h-4 w-5/6 animate-pulse rounded bg-[var(--wf-rule)] motion-reduce:animate-none" />
           </div>
-          <div className="border-t border-[var(--wf-rule)] bg-[var(--wf-board)]/50 p-6 sm:p-10  ">
+          <div className="border-t border-[var(--wf-rule)] bg-[var(--surface-card)] p-6 sm:p-10">
             <div className="grid max-w-md grid-cols-3 gap-3">
               {[0, 1, 2].map(i => (
                 <span key={i} className="h-20 animate-pulse rounded-2xl bg-[var(--wf-rule)] motion-reduce:animate-none" />
@@ -127,9 +127,9 @@ function UpcomingEventsSkeleton() {
   );
 }
 const MAIN_CARD_CLASS =
-  'grid w-full grid-cols-1 gap-0 overflow-hidden rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] py-0 text-left text-[var(--wf-ink)] shadow-[var(--wf-shadow)] ring-0 lg:grid-cols-12 dark:ring-0';
+  'grid w-full grid-cols-1 gap-0 overflow-hidden rounded-3xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! py-0 text-left text-[var(--wf-ink)] shadow-[var(--wf-shadow)] ring-0! lg:grid-cols-12 dark:ring-0!';
 const OTHER_CARD_CLASS =
-  'relative flex h-full min-w-0 flex-row items-start gap-4 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4 text-left text-[var(--wf-ink)] shadow-none ring-0 sm:p-5 dark:ring-0';
+  'relative flex h-full min-w-0 flex-row items-start gap-4 rounded-2xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! p-4 text-left text-[var(--wf-ink)] shadow-[var(--wf-shadow)] ring-0! sm:p-5 md:flex-col dark:ring-0!';
 
 function getCalendarDate(dateStr: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
@@ -218,7 +218,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   }
   if (!mainEvent) {
     return (
-      <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+      <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
             Event yang siap meramaikan Metmal Bekasi
@@ -246,7 +246,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   const hasPoster = Boolean(promoImageUrl && !failedPosters.includes(promoImageUrl));
 
   return (
-    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Event yang siap meramaikan Metmal Bekasi
@@ -257,11 +257,11 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
         <article className="mt-8 min-w-0">
           <Card className={MAIN_CARD_CLASS}>
             {hasPoster && (
-              <div className="flex min-w-0 items-center justify-center border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-4 sm:p-6 lg:order-2 lg:col-span-5 lg:border-b-0 lg:border-l">
+              <div className="flex min-w-0 items-center justify-center border-b border-[var(--border-subtle)]! bg-[var(--wf-board-2)] p-4 sm:p-6 lg:order-2 lg:col-span-5 lg:border-b-0 lg:border-l">
                 <img
                   src={promoImageUrl}
                   alt={`Promo ${mainEvent.acara}`}
-                  className="max-h-[28rem] w-full object-contain sm:max-h-[32rem] lg:max-h-[40rem]"
+                  className="aspect-[4/5] max-h-[28rem] w-full object-contain sm:max-h-[32rem] lg:max-h-[40rem]"
                   loading="lazy"
                   decoding="async"
                   onError={() => setFailedPosters(urls => [...urls, promoImageUrl])}
@@ -273,7 +273,6 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                 <span className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold text-[var(--wf-ink)]" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}10` }}>
                   {showOngoing && (
                     <span className="relative flex h-2 w-2 items-center justify-center" aria-hidden="true">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 motion-reduce:hidden" style={{ backgroundColor: catColor }}></span>
                       <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }}></span>
                     </span>
                   )}
@@ -313,7 +312,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                       <CountdownPill label="Menit" value={countdown.minutes} color={catColor} />
                     </div>
                   </>
-                ) : showOngoing ? null : (
+                ) : (
                   <div className="rounded-xl border px-5 py-4" style={{ borderColor: `${catColor}40`, backgroundColor: `${catColor}12` }}>
                     <p className="text-xl font-bold text-[var(--wf-ink)] sm:text-2xl">
                       {STATUS_LABEL[mainEvent.status]}
@@ -326,7 +325,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
                   onClick={onDetail ? () => onDetail(mainEvent) : undefined}
                   aria-label={`Lihat detail ${mainEvent.acara}`}
                   aria-haspopup={onDetail ? 'dialog' : undefined}
-                  className={`${showOngoing ? '' : 'mt-5 '}h-auto min-h-11 max-w-full gap-2 whitespace-normal rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring`}
+                  className="mt-5 h-auto min-h-11 max-w-full gap-2 whitespace-normal rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
                 >
                   {onDetail ? (
                     <>Lihat detail acara <ArrowRight className="size-4" aria-hidden="true" /></>
@@ -342,7 +341,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
         </article>
 
         {otherEvents.length > 0 && (
-          <div className={`mt-6 grid gap-4 ${otherEvents.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             {otherEvents.map(ev => {
               const evCat = (ev.categories?.length ? ev.categories[0] : ev.category) || 'Umum';
               const color = CATEGORY_COLORS[evCat] ?? FALLBACK_CATEGORY_COLOR;

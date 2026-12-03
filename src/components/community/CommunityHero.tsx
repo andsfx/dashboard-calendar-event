@@ -8,6 +8,7 @@ import { formatDateRange } from '../../utils/eventUtils';
 import type { EventItem } from '../../types';
 import { formatCount, formatStat } from './countFormat';
 import { useHeroParallax } from './useHeroParallax';
+import { Button } from '../shadcn/button';
 /* Hero prototipe (2026-11-29): dua kolom warm paper, papan foto radius
    kampanye di kanan. Copy mengikuti naskah v4: badge atas memakai metrik
    kumulatif, papan kanan memakai hitungan jadwal harian. */
@@ -68,9 +69,9 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
 
   return (
     <>
-      <section id="hero" ref={heroRef} className={`bg-[var(--wf-page)]${isHeroStatic ? ' community-hero-static' : ''}`}>
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-14 lg:py-24">
-          <div data-hero-copy className="mx-auto max-w-2xl lg:mx-0">
+      <section id="hero" ref={heroRef} className={`bg-[var(--surface-base)]${isHeroStatic ? ' community-hero-static' : ''}`}>
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-8 pb-16 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pt-12 lg:pb-24">
+          <div data-hero-copy className="mx-auto min-w-0 max-w-2xl lg:col-span-7 lg:mx-0">
             <p className="community-hero-in inline-flex items-center gap-2.5 text-sm font-semibold text-[var(--wf-accent)]" aria-busy={loading}>
               <span className="size-1.5 rounded-full bg-[var(--wf-accent)]" aria-hidden="true" />
               {loading ? (
@@ -94,21 +95,22 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
               ))}
             </ul>
             <div className="community-hero-in mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-              <Link to="/daftar" className={`group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--wf-accent)] px-7 py-3.5 text-base font-bold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)] active:scale-[0.98] motion-reduce:active:scale-100 ${focusRing}`}>
+              <Button asChild className={`group h-auto! min-h-11 rounded-full bg-[var(--wf-accent)]! px-7 py-3.5 text-base font-bold text-[var(--wf-accent-ink)]! transition hover:bg-[var(--wf-accent-hover)]! active:scale-[0.98] active:translate-y-0! motion-reduce:active:scale-100 ${focusRing}`}>
+                <Link to="/daftar">
                 Ajukan acaramu
                 <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
-              </Link>
-              <a
-                href="#upcoming-events"
-                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--wf-rule-strong)] bg-transparent px-7 py-3.5 text-base font-semibold text-[var(--wf-ink)] transition hover:bg-[var(--wf-board-2)] ${focusRing}`}
-              >
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className={`h-auto! min-h-11 rounded-full border-[var(--wf-rule-strong)]! bg-transparent! px-7 py-3.5 text-base font-semibold text-[var(--wf-ink)]! transition hover:bg-[var(--wf-board-2)]! active:translate-y-0! ${focusRing}`}>
+                <a href="#upcoming-events">
                 Intip Jadwal Event
-              </a>
+                </a>
+              </Button>
             </div>
           </div>
 
-          <aside aria-label="Ringkasan Jadwal Event" className="community-hero-in w-full overflow-hidden rounded-[var(--radius-campaign-card)] border border-[var(--wf-rule)] bg-[var(--wf-board)] shadow-[var(--wf-shadow)]">
-            <figure className="relative aspect-[4/3] overflow-hidden rounded-t-[var(--radius-campaign-card)] bg-[var(--wf-board-2)]">
+          <aside aria-label="Ringkasan Jadwal Event" className="community-hero-in w-full overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface-card)] shadow-[var(--wf-shadow)] lg:col-span-5">
+            <figure className="relative aspect-[4/3] overflow-hidden rounded-t-3xl bg-[var(--surface-warm)]">
               {/* Parallax menggeser lapisan ini yPercent -6..+6 (12% tinggi
                   elemen). Lapisan dibuat 120% tinggi dengan offset -10% supaya
                   pergeseran itu tidak pernah membuka pita latar di dalam frame

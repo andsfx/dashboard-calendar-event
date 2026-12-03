@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Megaphone, PackageCheck, Sprout } from 'lucide-react';
+import { Card } from '../shadcn/card';
 import { RevealSection } from './CommunityRevealPrimitives';
 
 const BENEFITS: Array<{ icon: ReactNode; title: string; desc: string }> = [
@@ -29,7 +30,7 @@ const BENEFITS: Array<{ icon: ReactNode; title: string; desc: string }> = [
  */
 export function CommunityBenefits() {
   return (
-    <RevealSection id="benefits" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-tint)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+    <RevealSection id="benefits" className="scroll-mt-28 border-b border-[var(--border-subtle)] bg-[var(--surface-tint)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[var(--wf-ink)]">
@@ -40,15 +41,15 @@ export function CommunityBenefits() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 sm:mt-14 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-6 sm:mt-14 md:grid-cols-3">
           {BENEFITS.map((b) => (
-            <div key={b.title} data-reveal-item className="rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6 shadow-[var(--wf-shadow)]">
+            <Card key={b.title} data-reveal-item className="gap-0! rounded-2xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! p-6! shadow-[var(--wf-shadow)] ring-0!">
               <span className="flex size-12 items-center justify-center rounded-[var(--radius-control)] bg-[var(--wf-tint)] text-[var(--wf-accent)]">
                 {b.icon}
               </span>
               <h3 className="mt-4 text-lg font-semibold leading-tight text-[var(--wf-ink)]">{b.title}</h3>
               <p className="mt-2 text-base leading-7 text-[var(--wf-ink-muted)]">{b.desc}</p>
-            </div>
+            </Card>
           ))}
         </div>
       </div>

@@ -35,6 +35,12 @@ export const PUBLIC_SECONDARY_LINKS: readonly PublicNavLink[] = [
 /** Satu-satunya CTA konversi header; label dan tujuan tidak boleh bercabang. */
 export const PUBLIC_CTA: PublicNavLink = { label: 'Ajukan event', to: '/daftar' };
 
+export const COMMUNITY_SECTION_LINKS = [
+  { label: 'Jadwal Event', href: '#upcoming-events' },
+  { label: 'Area & Fasilitas', href: '#areas' },
+  { label: 'FAQ', href: '#faq' },
+] as const;
+
 /**
  * Status aktif sebuah tujuan navigasi.
  *

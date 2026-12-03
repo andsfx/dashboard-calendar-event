@@ -1,0 +1,134 @@
+/* Palette and geometry are scoped to the landing page, not shared routes. */
+.community-landing {
+  --surface-base: #fafaf8;
+  --surface-warm: #f2f1ec;
+  --surface-tint: #eaf6f6;
+  --surface-deep: #0f4c54;
+  --surface-footer: #093036;
+  --surface-card: #ffffff;
+  --text-on-deep: #e2f1f1;
+  --border-subtle: #e5e4df;
+  --wf-page: var(--surface-base);
+  --wf-board: var(--surface-card);
+  --wf-board-2: var(--surface-warm);
+  --wf-rule: var(--border-subtle);
+  --wf-accent: #0f766e;
+  --wf-cta: var(--wf-accent);
+  --wf-accent-hover: #115e59;
+  --wf-accent-ink: #ffffff;
+  --wf-accent-soft: var(--surface-tint);
+  --wf-tint: var(--surface-tint);
+  --wf-shadow: 0 4px 20px -6px rgba(17, 24, 39, 0.05);
+  --public-header-height: 5rem;
+}
+
+.community-landing :is(#upcoming-events, #areas, #faq) {
+  --border-subtle: #e2e0d8;
+}
+
+.community-landing :is(#benefits, #sponsor) {
+  --border-subtle: #d1e6e6;
+  --wf-accent: #0d4f56;
+  --wf-accent-hover: #083a40;
+  --wf-cta: var(--wf-accent);
+}
+
+.dark .community-landing {
+  --wf-page: inherit;
+  --wf-board: inherit;
+  --wf-board-2: inherit;
+  --wf-rule: inherit;
+  --wf-accent: inherit;
+  --wf-cta: inherit;
+  --wf-accent-hover: inherit;
+  --wf-accent-ink: inherit;
+  --wf-accent-soft: inherit;
+  --wf-tint: inherit;
+  --wf-shadow: inherit;
+  --surface-base: var(--wf-page);
+  --surface-warm: var(--wf-board-2);
+  --surface-tint: var(--wf-tint);
+  --surface-card: var(--wf-board);
+  --border-subtle: var(--wf-rule);
+}
+
+.dark .community-landing :is(#upcoming-events, #areas, #faq, #benefits, #sponsor) {
+  --border-subtle: var(--wf-rule);
+  --wf-accent: inherit;
+  --wf-accent-hover: inherit;
+  --wf-cta: inherit;
+}
+
+.community-landing > header {
+  background: color-mix(in srgb, var(--surface-base) 90%, transparent);
+  border-color: var(--border-subtle);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--wf-shadow);
+}
+
+.community-landing > header > div:first-child {
+  height: var(--public-header-height);
+}
+
+.community-landing > header .ui-btn-primary {
+  background: var(--wf-cta);
+  color: var(--wf-accent-ink);
+}
+
+.community-landing > header .ui-btn-primary:hover {
+  background: var(--wf-accent-hover);
+}
+
+.community-landing .community-final-cta {
+  background: var(--surface-deep);
+  color: var(--text-on-deep);
+}
+
+.community-landing .community-footer {
+  background: var(--surface-footer);
+  color: var(--text-on-deep);
+}
+
+.community-landing .ui-focus-ring:focus-visible {
+  outline: 3px solid var(--wf-accent);
+  outline-offset: 3px;
+}
+
+.community-landing :is(.community-final-cta, .community-footer) .ui-focus-ring:focus-visible {
+  outline-color: var(--text-on-deep);
+}
+
+.community-landing #gallery {
+  background: var(--surface-base);
+}
+
+.community-landing #news {
+  background: var(--surface-warm);
+}
+
+.community-landing #register {
+  background: var(--surface-base);
+}
+
+.community-landing #contact {
+  background: var(--surface-tint);
+  color: var(--wf-ink);
+}
+
+.community-landing #contact :is(h2, h3, a, span, p) {
+  color: inherit;
+}
+
+.community-landing #contact :is(p, a span:last-child) {
+  color: var(--wf-ink-muted);
+}
+
+.community-landing #contact :is(div, ul, li) {
+  border-color: var(--wf-rule);
+}
+
+@media (min-width: 64rem) {
+  .community-landing > header > div:first-child {
+    padding-inline: 2rem;
+  }
+}

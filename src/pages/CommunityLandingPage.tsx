@@ -21,6 +21,9 @@ import { CommunityNews } from '../components/community/CommunityNews';
 import { CommunityContact } from '../components/community/CommunityContact';
 import { usePageMeta } from '../utils/pageMeta';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { COMMUNITY_SECTION_LINKS } from '../components/nav/publicNav';
+import { MARCOMM_WHATSAPP, OFFICE_PHONE } from '../constants/sop';
+import { Button } from '../components/shadcn/button';
 import type { CommunityStats } from '../components/community/communityStats';
 
 function LogoMark({ className = '' }: { className?: string }) {
@@ -107,7 +110,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
       >
         Langsung ke formulir pengajuan event
       </a>
-      <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
+      <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} primaryNavigation="sections" sectionLinks={COMMUNITY_SECTION_LINKS} />
       <main id="konten-utama" tabIndex={-1} className="pb-20 sm:pb-0 outline-none">
         <CommunityHero heroImageUrl={heroImageUrl} stats={stats} events={events} isLoading={isLoading} />
         {/* Sentinel CTA lengket: tepat di ujung hero, bukan top-0 dan bukan akhir
@@ -117,8 +120,8 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
         <CommunitySocialProof totalCompleted={stats?.completed} totalOrganizers={stats?.organizers} isLoading={isLoading} />
         <CommunityUpcomingEvents events={featuredUpcomingEvents} albums={albums} onDetail={onEventDetail} isLoading={isLoading} />
         <CommunityBenefits />
-        <CommunitySponsor posts={cachedIgPosts} isLoading={isLoadingIgPosts} hasError={hasIgError} />
         <CommunityFacilities />
+        <CommunitySponsor posts={cachedIgPosts} isLoading={isLoadingIgPosts} hasError={hasIgError} />
         {/* Anchor `#areas` harus stabil: CommunityEventAreas mengembalikan null
             saat tidak ada area aktif, sehingga link nav "Area & Fasilitas" jadi
             anchor mati. Wrapper ini selalu membawa id + scroll offset; saat
@@ -127,41 +130,35 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
           <CommunityEventAreas areas={areas} isLoading={isLoading} />
         </div>
         <CommunitySteps />
-        {/* FAQ sengaja tetap di sini. Ia sudah berada persis sebelum jalur
-            konversi (galeri → berita → form), jadi pola "jawab keraguan tepat
-            sebelum CTA" sudah terpenuhi; menaikkannya ke atas #benefits justru
-            akan menggeser proposi nilai (apa yang didapat) ke bawah. */}
         <CommunityFAQ />
         <CommunityGallery albums={albums} instagramPosts={instagramPosts} cachedIgPosts={cachedIgPosts} isLoading={isLoading} />
         <CommunityNews />
-        {/* Ajukan event — pipeline EO formal (pola Orchard Road / Scentre).
-            Visual prototipe: satu kartu aksen solid selebar kontainer, radius
-            kampanye 32px, judul + ajakan di kiri dan CTA di kanan. */}
-        <section className="px-4 pt-4 pb-4 sm:px-6">
+        <CommunityRegistrationForm />
+        <CommunityContact />
+        <section className="community-final-cta px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
           <div className="mx-auto max-w-7xl">
-            <div className="flex flex-wrap items-center justify-between gap-7 rounded-[var(--radius-campaign-card)] bg-[var(--wf-accent)] px-6 py-9 text-[var(--wf-accent-ink)] sm:px-10">
+            <div className="flex flex-wrap items-center justify-between gap-8">
               <div className="max-w-[42rem]">
-                {/* Banner ajakan, bukan judul section: DESIGN.md membatasi heading
-                    section ke `text-4xl`–`sm:text-5xl`, dan sebagai heading level 3
-                    ia sejajar dengan sub-judul kartu lain di halaman. */}
-                <h3 className="font-display text-2xl font-bold leading-tight sm:text-3xl">Punya ide acara seru?</h3>
+                <h3 className="font-display text-2xl font-bold leading-tight text-white sm:text-3xl">Punya ide acara seru?</h3>
                 <p className="mt-3 text-base leading-7">
                   Yuk, wujudkan kegiatan komunitas, kampus, bisnis, atau instansi kamu di Metropolitan Mall Bekasi.
                 </p>
               </div>
-              <Link
-                to="#register"
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-[var(--wf-accent-ink)] px-5 py-3 text-sm font-bold text-[var(--wf-accent)] transition hover:opacity-90 ui-focus-ring"
-              >
-                Ajukan acaramu
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
+                <Button asChild className="h-auto! min-h-11 whitespace-normal rounded-[var(--radius-control)] bg-white! px-5 py-3 text-sm font-bold text-[var(--surface-deep)]! hover:bg-white/90! ui-focus-ring">
+                  <Link to="#register">
+                    Ajukan acaramu
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-auto! min-h-11 whitespace-normal rounded-[var(--radius-control)] border-white/60! bg-transparent! px-5 py-3 text-sm font-semibold text-white! hover:bg-white/10! ui-focus-ring">
+                  <a href={MARCOMM_WHATSAPP.andy} target="_blank" rel="noopener noreferrer">WhatsApp Andy</a>
+                </Button>
+              </div>
             </div>
           </div>
         </section>
 
-        <CommunityRegistrationForm />
-        <CommunityContact />
         {showMobileCta && (
           <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--wf-rule)] bg-[var(--wf-board)]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-lg sm:hidden">
             <Link
@@ -174,17 +171,25 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
           </div>
         )}
       </main>
-      <footer className="border-t border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-12 sm:px-6 sm:py-16">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <LogoMark className="h-auto w-[102px] opacity-90" />
-          <div className="flex flex-col gap-2 sm:items-end">
-            <Link to="/daftar" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline">
-              Ajukan event
-            </Link>
-            <p className="text-sm font-medium text-[var(--wf-ink-muted)]">
+      <footer className="community-footer px-4 pt-16 pb-28 sm:px-6 sm:pb-16 lg:px-8">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-3">
+          <div>
+            <LogoMark className="h-auto w-[102px] rounded-lg bg-white p-2" />
+            <p className="mt-5 text-sm font-medium">
               &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi
             </p>
           </div>
+          <div className="min-w-0">
+            <h3 className="text-xl font-semibold text-white">Metropolitan Mall Bekasi</h3>
+            <a href="tel:+62218855555;ext=214" className="mt-3 flex min-h-11 w-fit items-center rounded-sm text-sm hover:underline ui-focus-ring">{OFFICE_PHONE}</a>
+            <a href="mailto:marketing@malmetropolitan.com" className="flex min-h-11 w-fit max-w-full items-center break-all rounded-sm text-sm hover:underline ui-focus-ring">marketing@malmetropolitan.com</a>
+          </div>
+          <nav aria-label="Navigasi footer" className="flex flex-col items-start gap-1">
+            {COMMUNITY_SECTION_LINKS.map(link => (
+              <a key={link.href} href={link.href} className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold hover:underline ui-focus-ring">{link.label}</a>
+            ))}
+            <Link to="/daftar" className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-white hover:underline ui-focus-ring">Ajukan event</Link>
+          </nav>
         </div>
       </footer>
     </div>
