@@ -173,7 +173,7 @@ function lifecycleValueChanged(column, incoming, current) {
   return wanted !== toMs(current);
 }
 
-const AREA_COLUMNS = new Set(['name', 'description', 'cover_photo_url', 'sort_order', 'is_active']);
+const AREA_COLUMNS = new Set(['name', 'description', 'cover_photo_url', 'sort_order', 'is_active', 'capacity', 'space_type']);
 
 const NEWS_COLUMNS = new Set(['title', 'slug', 'excerpt', 'content', 'cover_image_url', 'author', 'status']);
 

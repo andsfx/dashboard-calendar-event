@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS event_areas (
   cover_photo_url TEXT DEFAULT '',
   sort_order INT DEFAULT 0,
   is_active BOOLEAN DEFAULT true,
+  capacity INTEGER CONSTRAINT event_areas_capacity_positive_check
+    CHECK (capacity IS NULL OR capacity > 0),
+  space_type TEXT CONSTRAINT event_areas_space_type_check
+    CHECK (space_type IS NULL OR space_type IN ('indoor', 'outdoor')),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );

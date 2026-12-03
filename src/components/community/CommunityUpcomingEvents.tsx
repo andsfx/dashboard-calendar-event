@@ -131,7 +131,78 @@ const MAIN_CARD_CLASS =
 const OTHER_CARD_CLASS =
   'relative flex h-full min-w-0 flex-row items-start gap-4 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4 text-left text-[var(--wf-ink)] shadow-none ring-0 sm:p-5 dark:ring-0';
 
+function getCalendarDate(dateStr: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return null;
 
+  const [, year, month, day] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (date.getUTCFullYear() !== Number(year) || date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) {
+    return null;
+  }
+
+  return {
+    day: Number(day),
+    month: new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' }).format(date).replace(/\.$/, ''),
+  };
+}
+
+function CompanionEventThumbnail({ event, albums }: { event: EventItem; albums: PhotoAlbum[] }) {
+  const posterUrl = resolveEventPoster(event, albums);
+  const albumUrl = albums.find(album => album.eventId === event.id)?.coverPhotoUrl || '';
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const imageUrl = posterUrl && !failedUrls.includes(posterUrl)
+    ? posterUrl
+    : albumUrl && albumUrl !== posterUrl && !failedUrls.includes(albumUrl)
+      ? albumUrl
+      : '';
+  const calendarDate = getCalendarDate(event.dateStr);
+
+  if (!imageUrl) {
+    return (
+      <div
+        role="img"
+        aria-label={`Tanggal acara: ${event.tanggal || event.dateStr}`}
+        className="flex size-20 shrink-0 flex-col items-center justify-center rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-accent-soft)] px-1 text-center text-[var(--wf-ink)]"
+      >
+        <span className="text-[9px] font-semibold uppercase leading-none text-[var(--wf-accent)]">Tanggal</span>
+        {calendarDate ? (
+          <>
+            <span className="mt-1 text-2xl font-bold leading-none tabular-nums">{calendarDate.day}</span>
+            <span className="mt-1 text-xs font-medium leading-none text-[var(--wf-ink-muted)]">{calendarDate.month}</span>
+          </>
+        ) : (
+          <span className="mt-1 line-clamp-2 text-[10px] font-medium leading-tight [overflow-wrap:anywhere]">
+            {event.tanggal || event.dateStr}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="size-20 shrink-0 overflow-hidden rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)]">
+      <img
+        src={imageUrl}
+        alt=""
+        width={80}
+        height={80}
+        className="h-full w-full object-contain"
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailedUrls(urls => urls.includes(imageUrl) ? urls : [...urls, imageUrl])}
+      />
+    </div>
+  );
+}
+
+function companionThumbnailKey(event: EventItem, albums: PhotoAlbum[]) {
+  return JSON.stringify([
+    event.id,
+    resolveEventPoster(event, albums),
+    albums.find(album => album.eventId === event.id)?.coverPhotoUrl || '',
+  ]);
+}
 export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = false }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [failedPosters, setFailedPosters] = useState<string[]>([]);
@@ -275,22 +346,10 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
             {otherEvents.map(ev => {
               const evCat = (ev.categories?.length ? ev.categories[0] : ev.category) || 'Umum';
               const color = CATEGORY_COLORS[evCat] ?? FALLBACK_CATEGORY_COLOR;
-              const evPoster = resolveEventPoster(ev, albums);
               return (
                 <article key={ev.id} className="min-w-0">
                   <Card className={OTHER_CARD_CLASS}>
-                    {evPoster && !failedPosters.includes(evPoster) && (
-                      <div className="size-20 shrink-0 overflow-hidden rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)]">
-                        <img
-                          src={evPoster}
-                          alt=""
-                          className="h-full w-full object-contain"
-                          loading="lazy"
-                          decoding="async"
-                          onError={() => setFailedPosters(urls => [...urls, evPoster])}
-                        />
-                      </div>
-                    )}
+                    <CompanionEventThumbnail key={companionThumbnailKey(ev, albums)} event={ev} albums={albums} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="inline-flex min-h-8 items-center rounded-md px-2 py-1 text-xs font-semibold text-[var(--wf-ink)]" style={{ backgroundColor: `${color}15` }}>

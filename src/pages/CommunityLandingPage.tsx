@@ -8,7 +8,7 @@ import { filterUpcomingForMonth } from '../components/community/upcomingFilter';
 import mallLogo from '../assets/brand/LOGOMETMAL2016-01.svg';
 import { CommunityHero } from '../components/community/CommunityHero';
 import { CommunityBenefits } from '../components/community/CommunityBenefits';
-import { CommunitySponsor } from '../components/community/CommunitySponsor';
+import { CommunitySponsor, type PromotionPost } from '../components/community/CommunitySponsor';
 import { CommunityFacilities } from '../components/community/CommunityFacilities';
 import { CommunityEventAreas } from '../components/community/CommunityEventAreas';
 import { CommunitySteps } from '../components/community/CommunitySteps';
@@ -27,12 +27,6 @@ function LogoMark({ className = '' }: { className?: string }) {
   return <img src={mallLogo} alt="Metropolitan Mall Bekasi" className={className} />;
 }
 
-interface CachedInstagramPost {
-  shortCode?: string;
-  postUrl?: string;
-  imageUrl?: string;
-  caption?: string;
-}
 
 interface CommunityLandingProps {
   isDark: boolean;
@@ -52,7 +46,9 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
     title: 'Venue Event Gratis & Jadwal Acara - Metropolitan Mall Bekasi',
     description: 'Bikin acaramu di venue dan area gratis Metropolitan Mall Bekasi. Cek jadwal event terbaru dan ajukan konsep acaramu di sini.',
   });
-  const [cachedIgPosts, setCachedIgPosts] = useState<CachedInstagramPost[]>([]);
+  const [cachedIgPosts, setCachedIgPosts] = useState<PromotionPost[]>([]);
+  const [isLoadingIgPosts, setIsLoadingIgPosts] = useState(true);
+  const [hasIgError, setHasIgError] = useState(false);
   /** CTA lengket di ponsel tampil setelah hero terlewati. */
   const [showMobileCta, setShowMobileCta] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -60,14 +56,15 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
   useEffect(() => {
     let cancelled = false;
     // GET /api/v1/instagram → data: { posts } (cache publik site_settings).
-    apiGet<{ posts: CachedInstagramPost[] }>('/instagram')
+    apiGet<{ posts: PromotionPost[] }>('/instagram')
       .then(data => {
         if (cancelled) return;
         if (Array.isArray(data?.posts) && data.posts.length > 0) {
           setCachedIgPosts(data.posts);
         }
       })
-      .catch(() => { /* silent fail */ });
+      .catch(() => { if (!cancelled) setHasIgError(true); })
+      .finally(() => { if (!cancelled) setIsLoadingIgPosts(false); });
     return () => { cancelled = true; };
   }, []);
 
@@ -120,7 +117,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
         <CommunitySocialProof totalCompleted={stats?.completed} totalOrganizers={stats?.organizers} isLoading={isLoading} />
         <CommunityUpcomingEvents events={featuredUpcomingEvents} albums={albums} onDetail={onEventDetail} isLoading={isLoading} />
         <CommunityBenefits />
-        <CommunitySponsor />
+        <CommunitySponsor posts={cachedIgPosts} isLoading={isLoadingIgPosts} hasError={hasIgError} />
         <CommunityFacilities />
         {/* Anchor `#areas` harus stabil: CommunityEventAreas mengembalikan null
             saat tidak ada area aktif, sehingga link nav "Area & Fasilitas" jadi

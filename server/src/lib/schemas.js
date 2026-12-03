@@ -13,6 +13,18 @@ const eventModelSchema = z.enum(['', 'free', 'bayar', 'support']);
 const eventTypeSchema = z.enum(['single', 'multi_day', 'recurring']);
 const dayTimeSlotSchema = z.object({ date: z.string(), jam: z.string() });
 
+/** Metadata ruang opsional — null berarti admin belum memastikannya. */
+const eventAreaCapacitySchema = z.number()
+  .int('Kapasitas harus bilangan bulat.')
+  .positive('Kapasitas minimal 1 orang.')
+  .max(2147483647, 'Kapasitas melebihi batas data.')
+  .nullable()
+  .optional();
+/** Enum sengaja tanpa coerce: "Indoor"/"indoor " harus ditolak, bukan ditebak. */
+const eventAreaSpaceTypeSchema = z.enum(['indoor', 'outdoor'], {
+  message: 'Tipe ruang harus indoor atau outdoor.',
+}).nullable().optional();
+
 const createEventDataSchema = z.object({
   date_str: z.string().min(1),
   date_end: z.string().nullable().optional(),
@@ -125,9 +137,20 @@ const ACTION_SCHEMAS = {
   readRegistrations: z.object({ action: z.literal('readRegistrations') }),
   createEventArea: z.object({
     action: z.literal('createEventArea'),
-    data: z.object({ name: z.string().min(1, 'Nama area belum diisi. Tulis namanya.') }).passthrough(),
+    data: z.object({
+      name: z.string().min(1, 'Nama area belum diisi. Tulis namanya.'),
+      capacity: eventAreaCapacitySchema,
+      space_type: eventAreaSpaceTypeSchema,
+    }).passthrough(),
   }),
-  updateEventArea: z.object({ action: z.literal('updateEventArea'), id: z.string().min(1), data: z.object({}).passthrough() }),
+  updateEventArea: z.object({
+    action: z.literal('updateEventArea'),
+    id: z.string().min(1),
+    data: z.object({
+      capacity: eventAreaCapacitySchema,
+      space_type: eventAreaSpaceTypeSchema,
+    }).passthrough(),
+  }),
   deleteEventArea: z.object({ action: z.literal('deleteEventArea'), id: z.string().min(1) }),
   createAreaPhoto: z.object({
     action: z.literal('createAreaPhoto'),

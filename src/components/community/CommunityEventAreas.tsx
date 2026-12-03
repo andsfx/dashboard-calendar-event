@@ -3,6 +3,7 @@ import { Camera, MapPin } from 'lucide-react';
 import { Skeleton } from '../shadcn/skeleton';
 import { Button } from '../shadcn/button';
 import { Card } from '../shadcn/card';
+import { Badge } from '../shadcn/badge';
 import type { AreaPhoto, EventArea } from '../../types';
 import { RevealSection } from './CommunityRevealPrimitives';
 import { PhotoLightbox } from '../media/PhotoLightbox';
@@ -78,6 +79,8 @@ function AreaCard({ area, onOpen }: { area: EventArea; onOpen: () => void }) {
   const hasCover = coverPhotoUrl.length > 0 && failedCoverUrl !== coverPhotoUrl;
   const photoCount = area.photoCount ?? 0;
   const clickable = photoCount > 0;
+  const capacityLabel = area.capacity != null ? `${area.capacity} orang` : 'Kapasitas belum dicantumkan';
+  const spaceTypeLabel = area.spaceType === 'indoor' ? 'Indoor' : area.spaceType === 'outdoor' ? 'Outdoor' : 'Tipe ruang belum dicantumkan';
 
   return (
     <Card className="group min-w-0 gap-0 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] py-0 text-[var(--wf-ink)] shadow-none ring-0">
@@ -100,6 +103,14 @@ function AreaCard({ area, onOpen }: { area: EventArea; onOpen: () => void }) {
           {area.description && (
             <p className="mt-1.5 break-words text-sm leading-6 text-[var(--wf-ink-muted)]">{area.description}</p>
           )}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-[var(--wf-ink-muted)]">
+            <Badge variant="outline" className="h-auto shrink whitespace-normal rounded-full border border-[var(--wf-rule)]! bg-[var(--wf-board-2)]! px-2 py-0.5 font-medium text-[var(--wf-ink-muted)]!">
+              {capacityLabel}
+            </Badge>
+            <Badge variant="outline" className="h-auto shrink whitespace-normal rounded-full border border-[var(--wf-rule)]! bg-[var(--wf-board-2)]! px-2 py-0.5 font-medium text-[var(--wf-ink-muted)]!">
+              {spaceTypeLabel}
+            </Badge>
+          </div>
           {!hasCover && clickable && (
             <Button
               type="button"

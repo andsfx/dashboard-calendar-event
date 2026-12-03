@@ -161,6 +161,10 @@ export interface EventArea {
   sortOrder: number;
   isActive: boolean;
   photoCount?: number;
+  /** Kapasitas orang bila sudah dipastikan admin; null = belum dicantumkan. */
+  capacity?: number | null;
+  /** Tipe ruang kanonis; null = belum ditentukan. */
+  spaceType?: 'indoor' | 'outdoor' | null;
 }
 
 export interface AreaPhoto {
