@@ -167,8 +167,11 @@ export function CommunitySponsor({ posts = [], isLoading = false, hasError = fal
                 </CollapsibleContent>
               </Collapsible>
               <Button asChild className="mt-5 h-auto! min-h-11 max-w-full whitespace-normal rounded-[var(--radius-control)] bg-[var(--wf-cta)]! px-5 py-3 text-sm font-bold text-[var(--wf-accent-ink)]! transition-colors hover:bg-[var(--wf-accent-hover)]! ui-focus-ring">
-                <Link to="/sponsor">Lihat peluang Lead Sponsor</Link>
+                <Link to="/daftar?dukungan=sponsor_connection">Ajukan kebutuhan dukungan</Link>
               </Button>
+              <Link to="/sponsor" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-accent)] hover:underline ui-focus-ring">
+                Untuk brand yang ingin mendukung acara: Lihat peluang Lead Sponsor
+              </Link>
             </Card>
           </li>
         </ul>

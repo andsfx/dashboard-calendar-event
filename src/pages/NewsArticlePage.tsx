@@ -5,8 +5,8 @@ import { NewsArticle } from '../types';
 import { fetchNewsArticleBySlug } from '../utils/domainApi';
 import { usePageMeta } from '../utils/pageMeta';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { Button } from '../components/shadcn/button';
-import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { MarkdownBody } from '../components/shared/MarkdownBody';
 
 function formatNewsDate(value?: string): string {
@@ -63,7 +63,7 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
   }, [slug, retryCount]);
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       {/* Header */}
       <a
         href="#konten-utama"
@@ -74,14 +74,14 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12 outline-none">
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--reading outline-none">
         {/* Loading skeleton */}
         {isLoading && (
           <div className="animate-pulse">
             <div className="h-4 w-24 rounded bg-[var(--wf-rule)]" />
             <div className="mt-4 h-9 w-3/4 rounded bg-[var(--wf-rule)]" />
             <div className="mt-3 h-4 w-1/2 rounded bg-[var(--wf-board-2)]" />
-            <div className="mt-8 aspect-[16/9] rounded-2xl bg-[var(--wf-rule)]" />
+            <div className="mt-8 aspect-[16/9] rounded-3xl bg-[var(--wf-rule)]" />
           </div>
         )}
 
@@ -91,12 +91,12 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wf-board-2)]">
               <Newspaper className="h-7 w-7 text-[var(--wf-ink-muted)]" />
             </div>
-            <p className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">{fetchError ? 'Berita gagal dimuat' : 'Berita tidak ditemukan.'}</p>
+            <h1 className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">{fetchError ? 'Berita gagal dimuat' : 'Berita tidak ditemukan.'}</h1>
             <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">{fetchError ? 'Terjadi gangguan saat memuat artikel. Periksa koneksi internet kamu, lalu coba lagi.' : 'Artikel mungkin sudah dihapus atau belum diterbitkan.'}</p>
-            <div className="mt-6 flex items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/news"
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent)]"
+                className="ui-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-[var(--wf-accent)] px-5 py-3 text-sm font-medium text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Kembali ke berita
@@ -106,7 +106,7 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
                   type="button"
                   variant="ghost"
                   onClick={() => setRetryCount(c => c + 1)}
-                  className="inline-flex items-center gap-2 rounded-full border border-[var(--wf-rule)]! px-5 py-2.5 text-sm font-medium text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]! h-auto rounded-full! active:translate-y-0! hover:text-[var(--wf-ink-muted)]!"
+                  className="ui-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)]! border border-[var(--wf-rule)]! px-5 py-3 text-sm font-medium text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]! h-auto active:translate-y-0! hover:text-[var(--wf-ink-muted)]!"
                 >
                   <RefreshCw className="size-4" />
                   Coba lagi
@@ -118,24 +118,26 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
 
         {/* Article */}
         {!isLoading && !fetchError && article && (
-          <RevealSection as="article" refreshKey={`${article.id}:${article.slug}`}>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{article.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--wf-ink-muted)]">
-              {article.author && <span className="font-medium text-[var(--wf-ink-muted)]">{article.author}</span>}
-              {article.author && (article.publishedAt || article.createdAt) && <span>·</span>}
-              <span>{formatNewsDate(article.publishedAt || article.createdAt)}</span>
-            </div>
+          <article className="min-w-0">
+            <header className="public-intro">
+              <h1 className="public-title break-words">{article.title}</h1>
+              <div className="public-lead flex flex-wrap items-center gap-x-2 gap-y-1">
+                {article.author && <span className="break-words font-medium text-[var(--wf-ink-muted)]">{article.author}</span>}
+                {article.author && (article.publishedAt || article.createdAt) && <span>·</span>}
+                <span>{formatNewsDate(article.publishedAt || article.createdAt)}</span>
+              </div>
+            </header>
 
             {article.coverImageUrl && (
               <img
                 src={article.coverImageUrl}
                 alt={article.title}
-                className="mt-8 h-auto w-full rounded-2xl object-contain shadow-sm"
+                className="public-card h-auto max-h-[70vh] w-full rounded-3xl object-contain"
               />
             )}
 
             {article.content && (
-              <div className="mt-8">
+              <div className="mt-8 min-w-0 break-words sm:mt-10">
                 <MarkdownBody content={article.content} />
               </div>
             )}
@@ -143,19 +145,17 @@ export function NewsArticlePage({ isDark, onToggleDark }: Props) {
             <div className="mt-12 border-t border-[var(--wf-rule)] pt-6">
               <Link
                 to="/news"
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent)]"
+                className="ui-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] bg-[var(--wf-accent)] px-5 py-3 text-sm font-medium text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Kembali ke berita
               </Link>
             </div>
-          </RevealSection>
+          </article>
         )}
       </main>
 
-      <footer className="border-t border-[var(--wf-rule)] py-8 text-center text-xs text-[var(--wf-ink-muted)]">
-        &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi &middot; Metland Coloring Life
-      </footer>
+      <PublicSiteFooter />
     </div>
   );
 }

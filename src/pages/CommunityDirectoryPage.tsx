@@ -4,7 +4,9 @@ import { fetchPublicCommunityDirectory } from '../utils/domainApi';
 import type { CommunityDirectoryOrganization, OrganizationType } from '../types';
 import { ORG_TYPE_LABELS } from '../components/community/organizationTypeLabels';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { Button } from '../components/shadcn/button';
+import { Card } from '../components/shadcn/card';
 import { Input } from '../components/shadcn/input';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { usePageMeta } from '../utils/pageMeta';
@@ -123,7 +125,7 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
   const hasActiveFilter = query.trim().length > 0 || activeCategory !== ALL_CATEGORIES;
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       {/* Header */}
       <a
         href="#konten-utama"
@@ -134,24 +136,24 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8 outline-none">
+      <main id="konten-utama" tabIndex={-1} className="public-main outline-none">
         {/* Hero */}
-        <RevealSection as="div" className="mb-5" refreshKey={organizations.length}>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Komunitas Metropolitan Mall Bekasi</h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--wf-ink-muted)]">EO, sekolah, dan komunitas yang pernah mengadakan acara di Metropolitan Mall Bekasi.</p>
+        <RevealSection as="div" className="public-intro" refreshKey={organizations.length}>
+          <h1 className="public-title max-w-4xl break-words">Komunitas Metropolitan Mall Bekasi</h1>
+          <p className="public-lead">EO, sekolah, dan komunitas yang pernah mengadakan acara di Metropolitan Mall Bekasi.</p>
           {!isLoading && !fetchError && (
-            <div className="mt-4 grid max-w-xl grid-cols-3 gap-1">
-              <div className="bg-[var(--wf-board)]/80 px-3 py-2 ">
+            <div className="mt-6 grid grid-cols-1 gap-x-10 gap-y-4 border-y border-[var(--wf-rule)] py-5 min-[400px]:grid-cols-3 sm:max-w-2xl">
+              <div className="min-w-0">
                 <p className="text-2xl font-bold tabular-nums text-[var(--wf-ink)]">{stats.totalOrgs}</p>
-                <p className="text-xs text-[var(--wf-ink-muted)]">Organisasi</p>
+                <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Organisasi</p>
               </div>
-              <div className="bg-[var(--wf-board)]/80 px-3 py-2 ">
+              <div className="min-w-0">
                 <p className="text-2xl font-bold tabular-nums text-[var(--wf-ink)]">{stats.totalEvents}</p>
-                <p className="text-xs text-[var(--wf-ink-muted)]">Total acara</p>
+                <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Total acara</p>
               </div>
-              <div className="bg-[var(--wf-board)]/80 px-3 py-2 ">
+              <div className="min-w-0">
                 <p className="text-2xl font-bold tabular-nums text-[var(--wf-accent)]">{stats.upcomingEvents}</p>
-                <p className="text-xs text-[var(--wf-ink-muted)]">Acara mendatang</p>
+                <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Acara mendatang</p>
               </div>
             </div>
           )}
@@ -159,14 +161,14 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
 
         {/* Loading / error / empty */}
         {isLoading && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-xl bg-[var(--wf-rule)]" />
+              <Card key={i} className="h-44 animate-pulse gap-0 rounded-3xl bg-[var(--wf-rule)] py-0 shadow-none ring-0" />
             ))}
           </div>
         )}
         {!isLoading && fetchError && (
-          <div role="alert" className="rounded-2xl bg-red-50 p-6 text-center text-sm text-red-700 shadow-sm dark:bg-red-950/30 dark:text-red-300">
+          <Card role="alert" className="gap-0 rounded-3xl bg-red-50 p-6 text-center text-sm text-red-700 shadow-sm ring-0 dark:bg-red-950/30 dark:text-red-300">
             <p>Gagal memuat direktori organisasi. Silakan coba lagi.</p>
             <Button
               type="button"
@@ -177,29 +179,31 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Coba lagi
             </Button>
-          </div>
+          </Card>
         )}
         {!isLoading && !fetchError && organizations.length === 0 && (
-          <div className="rounded-2xl bg-[var(--wf-board)]/80 p-10 text-center shadow-sm text-[var(--wf-ink-muted)]">
+          <Card className="public-card gap-0 rounded-3xl p-10 text-center text-[var(--wf-ink-muted)] ring-0">
             Belum ada komunitas terdaftar.
-          </div>
+          </Card>
         )}
 
-        {/* Sticky toolbar: search + category pills */}
+        {/* Toolbar: search + category pills */}
         {!isLoading && !fetchError && organizations.length > 0 && (
-          <div className="sticky top-16 z-30 -mx-4 mb-5 bg-[color-mix(in_srgb,var(--wf-board)_90%,transparent)] px-4 py-2 backdrop-blur  sm:-mx-6 sm:px-6">
-            <div className="relative">
+          <Card className="public-form-card mb-8 flex min-w-0 flex-col gap-4 text-[var(--wf-ink)] ring-0">
+            <label htmlFor="community-directory-search" className="text-sm font-semibold text-[var(--wf-ink)]">Cari komunitas</label>
+            <div className="relative min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--wf-ink-muted)]" aria-hidden />
               <Input
+                id="community-directory-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari nama komunitas, EO, atau kategori…"
                 aria-label="Cari komunitas"
-                className="ui-focus-ring min-h-11 w-full rounded-lg bg-[var(--wf-board)]! py-2 pl-9 pr-3 text-sm text-[var(--wf-ink)] shadow-sm placeholder:text-[var(--wf-ink-muted)]! h-auto border-0"
+                className="ui-focus-ring min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--wf-rule-control)]! bg-[var(--wf-board)]! py-2.5 pl-9! pr-3! text-sm text-[var(--wf-ink)] placeholder:text-[var(--wf-ink-muted)]! h-auto"
               />
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label="Filter kategori">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter kategori">
               {[ALL_CATEGORIES, ...categories].map((cat) => {
                 const count = cat === ALL_CATEGORIES ? organizations.length : (categoryCounts.get(cat) ?? 0);
                 return (
@@ -209,10 +213,10 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
                     variant="ghost"
                     onClick={() => setActiveCategory(cat)}
                     aria-pressed={activeCategory === cat}
-                    className={`ui-focus-ring inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition h-auto border-0 leading-normal active:translate-y-0! ${
+                    className={`ui-focus-ring inline-flex min-h-11 max-w-full min-w-0 items-center gap-2 whitespace-normal! break-words rounded-[var(--radius-control)]! px-3 py-2 text-sm font-semibold transition h-auto border leading-normal active:translate-y-0! ${
                       activeCategory === cat
-                        ? 'bg-[var(--wf-accent)] text-[var(--wf-accent-ink)] shadow-sm hover:bg-[var(--wf-accent)]! hover:text-[var(--wf-accent-ink)]!'
-                        : 'text-[var(--wf-ink-muted)] hover:bg-[var(--wf-board)]! hover:shadow-sm hover:text-[var(--wf-ink-muted)]!'
+                        ? 'border-[var(--wf-accent)]! bg-[var(--wf-accent)] text-[var(--wf-accent-ink)] hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]!'
+                        : 'border-[var(--wf-rule)]! bg-[var(--wf-board)] text-[var(--wf-ink-muted)] hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]!'
                     }`}
                   >
                     {cat === ALL_CATEGORIES ? ALL_CATEGORIES : ORG_TYPE_LABELS[cat as OrganizationType] ?? cat}
@@ -221,59 +225,59 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
                 );
               })}
             </div>
-          </div>
+          </Card>
         )}
 
         {/* Empty result for active filter */}
         {!isLoading && !fetchError && hasActiveFilter && filtered.length === 0 && (
-          <div className="flex flex-col items-center gap-2 rounded-2xl bg-[var(--wf-board)]/60 p-10 text-center shadow-sm ">
+          <Card className="public-card items-center gap-2 rounded-3xl p-10 text-center ring-0">
             <Search className="h-8 w-8 text-[var(--wf-rule-strong)]" aria-hidden />
             <p className="text-sm font-medium text-[var(--wf-ink-muted)]">Tidak ada hasil</p>
             <p className="text-xs text-[var(--wf-ink-muted)]">Coba kata kunci lain atau pilih kategori berbeda.</p>
-          </div>
+          </Card>
         )}
 
         {/* Grouped listing */}
         {grouped.map(([type, orgs]) => (
-          <div key={type} className="mb-6">
-            <RevealSection as="div" className="mb-2" refreshKey={`${orgs.length}:${orgs[0]?.id ?? ''}`}>
-              <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-[var(--wf-accent)]" aria-hidden />
-                <h2 className="text-lg font-bold tracking-tight">
+          <section key={type} className="mb-10 min-w-0">
+            <RevealSection as="div" className="mb-5" refreshKey={`${orgs.length}:${orgs[0]?.id ?? ''}`}>
+              <div className="flex items-start gap-3">
+                <Building2 className="mt-1 h-5 w-5 shrink-0 text-[var(--wf-accent)]" aria-hidden />
+                <h2 className="min-w-0 break-words text-2xl font-bold tracking-tight">
                   {ORG_TYPE_LABELS[type as OrganizationType] ?? type}
                   <span className="ml-2 text-xs font-medium text-[var(--wf-ink-muted)]">({orgs.length})</span>
                 </h2>
               </div>
             </RevealSection>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {orgs.map((org) => (
-                <div
+                <Card
                   key={org.id}
                   data-reveal-item
-                  className="group flex flex-col rounded-xl bg-[var(--wf-board)] p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md "
+                  className="public-card min-w-0 gap-0 rounded-3xl p-5 ring-0 sm:p-6"
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${TYPE_ACCENT[org.type] ?? TYPE_ACCENT.other}`}
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-sm font-bold ${TYPE_ACCENT[org.type] ?? TYPE_ACCENT.other}`}
                       aria-hidden
                     >
                       {initials(org.name)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--wf-ink)]">{org.name}</h3>
+                      <h3 className="break-words text-lg font-bold leading-snug text-[var(--wf-ink)]">{org.name}</h3>
                       {org.description && (
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--wf-ink-muted)]">{org.description}</p>
+                        <p className="mt-2 line-clamp-3 break-words text-sm leading-6 text-[var(--wf-ink-muted)]">{org.description}</p>
                       )}
                     </div>
                   </div>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px]">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--wf-board-2)] px-2 py-0.5 font-medium text-[var(--wf-ink-muted)]">
+                  <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wf-board-2)] px-2.5 py-1 font-medium text-[var(--wf-ink-muted)]">
                       <CalendarDays className="h-3.5 w-3.5" aria-hidden />
                       {org.eventCount} acara
                     </span>
                     {org.upcomingEventCount > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--wf-accent-soft)] px-2 py-0.5 font-medium text-[var(--wf-accent)]">
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--wf-accent-soft)] px-2.5 py-1 font-medium text-[var(--wf-accent)]">
                         <Sparkles className="h-3.5 w-3.5" aria-hidden />
                         {org.upcomingEventCount} mendatang
                       </span>
@@ -285,17 +289,18 @@ export function CommunityDirectoryPage({ isDark, onToggleDark }: Props) {
                       href={org.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--wf-accent)] hover:underline"
+                      className="ui-focus-ring mt-4 inline-flex min-h-11 w-fit max-w-full items-center gap-1 rounded-sm text-sm font-semibold text-[var(--wf-accent)] hover:underline"
                     >
                       Profil Instagram
                     </a>
                   )}
-                </div>
+                </Card>
               ))}
             </div>
-          </div>
+          </section>
         ))}
       </main>
+      <PublicSiteFooter />
     </div>
   );
 }

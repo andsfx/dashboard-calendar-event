@@ -69,38 +69,3 @@ export function EventsCtaSection() {
         </section>
   );
 }
-
-export function EventsFooter() {
-  return (
-      <footer className="relative isolate overflow-hidden px-4 py-14 sm:px-6 sm:py-18">
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-reasoning-tosca" />
-        <div aria-hidden="true" className="site-grain absolute inset-0" />
-        <div className="relative z-10 mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-sm font-semibold text-white">Metropolitan Mall Bekasi</p>
-            <p className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-white/70">Jadwal event</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-white/80">
-            <Link to="/" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Komunitas
-            </Link>
-            <Link to="/gallery" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Galeri
-            </Link>
-            <Link to="/sponsor" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Sponsor
-            </Link>
-            <Link to="/docs" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Dokumentasi
-            </Link>
-            <a href="#calendar" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Kalender
-            </a>
-            <Link to="/daftar" className="transition hover:text-white ui-focus-ring rounded-sm">
-              Ajukan event
-            </Link>
-          </div>
-        </div>
-      </footer>
-  );
-}

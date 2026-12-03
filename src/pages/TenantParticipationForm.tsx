@@ -16,6 +16,7 @@ import { Input } from '../components/shadcn/input';
 import { Label } from '../components/shadcn/label';
 import { NativeSelect } from '../components/shadcn/native-select';
 import { Textarea } from '../components/shadcn/textarea';
+import { Card } from '../components/shadcn/card';
 import {
   KIND_OPTIONS, eventDateLabel, fieldErrorClass, focusRing, ghostLinkClass,
   inputClass, labelClass, nativeSelectClass, tenantFieldClass,
@@ -58,8 +59,9 @@ export function TenantParticipationFormCard({
   const includeVoucher = form.kind !== 'booth';
 
   return (
-    <section aria-labelledby="form-title" className="mt-8 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
-      <h2 id="form-title" className="font-display text-lg font-bold">Formulir pengajuan</h2>
+    <section aria-labelledby="form-title" className="mt-6">
+      <Card className="public-form-card gap-0 overflow-visible ring-0">
+      <h2 id="form-title" className="font-display text-2xl font-bold">Formulir pengajuan</h2>
       {submittedCode ? (
         <div ref={successRef} tabIndex={-1} className="mt-4 rounded-[var(--radius-card)] border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 outline-none dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold dark:bg-emerald-900/60">
@@ -124,7 +126,7 @@ export function TenantParticipationFormCard({
           </Button>
         </div>
       ) : (
-        <form onSubmit={onSubmit} className="mt-4 grid gap-4 sm:grid-cols-2" noValidate aria-busy={submitting}>
+        <form onSubmit={onSubmit} className="mt-6 grid min-w-0 gap-6 sm:grid-cols-2" noValidate aria-busy={submitting}>
           <fieldset className="sm:col-span-2">
             <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">Event tujuan</legend>
             {eventsFailed ? (
@@ -567,6 +569,7 @@ export function TenantParticipationFormCard({
           </div>
         </form>
       )}
+      </Card>
     </section>
   );
 }

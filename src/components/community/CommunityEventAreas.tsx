@@ -11,9 +11,12 @@ import { thumbUrl } from '../../utils/imageOptim';
 import { fetchAreaPhotos } from '../../utils/domainApi';
 import { MARCOMM_WHATSAPP } from '../../constants/sop';
 
-const AREA_INQUIRY_URL = `${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(
-  'Halo tim Marcomm Metmal Bekasi, saya ingin tanya foto & kapasitas area acara.',
-)}`;
+const AREA_INQUIRY_URL = `${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent('Halo tim Marcomm Metmal Bekasi, saya ingin konsultasi pilihan area untuk acara.')}`;
+
+function areaInquiryUrl(areaName: string): string {
+  const message = `Halo tim Marcomm Metmal Bekasi, saya ingin tanya foto & kapasitas area ${areaName}.`;
+  return `${MARCOMM_WHATSAPP.andy}?text=${encodeURIComponent(message)}`;
+}
 
 interface Props {
   areas: EventArea[];
@@ -77,7 +80,7 @@ function AreaCard({ area, onOpen, isWide }: { area: EventArea; onOpen: () => voi
   const spaceTypeLabel = area.spaceType === 'indoor' ? 'Indoor' : area.spaceType === 'outdoor' ? 'Outdoor' : 'Tipe ruang belum dicantumkan';
 
   return (
-    <Card className={`group h-full min-w-0 gap-0 rounded-3xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! py-0 text-[var(--wf-ink)] shadow-none ring-0 ${isWide ? 'md:col-span-2' : ''}`}>
+    <Card className={`group min-w-0 gap-0 rounded-3xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! py-0 text-[var(--wf-ink)] shadow-none ring-0 ${hasCover ? 'h-full' : 'self-start'} ${isWide ? 'md:col-span-2' : ''}`}>
       <figure className={`flex min-w-0 flex-1 flex-col ${isWide ? 'md:flex-row' : ''}`}>
         {hasCover && (
           <div className={`min-w-0 ${isWide ? 'md:w-1/2 md:shrink-0' : ''}`}>
@@ -112,29 +115,34 @@ function AreaCard({ area, onOpen, isWide }: { area: EventArea; onOpen: () => voi
                 {photoCount} foto
               </Badge>
             </div>
-            {!hasCover && clickable && (
-              <Button
-                type="button"
-                variant="link"
-                onClick={onOpen}
-                aria-label={`Lihat ${photoCount} foto ${area.name}`}
-                className="mt-2 h-auto min-h-11 max-w-full justify-start px-0 text-left whitespace-normal text-[var(--wf-accent)] focus-visible:ring-[var(--wf-accent)]"
-              >
-                <Camera className="size-4" aria-hidden="true" />
-                Lihat {photoCount} foto
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+              {!hasCover && clickable && (
+                <Button
+                  type="button"
+                  variant="link"
+                  onClick={onOpen}
+                  aria-label={`Lihat ${photoCount} foto ${area.name}`}
+                  className="h-auto min-h-11 max-w-full justify-start px-0 text-left whitespace-normal text-[var(--wf-accent)] focus-visible:ring-[var(--wf-accent)]"
+                >
+                  <Camera className="size-4" aria-hidden="true" />
+                  Lihat {photoCount} foto
+                </Button>
+              )}
+              {(!hasCover || !clickable) && (
+                <Button
+                  asChild
+                  variant="link"
+                  className="h-auto min-h-11 max-w-full justify-start px-0 text-left whitespace-normal text-[var(--wf-accent)] focus-visible:ring-[var(--wf-accent)]"
+                >
+                  <a href={areaInquiryUrl(area.name)} target="_blank" rel="noopener noreferrer">
+                    Tanya foto &amp; kapasitas
+                  </a>
+                </Button>
+              )}
+              <Button asChild variant="link" className="h-auto min-h-11 max-w-full justify-start px-0 text-left whitespace-normal text-[var(--wf-accent)] focus-visible:ring-[var(--wf-accent)]">
+                <a href={`/daftar?area=${encodeURIComponent(area.id)}`}>Ajukan area ini</a>
               </Button>
-            )}
-            {(!hasCover || !clickable) && (
-              <Button
-                asChild
-                variant="link"
-                className="mt-2 h-auto min-h-11 max-w-full justify-start px-0 text-left whitespace-normal text-[var(--wf-accent)] focus-visible:ring-[var(--wf-accent)]"
-              >
-                <a href={AREA_INQUIRY_URL} target="_blank" rel="noopener noreferrer">
-                  Tanya foto &amp; kapasitas
-                </a>
-              </Button>
-            )}
+            </div>
           </div>
         </figcaption>
       </figure>

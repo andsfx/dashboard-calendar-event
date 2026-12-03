@@ -1,18 +1,28 @@
 import { ArrowLeft, SearchX } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/shadcn/button';
+import { Card } from '../components/shadcn/card';
+import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
+interface Props {
+  isDark: boolean;
+  onToggleDark: () => void;
+}
 
 /** Fallback route untuk URL yang tidak dikenal — cegah blank page di SPA. */
-export function NotFoundPage() {
+export function NotFoundPage({ isDark, onToggleDark }: Props) {
   const navigate = useNavigate();
   return (
-    <div className="ui-dashboard-page flex min-h-screen items-center justify-center bg-[var(--wf-page)] px-4">
-      <div className="max-w-md text-center">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
+      <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--reading flex min-h-[60vh] items-center justify-center outline-none">
+        <div className="w-full max-w-xl text-center">
+        <Card className="public-card block! overflow-visible! rounded-3xl! border-[var(--wf-rule)]! bg-[var(--wf-board)]! p-6! text-[var(--wf-ink)] shadow-[var(--wf-shadow)]! ring-0! sm:p-10!">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wf-accent-soft)]">
           <SearchX className="h-7 w-7 text-[var(--wf-accent)]" />
         </div>
-        <h1 className="mt-5 font-display text-2xl font-bold text-[var(--wf-ink)]">Halaman tidak ditemukan</h1>
-        <p className="mt-3 text-sm leading-6 ui-text-secondary">
+        <h1 className="public-title mt-6">Halaman tidak ditemukan</h1>
+        <p className="mt-4 text-base leading-7 text-[var(--wf-ink-muted)]">
           Halaman yang kamu cari tidak ada atau sudah dipindah. Kembali ke beranda untuk lanjut jelajah.
         </p>
         <Button
@@ -24,7 +34,10 @@ export function NotFoundPage() {
           <ArrowLeft className="size-4" />
           Kembali ke beranda
         </Button>
-      </div>
+        </Card>
+        </div>
+      </main>
+      <PublicSiteFooter />
     </div>
   );
 }

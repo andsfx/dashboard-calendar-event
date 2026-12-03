@@ -141,7 +141,7 @@ export function EventsHeroSection({
   highlight, highlightPromoUrl, onDetail, onOpenCalendarSync, onOpenExport,
 }: EventsHeroSectionProps) {
   return (
-        <section className="border-b border-black/5 ">
+        <section className="border-b border-[var(--wf-rule)] bg-[var(--surface-base)]">
           {/* Anak grid diurutkan menurut kepentingan pengunjung di mobile:
               judul → kartu acara sorotan → navigasi seksi. Statistik + aksi
               halaman TIDAK di sini untuk layar <lg; keduanya dirender
@@ -149,16 +149,16 @@ export function EventsHeroSection({
               `EventsLandingPage`), supaya layar pertama tidak habis untuk
               angka dan tombol sebelum satu acara pun terlihat. Di `lg` ke
               atas blok itu kembali ke kolom kiri (baris kedua grid). */}
-          <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-6 lg:py-24">
+          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 sm:py-14 lg:grid-cols-[1.05fr_0.95fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-6 lg:px-8 lg:py-20">
             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               <RevealSection>
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-accent)]">
                 Metropolitan Mall Bekasi
               </p>
-              <h1 className="font-display mt-3 max-w-xl text-[clamp(2rem,5vw,3.25rem)] font-bold leading-[1.08] tracking-tight text-[var(--wf-ink)]">
+              <h1 className="public-title mt-3">
                 Jadwal event
               </h1>
-              <p className="mt-4 max-w-md text-base leading-8 text-[var(--wf-ink-muted)]">
+              <p className="public-lead max-w-md">
                 Jadwal event yang sedang berlangsung dan akan datang di Metropolitan Mall Bekasi.
               </p>
               </RevealSection>

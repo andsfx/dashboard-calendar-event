@@ -20,6 +20,8 @@ import { ApiError } from '../lib/rest';
 import { isPastParticipationCutoff } from '../utils/eventDateTime';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
+import { Card } from '../components/shadcn/card';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/shadcn/tabs';
 import { EMPTY_FORM, resolveBoothArea } from './TenantParticipationShared';
@@ -328,7 +330,7 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
   };
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -338,20 +340,21 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 pb-16 pt-10 outline-none sm:px-6">
-        <RevealSection as="div">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Khusus tenant Metmal Bekasi</p>
-          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--form outline-none">
+        <RevealSection as="div" className="public-intro">
+          <p className="mb-4 text-sm font-semibold text-[var(--wf-accent)]">Khusus tenant Metmal Bekasi</p>
+          <h1 className="public-title">
             Ikut meriahkan event lewat Open Booth &amp; Voucher Tenant
           </h1>
-          <p className="mt-3 text-sm leading-7 ui-text-secondary">
+          <p className="public-lead">
             Ajak lebih banyak pengunjung mampir ke gerai Anda. Daftarkan booth atau voucher promo gerai Anda pada event terjadwal di Metropolitan Mall Bekasi.
           </p>
         </RevealSection>
 
-        <RevealSection aria-labelledby="alur-title" className="mt-8 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
-          <h2 id="alur-title" className="font-display text-lg font-bold">Alur pengajuan</h2>
-          <ol className="mt-3 space-y-3 text-sm ui-text-secondary">
+        <section aria-labelledby="alur-title">
+          <Card className="public-card gap-0 p-6 ring-0 sm:p-8">
+          <h2 id="alur-title" className="font-display text-2xl font-bold">Alur pengajuan</h2>
+          <ol className="mt-5 space-y-4 text-sm leading-7 ui-text-secondary">
             <li className="flex gap-3">
               <span className="shrink-0 font-semibold tabular-nums">1</span>
               <span>Pilih event yang belum berjalan, lalu isi data booth atau voucher. Pendaftaran ditutup otomatis pada H-1 pukul 23.59 WIB sebelum hari H event.</span>
@@ -365,7 +368,8 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
               <span>Bila disetujui, booth dan voucher Anda tampil di halaman event dan tim menghubungi PIC lewat nomor yang dicantumkan.</span>
             </li>
           </ol>
-        </RevealSection>
+          </Card>
+        </section>
 
         {/* Kartu form dan kartu cek status sengaja TANPA wrapper reveal — konvensi
             repo, subtree interaktif tidak boleh di dalam RevealSection (gejala
@@ -373,9 +377,9 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(value === 'status' ? 'status' : 'daftar')}
-          className="mt-8"
+          className="mt-12 gap-0"
         >
-          <TabsList className="grid w-full grid-cols-2 bg-[var(--wf-board-2)]! sm:w-auto sm:grid-cols-2">
+          <TabsList className="grid h-auto min-h-12 w-full grid-cols-2 bg-[var(--wf-board-2)]! p-1.5 sm:w-auto sm:grid-cols-2">
             <TabsTrigger value="daftar" className="text-[var(--wf-ink)]! data-[state=active]:bg-[var(--wf-board)]! data-[state=active]:font-bold! data-[state=active]:text-[var(--wf-ink)]!">
               Daftar Partisipasi
             </TabsTrigger>
@@ -419,9 +423,7 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
         </Tabs>
       </main>
 
-      <footer className="border-t border-[var(--wf-rule)] py-8 text-center text-xs text-[var(--wf-ink-muted)]">
-        &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi &middot; Metland Coloring Life
-      </footer>
+      <PublicSiteFooter />
     </div>
   );
 }

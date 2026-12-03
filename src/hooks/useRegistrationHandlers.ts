@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
-import { CommunityRegistration, RegistrationStatus, DraftEventItem, ToastMessage } from '../types';
+import type { CommunityRegistration, RegistrationStatus, DraftEventItem, ToastMessage } from '../types';
 import { fetchCommunityRegistrations, updateRegistrationStatus } from '../utils/domainApi';
+import { REGISTRATION_SUPPORT_OPTIONS } from '../constants/registrationSupport';
 import { parseDateStrLocal, MONTH_NAMES } from '../utils/eventUtils';
 
 type ShowToast = (type: ToastMessage['type'], title: string, message: string) => void;
@@ -105,27 +106,36 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
     })() : { day: '', tanggal: '', month: '' };
 
     const orgName = registration.organizationName || registration.communityName;
+    const supportNeeds = registration.supportNeeds?.map(need =>
+      REGISTRATION_SUPPORT_OPTIONS.find(option => option.value === need)?.label || need,
+    ) || [];
+    const internalNote = [
+      `Dari pendaftaran: ${orgName} (${registration.id})`,
+      ...(supportNeeds.length ? [`Kebutuhan dukungan yang diajukan: ${supportNeeds.join(', ')}`] : []),
+    ].join('\n');
     const prefillData: Partial<DraftEventItem> = {
-      acara: orgName, lokasi: '', eo: orgName,
+      acara: orgName, lokasi: registration.preferredAreaName || '', eo: orgName,
       pic: registration.pic, phone: registration.phone,
       keterangan: registration.description || '',
       dateStr, day: dateMeta.day, tanggal: dateMeta.tanggal, month: dateMeta.month,
       jam: '', categories: [], category: 'Umum', priority: 'medium',
       eventModel: 'free', progress: 'draft',
-      internalNote: `Dari pendaftaran: ${orgName} (${registration.id})`,
+      internalNote,
+      ...(registration.preferredAreaId ? { areaId: registration.preferredAreaId } : {}),
     };
 
     setEditingDraft({
       id: '', rowIndex: 0,
       tanggal: prefillData.tanggal || '', dateStr: prefillData.dateStr || '',
       day: prefillData.day || '', jam: '',
-      acara: prefillData.acara || '', lokasi: '',
+      acara: prefillData.acara || '', lokasi: prefillData.lokasi || '',
       eo: prefillData.eo || '', pic: prefillData.pic || '',
       phone: prefillData.phone || '', keterangan: prefillData.keterangan || '',
       internalNote: prefillData.internalNote || '',
       month: prefillData.month || '', category: 'Umum', categories: [],
       priority: 'medium', eventModel: 'free', eventNominal: '', eventModelNotes: '',
       progress: 'draft', published: false, deleted: false,
+      ...(prefillData.areaId ? { areaId: prefillData.areaId } : {}),
       // Relasi asal disimpan sebagai kolom, bukan hanya teks internalNote:
       // publishDraft menyalinnya ke events.organization_id sehingga registrasi
       // langsung tampil "Sudah dijadwalkan" tanpa penautan manual.

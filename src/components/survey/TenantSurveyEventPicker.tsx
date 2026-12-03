@@ -11,11 +11,9 @@ import { Label } from '../shadcn/label';
 import { Empty, EmptyMedia, EmptyHeader, EmptyTitle, EmptyDescription } from '../shadcn/empty';
 
 function formatDate(d: string) {
-  try {
-    return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-  } catch {
-    return d;
-  }
+  const date = new Date(d);
+  if (Number.isNaN(date.getTime())) return d;
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export default function TenantSurveyEventPicker() {
@@ -58,9 +56,9 @@ export default function TenantSurveyEventPicker() {
   // Loading
   if (loading) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
         {[1, 2, 3].map(i => (
-          <div key={i} className="flex items-center gap-4 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4">
+          <div key={i} className="public-card flex items-center gap-4 p-5 sm:p-6">
             <div className="hidden h-12 w-1 shrink-0 animate-pulse rounded-full bg-[var(--wf-rule)] sm:block" />
             <div className="flex-1 space-y-2.5">
               <div className="h-4 w-3/4 animate-pulse rounded bg-[var(--wf-rule)]" />
@@ -85,7 +83,7 @@ export default function TenantSurveyEventPicker() {
       ? { box: 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30', tile: 'bg-amber-100 dark:bg-amber-900/50', icon: 'text-amber-500' }
       : { box: 'border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30', tile: 'bg-rose-100 dark:bg-rose-900/50', icon: 'text-rose-500' };
     return (
-      <div className={`flex flex-col items-center justify-center rounded-2xl border px-6 py-16 text-center ${tone.box}`}>
+      <div className={`flex flex-col items-center justify-center rounded-3xl border px-6 py-16 text-center ${tone.box}`}>
         <div className={`mb-4 flex h-16 w-16 items-center justify-center rounded-full ${tone.tile}`}>
           <AlertTriangle className={`h-8 w-8 ${tone.icon}`} />
         </div>
@@ -103,12 +101,12 @@ export default function TenantSurveyEventPicker() {
   }
 
   return (
-    <main id="konten-utama" tabIndex={-1} className="space-y-6 outline-none">
+    <div className="space-y-6 text-[var(--wf-ink)]">
       {/* Catatan konversi: sufiks `!` menaklukkan default primitif
           (h-8/px-2.5/border-input/bg-transparent/hover:bg-muted) yang urutannya
           lebih akhir di CSS; warna & ukuran asli --wf-* tetap dipakai. */}
       {/* Header description */}
-      <p className="text-sm leading-relaxed text-[var(--wf-ink-muted)]">
+      <p className="text-base leading-7 text-[var(--wf-ink-muted)]">
         Pilih event untuk menilai perubahan traffic dan penjualan tenant kamu.
       </p>
 
@@ -136,7 +134,7 @@ export default function TenantSurveyEventPicker() {
       </div>
 
       {/* Event list */}
-      <div className="space-y-2">
+      <div className="space-y-4">
         {filtered.map(ev => (
           /* Container-as-button — seluruh permukaan kartu adalah target klik dan
              membungkus judul + meta. shadcn `Button` ghost dengan chrome
@@ -149,7 +147,7 @@ export default function TenantSurveyEventPicker() {
             variant="ghost"
             onClick={() => navigate(`/tenant-survey/${ev.id}`)}
             aria-label={`Isi survey tenant untuk event ${ev.acara}, tanggal ${formatDate(ev.tanggal)}${ev.lokasi ? `, lokasi ${ev.lokasi}` : ''}${ev.eo ? `, penyelenggara ${ev.eo}` : ''}`}
-            className="group relative flex! h-auto! w-full! items-center justify-start! gap-4 whitespace-normal! rounded-xl border border-[var(--wf-rule)]! bg-[var(--wf-board)] p-4! text-left! font-normal! shadow-sm transition-[transform,border-color,box-shadow]! hover:border-[var(--wf-accent)]! hover:bg-[var(--wf-board)]! hover:shadow-md! hover:-translate-y-0.5 active:translate-y-0!"
+            className="group public-card relative flex! h-auto! w-full! items-center justify-start! gap-4 whitespace-normal! rounded-3xl! border-[var(--wf-rule)]! bg-[var(--wf-board)]! p-5! text-left! font-normal! transition-[transform,border-color,box-shadow]! hover:border-[var(--wf-accent)]! hover:bg-[var(--wf-board)]! hover:shadow-md! hover:-translate-y-0.5 active:translate-y-0! sm:p-6!"
           >
 
             {/* Status indicator bar */}
@@ -157,7 +155,7 @@ export default function TenantSurveyEventPicker() {
 
             {/* Content */}
             <div className="min-w-0 flex-1">
-              <span className="truncate text-sm font-semibold text-[var(--wf-ink)]">
+              <span className="break-words text-base font-bold leading-snug text-[var(--wf-ink)]">
                 {ev.acara}
               </span>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--wf-ink-muted)]">
@@ -197,7 +195,7 @@ export default function TenantSurveyEventPicker() {
 
       {/* No results */}
       {!loading && filtered.length === 0 && events.length > 0 && (
-        <Empty className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--wf-rule-strong)] px-6 py-12 text-center">
+        <Empty className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--wf-rule-strong)] px-6 py-12 text-center">
           <EmptyMedia>
             <Search className="h-8 w-8 opacity-60" aria-hidden="true" />
           </EmptyMedia>
@@ -218,6 +216,6 @@ export default function TenantSurveyEventPicker() {
           </Button>
         </Empty>
       )}
-    </main>
+    </div>
   );
 }

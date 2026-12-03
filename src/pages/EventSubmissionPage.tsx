@@ -11,6 +11,8 @@ import { validatePhone } from '../utils/validation';
 import { CATEGORY_COLORS } from '../utils/eventUtils';
 import { usePageMeta } from '../utils/pageMeta';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
+import { Card } from '../components/shadcn/card';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { Button } from '../components/shadcn/button';
 import { Input } from '../components/shadcn/input';
@@ -52,10 +54,10 @@ const EMPTY_FORM: FormState = {
   honeypot: '',
 };
 
-const inputClass = 'w-full rounded-xl border bg-[var(--wf-board-2)]! px-3 py-2 text-sm outline-none transition ui-focus-ring h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]!';
+const inputClass = 'min-h-[50px] w-full rounded-[var(--radius-control)] border bg-[var(--wf-board-2)]! px-4 py-3 text-base outline-none transition ui-focus-ring h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]!';
 const okInput = 'border-[var(--wf-rule-control)]! focus-visible:border-[var(--wf-accent)]!';
 const errInput = 'border-red-500! focus-visible:border-red-600! dark:focus-visible:border-red-300!';
-const labelClass = 'mb-1 block! text-xs font-semibold leading-normal text-[var(--wf-ink-muted)]';
+const labelClass = 'mb-2 block! text-sm font-semibold leading-normal text-[var(--wf-ink-muted)]';
 
 export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
   usePageMeta({
@@ -154,7 +156,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
   };
 
   return (
-    <div className="events-landing min-h-screen overflow-x-clip bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -164,14 +166,14 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12 outline-none">
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--form outline-none">
         {submitted ? (
-          <div className="rounded-[2rem] border border-[var(--border-subtle)] bg-[var(--wf-board)] px-6 py-10 text-center shadow-[var(--shadow-card-soft)] sm:px-10  ">
+          <Card className="public-form-card items-center gap-0 text-center ring-0">
             <RevealSection as="div" refreshKey={submittedName}>
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/40">
               <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
             </div>
-            <h1 className="mt-5 font-display text-2xl font-bold text-[var(--wf-ink)]">
+            <h1 className="public-title mt-5">
               Pengajuan terkirim!
             </h1>
             {submittedName && (
@@ -200,23 +202,24 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
                 Jadwal event
               </Link>
             </div>
-          </div>
+          </Card>
         ) : (
           <>
-            <RevealSection as="div" className="mb-7">
+            <RevealSection as="div" className="public-intro">
               <img src={mallLogo} alt="Logo Metropolitan Mall Bekasi" className="mb-4 h-10 w-auto" />
-              <h1 className="font-display text-2xl font-bold leading-tight text-[var(--wf-ink)] sm:text-3xl">
+              <h1 className="public-title">
                 Ajukan event di Metmal Bekasi
               </h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--wf-ink-muted)]">
+              <p className="public-lead">
                 Punya acara bazar, workshop, pameran, atau kegiatan komunitas? Kirim pengajuanmu. Tim Marcomm kami akan meninjau dan menghubungimu.
               </p>
             </RevealSection>
 
+            <Card className="public-form-card gap-0 overflow-visible ring-0">
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-[2rem] border border-[var(--border-subtle)] bg-[var(--wf-board)] p-5 shadow-[var(--shadow-card-soft)] sm:p-7  "
+              className="min-w-0"
             >
               {/* Honeypot — tersembunyi dari manusia, isian bot drop diam-diam */}
               <div className="sr-only" aria-hidden="true">
@@ -231,7 +234,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-6 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <Label htmlFor="sub-acara" className={labelClass}>
                     Nama acara <span className="text-red-500" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span>
@@ -364,7 +367,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
                     id="sub-category"
                     value={form.category}
                     onChange={e => setField('category', e.target.value)}
-                    className="w-full [&>select]:h-auto [&>select]:rounded-xl [&>select]:border-[var(--wf-rule-control)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-2 [&>select]:pl-3 [&>select]:focus-visible:border-[var(--wf-accent)]!"
+                    className="w-full [&>select]:h-auto [&>select]:min-h-[50px] [&>select]:rounded-[var(--radius-control)] [&>select]:border-[var(--wf-rule-control)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:text-base [&>select]:focus-visible:border-[var(--wf-accent)]!"
                   >
                     <option value="">Pilih kategori</option>
                     {Object.keys(CATEGORY_COLORS).map(cat => (
@@ -419,9 +422,11 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
                 Data PIC dan nomor HP hanya dipakai tim Marcomm untuk meninjau pengajuan ini.
               </p>
             </form>
+            </Card>
           </>
         )}
       </main>
+      <PublicSiteFooter />
     </div>
   );
 }

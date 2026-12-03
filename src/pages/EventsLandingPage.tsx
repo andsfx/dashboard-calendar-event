@@ -69,12 +69,13 @@ import { SCHEDULE_SECTION_OPTIONS } from '../components/pdf/pdfSectionOptions';
 import { CategoryBadges } from '../components/ui/CategoryBadges';
 import { HighlightEventCard } from './EventsLandingCards';
 import { EventsErrorState, EventsRailSection } from './EventsRailSection';
-import { EventsCalendarSection, EventsCtaSection, EventsFooter } from './EventsPageSections';
+import { EventsCalendarSection, EventsCtaSection } from './EventsPageSections';
 import { EventsHeroSection, EventsHeroSupport } from './EventsHeroSection';
 import { EventsFilterBar } from './EventsFilterBar';
 import { CalendarView } from '../components/views/CalendarView';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { CalendarSyncDialog } from '../components/events/CalendarSyncDialog';
 
 /** Anchor milik halaman ini; label dan tujuan tidak ditulis ulang di header. */
@@ -455,7 +456,7 @@ export function EventsLandingPage({
   };
 
   return (
-    <div className="events-landing min-h-screen overflow-x-clip bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page events-landing min-h-screen overflow-x-clip bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       <a
         href="#calendar"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -545,7 +546,7 @@ export function EventsLandingPage({
         <EventsCtaSection />
       </main>
 
-        <EventsFooter />
+        <PublicSiteFooter />
 
       <CalendarSyncDialog
         isOpen={isCalendarSyncOpen}

@@ -5,7 +5,9 @@ import { NewsArticle } from '../types';
 import { fetchNewsArticles } from '../utils/domainApi';
 import { thumbUrl } from '../utils/imageOptim';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { Button } from '../components/shadcn/button';
+import { Card } from '../components/shadcn/card';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { usePageMeta } from '../utils/pageMeta';
 
@@ -46,7 +48,7 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
   }, [retryCount]);
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       {/* Header */}
       <a
         href="#konten-utama"
@@ -57,26 +59,26 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 outline-none">
+      <main id="konten-utama" tabIndex={-1} className="public-main outline-none">
         {/* Page title */}
-        <RevealSection as="div" className="mb-10" refreshKey={articles.length}>
+        <RevealSection as="div" className="public-intro" refreshKey={articles.length}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Berita</h1>
-            <p className="mt-2 text-base text-[var(--wf-ink-muted)]">Kabar dan informasi terbaru dari Metropolitan Mall Bekasi</p>
+            <h1 className="public-title break-words">Berita</h1>
+            <p className="public-lead">Kabar dan informasi terbaru dari Metropolitan Mall Bekasi</p>
           </div>
         </RevealSection>
 
         {/* Loading skeleton */}
         {isLoading && (
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="animate-pulse rounded-2xl bg-[var(--wf-board)] shadow-sm ">
-                <div className="aspect-[16/9] rounded-t-2xl bg-[var(--wf-rule)]" />
-                <div className="p-4">
+              <Card key={i} className="public-card animate-pulse gap-0 rounded-3xl py-0 ring-0">
+                <div className="aspect-[16/9] bg-[var(--wf-rule)]" />
+                <div className="p-5 sm:p-6">
                   <div className="h-4 w-3/4 rounded bg-[var(--wf-rule)]" />
                   <div className="mt-2 h-3 w-1/2 rounded bg-[var(--wf-board-2)]" />
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
@@ -93,7 +95,7 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
               type="button"
               variant="ghost"
               onClick={() => setRetryCount(c => c + 1)}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent)]! h-auto border-0 rounded-full! active:translate-y-0! hover:text-[var(--wf-accent-ink)]!"
+              className="ui-focus-ring mt-6 inline-flex min-h-11 items-center gap-2 whitespace-normal! rounded-[var(--radius-control)]! bg-[var(--wf-accent)] px-5 py-3 text-sm font-medium text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)]! h-auto border-0 active:translate-y-0! hover:text-[var(--wf-accent-ink)]!"
             >
               <RefreshCw className="size-4" />
               Coba lagi
@@ -114,13 +116,13 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
 
         {/* Article grid — kartu berisi <Link>, jadi di luar subtree reveal. */}
         {!isLoading && !fetchError && articles.length > 0 && (
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article) => (
               <Link
                 key={article.id}
                 to={`/news/${article.slug}`}
                 data-reveal-item
-                className="group overflow-hidden rounded-2xl bg-[var(--wf-board)] shadow-sm transition hover:shadow-lg "
+                className="public-card ui-focus-ring group flex min-w-0 flex-col overflow-hidden transition-shadow hover:shadow-lg"
               >
                 <div className="relative aspect-[16/9] overflow-hidden bg-[var(--wf-board-2)]">
                   {article.coverImageUrl ? (
@@ -129,6 +131,8 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
                       alt={article.title}
                       className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.05] motion-reduce:transform-none"
                       loading="lazy"
+                      width={640}
+                      height={360}
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center bg-[var(--wf-board-2)]">
@@ -136,13 +140,13 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
                     </div>
                   )}
                 </div>
-                <div className="p-4">
-                  <p className="text-sm font-semibold text-[var(--wf-ink)] line-clamp-1">{article.title}</p>
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <h2 className="break-words text-xl font-bold leading-snug text-[var(--wf-ink)] line-clamp-3">{article.title}</h2>
                   {article.excerpt && (
-                    <p className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)] line-clamp-2">{article.excerpt}</p>
+                    <p className="mt-3 break-words text-sm leading-6 text-[var(--wf-ink-muted)] line-clamp-3">{article.excerpt}</p>
                   )}
-                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--wf-ink-muted)]">
-                    {article.author && <span>{article.author}</span>}
+                  <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-4 text-xs leading-5 text-[var(--wf-ink-muted)]">
+                    {article.author && <span className="break-words">{article.author}</span>}
                     {article.author && (article.publishedAt || article.createdAt) && <span>·</span>}
                     <span>{formatNewsDate(article.publishedAt || article.createdAt)}</span>
                   </div>
@@ -153,9 +157,7 @@ export function NewsIndexPage({ isDark, onToggleDark }: Props) {
         )}
       </main>
 
-      <footer className="border-t border-[var(--wf-rule)] py-8 text-center text-xs text-[var(--wf-ink-muted)]">
-        &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi &middot; Metland Coloring Life
-      </footer>
+      <PublicSiteFooter />
     </div>
   );
 }

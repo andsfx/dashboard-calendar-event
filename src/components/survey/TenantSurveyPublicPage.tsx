@@ -35,10 +35,10 @@ function PageShell({ children }: { children: ReactNode }) {
     <main
       id="konten-utama"
       tabIndex={-1}
-      className="min-h-dvh scroll-smooth bg-[var(--wf-board-2)] outline-none"
+      className="public-page min-h-dvh scroll-smooth bg-[var(--wf-page)] text-[var(--wf-ink)] outline-none"
     >
-      <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        <div className="mb-6 flex items-center justify-between">
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link
             to="/tenant-survey"
             className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--wf-accent)] transition-colors hover:text-[var(--wf-accent)]"
@@ -232,7 +232,7 @@ export default function TenantSurveyPublicPage() {
   if (loading) {
     return (
       <PageShell>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-12">
+        <div className="public-card flex flex-col items-center justify-center px-6 py-12 sm:px-8">
           <Loader2 className="h-8 w-8 animate-spin text-[var(--wf-accent)]" />
           <p className="mt-3 text-sm text-[var(--wf-ink-muted)]">Memuat survei…</p>
         </div>
@@ -243,11 +243,11 @@ export default function TenantSurveyPublicPage() {
   if (error || !event) {
     return (
       <PageShell>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-800 dark:bg-red-950/30">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-red-200 bg-red-50 p-6 text-center sm:p-8 dark:border-red-800 dark:bg-red-950/30">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/50">
             <AlertTriangle className="h-8 w-8 text-red-500" />
           </div>
-          <h2 className="text-lg font-bold text-[var(--wf-ink)]">Event tidak ditemukan</h2>
+          <h1 className="text-lg font-bold text-[var(--wf-ink)]">Event tidak ditemukan</h1>
           <p className="mt-2 text-sm text-[var(--wf-ink-muted)]">
             {error || 'Event yang kamu cari tidak tersedia.'}
           </p>
@@ -267,11 +267,11 @@ export default function TenantSurveyPublicPage() {
   if (surveyClosed) {
     return (
       <PageShell>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-8 text-center">
+        <div className="public-card flex flex-col items-center justify-center p-6 text-center sm:p-8">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wf-board-2)]">
             <Shield className="h-8 w-8 text-[var(--wf-ink-muted)]" />
           </div>
-          <h2 className="text-lg font-bold text-[var(--wf-ink)]">Survei ditutup</h2>
+          <h1 className="text-lg font-bold text-[var(--wf-ink)]">Survei ditutup</h1>
           <p className="mt-2 max-w-md text-sm text-[var(--wf-ink-muted)]">
             Penilaian mandiri tenant untuk event
             <span className="mx-1 font-semibold text-[var(--wf-accent)]">
@@ -295,13 +295,13 @@ export default function TenantSurveyPublicPage() {
   if (alreadySubmitted || formStatus === 'duplicate') {
     return (
       <PageShell>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center dark:border-amber-800 dark:bg-amber-950/30">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center sm:p-8 dark:border-amber-800 dark:bg-amber-950/30">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/50">
             <CheckCircle2 className="h-8 w-8 text-amber-500" />
           </div>
-          <h2 className="text-lg font-bold text-[var(--wf-ink)]">
+          <h1 className="text-lg font-bold text-[var(--wf-ink)]">
             Kamu sudah mengisi survei
-          </h2>
+          </h1>
           <p className="mt-2 max-w-md text-sm text-[var(--wf-ink-muted)]">
             Kamu sudah pernah mengirim penilaian mandiri untuk event
             <span className="mx-1 font-semibold text-[var(--wf-accent)]">
@@ -320,11 +320,11 @@ export default function TenantSurveyPublicPage() {
   if (formStatus === 'success') {
     return (
       <PageShell>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center dark:border-emerald-800 dark:bg-emerald-950/30">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-emerald-200 bg-emerald-50 p-6 text-center sm:p-8 dark:border-emerald-800 dark:bg-emerald-950/30">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/50">
             <CheckCircle2 className="h-8 w-8 text-emerald-500" />
           </div>
-          <h2 className="text-lg font-bold text-[var(--wf-ink)]">Survei terkirim!</h2>
+          <h1 className="text-lg font-bold text-[var(--wf-ink)]">Survei terkirim!</h1>
           <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">
             Terima kasih telah mengirimkan penilaian mandiri untuk event
           </p>
@@ -350,15 +350,15 @@ export default function TenantSurveyPublicPage() {
   if (formStatus === 'error') {
     return (
       <PageShell>
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-800 dark:bg-red-950/30">
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-red-200 bg-red-50 p-6 text-center sm:p-8 dark:border-red-800 dark:bg-red-950/30">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/50">
             <AlertTriangle className="h-8 w-8 text-red-500" />
           </div>
-          <h2 className="text-lg font-bold text-[var(--wf-ink)]">Terjadi kesalahan</h2>
+          <h1 className="text-lg font-bold text-[var(--wf-ink)]">Terjadi kesalahan</h1>
           <p className="mt-2 max-w-md text-sm text-[var(--wf-ink-muted)]">
             {submitError}
           </p>
-          <div className="mt-6 flex gap-3">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button
               type="button"
               variant="ghost"
@@ -410,10 +410,10 @@ export default function TenantSurveyPublicPage() {
     <main
       id="konten-utama"
       tabIndex={-1}
-      className="min-h-dvh scroll-smooth bg-[var(--wf-board-2)] outline-none"
+      className="public-page min-h-dvh scroll-smooth bg-[var(--wf-page)] text-[var(--wf-ink)] outline-none"
     >
-      <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        <div className="mb-6 flex items-center justify-between">
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link
             to="/tenant-survey"
             className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--wf-accent)] transition-colors hover:text-[var(--wf-accent)]"
@@ -427,7 +427,7 @@ export default function TenantSurveyPublicPage() {
         </div>
 
       {/* Event banner */}
-      <div className="mb-6 rounded-2xl border border-[var(--wf-accent)]/40 bg-[var(--wf-accent-soft)] p-4">
+      <div className="mb-8 rounded-3xl border border-[var(--wf-accent)]/40 bg-[var(--wf-accent-soft)] p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--wf-accent-soft)]">
             <ClipboardCheck className="h-6 w-6 text-[var(--wf-accent)]" />
@@ -436,7 +436,7 @@ export default function TenantSurveyPublicPage() {
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--wf-accent)]">
               Penilaian mandiri tenant
             </span>
-            <h1 className="mt-0.5 break-words text-lg font-bold leading-snug text-[var(--wf-accent)]">
+            <h1 className="mt-1 break-words font-display text-2xl font-extrabold leading-tight text-[var(--wf-ink)] sm:text-3xl">
               {event.acara}
             </h1>
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--wf-accent)]">
@@ -461,7 +461,7 @@ export default function TenantSurveyPublicPage() {
       </div>
 
       {/* Section stepper */}
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-3">
+        <div className="mb-6 grid grid-cols-3 gap-2 rounded-3xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4 sm:p-5">
           {[
             { num: 1, label: 'Informasi tenant', filled: !!(selectedTenant && formData.lokasi_zona && formData.kategori) },
             { num: 2, label: 'Evaluasi', filled: !!(formData.kenaikan_traffic && formData.kenaikan_sales) },
@@ -501,7 +501,7 @@ export default function TenantSurveyPublicPage() {
         )}
 
         {/* Section 1: Informasi Tenant */}
-        <section className="rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4">
+        <section className="public-form-card">
           <h2 className="mb-1 text-sm font-bold text-[var(--wf-ink)]">
             Bagian 1: Informasi tenant
           </h2>
@@ -656,7 +656,7 @@ export default function TenantSurveyPublicPage() {
         </section>
 
         {/* Section 2: Evaluasi Traffic & Sales */}
-        <section className="rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4">
+        <section className="public-form-card">
           <h2 className="mb-1 text-sm font-bold text-[var(--wf-ink)]">
             Bagian 2: Evaluasi kunjungan dan penjualan
           </h2>
@@ -687,7 +687,7 @@ export default function TenantSurveyPublicPage() {
         </section>
 
         {/* Section 3: Umpan Balik */}
-        <section className="scroll-mb-28 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-4 sm:scroll-mb-0">
+        <section className="public-form-card scroll-mb-28 sm:scroll-mb-0">
           <h2 className="mb-1 text-sm font-bold text-[var(--wf-ink)]">
             Bagian 3: Umpan balik
           </h2>

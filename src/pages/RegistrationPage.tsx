@@ -1,5 +1,6 @@
 import { RegistrationForm } from '../components/community/CommunityRegistrationForm';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { usePageMeta } from '../utils/pageMeta';
 
@@ -20,7 +21,7 @@ export function RegistrationPage({ isDark, onToggleDark }: Props) {
   });
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -29,10 +30,10 @@ export function RegistrationPage({ isDark, onToggleDark }: Props) {
       </a>
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 pb-16 sm:px-6 outline-none">
-        <RevealSection as="div" className="pt-10">
-          <h1 className="text-3xl font-bold tracking-tight text-[var(--wf-ink)] sm:text-4xl">Ajukan acaramu di Metmal Bekasi</h1>
-          <p className="mt-3 text-sm leading-7 ui-text-secondary">
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--form outline-none">
+        <RevealSection as="div" className="public-intro">
+          <h1 className="public-title">Ajukan acaramu di Metmal Bekasi</h1>
+          <p className="public-lead">
             Isi formulir ini untuk mengajukan konsep dan preferensi tanggalmu. Terbuka untuk semua komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi. Tim kami akan meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja sebelum jadwal resmi dikunci.
           </p>
         </RevealSection>
@@ -40,14 +41,12 @@ export function RegistrationPage({ isDark, onToggleDark }: Props) {
         {/* Form sengaja DI LUAR RevealSection — konvensi repo: subtree
             interaktif tidak boleh di dalam wrapper reveal (gejala fokus
             hilang saat tween; lihat TenantCollaborationPage). */}
-        <div className="mt-8">
+        <div>
           <RegistrationForm />
         </div>
       </main>
 
-      <footer className="border-t border-[var(--wf-rule)] py-8 text-center text-xs text-[var(--wf-ink-muted)]">
-        &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi &middot; Metland Coloring Life
-      </footer>
+      <PublicSiteFooter />
     </div>
   );
 }

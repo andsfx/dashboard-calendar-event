@@ -5,9 +5,10 @@ import type {
   LetterDocument, GeneratedLetter, LetterDocType,
   TenantSurveyAnalytics, TenantSurveyEventAnalytics,
   TenantSurveyMonthlyTrend,
-  CommunityDirectoryOrganization, OrganizationType,
+  CommunityDirectoryOrganization, OrganizationType, RegistrationSupportNeed,
 } from '../../types';
 import { normalizeLetterData, readDocType } from '../../lib/letterDocType';
+import { REGISTRATION_SUPPORT_OPTIONS } from '../../constants/registrationSupport';
 
 // ─── Visitor Survey (kepuasan pengunjung/EO) ─────────────────────
 
@@ -90,6 +91,13 @@ export async function fetchCommunityRegistrations(): Promise<CommunityRegistrati
       proposalFileUrl: String(r.proposal_file_url || ''),
       proposalFileName: String(r.proposal_file_name || ''),
       proposalFileSize: typeof r.proposal_file_size === 'number' ? r.proposal_file_size : 0,
+      preferredAreaId: typeof r.preferred_area_id === 'string' ? r.preferred_area_id : null,
+      ...(typeof r.preferred_area_name === 'string' ? { preferredAreaName: r.preferred_area_name } : {}),
+      supportNeeds: Array.isArray(r.support_needs)
+        ? [...new Set(r.support_needs.filter((need): need is RegistrationSupportNeed =>
+          typeof need === 'string' && REGISTRATION_SUPPORT_OPTIONS.some(option => option.value === need),
+        ))]
+        : [],
     };
   });
 }
@@ -166,6 +174,8 @@ export async function submitCommunityRegistration(data: {
   typeSpecificData?: Record<string, string | number>;
   proposalFileUrl?: string; proposalFileName?: string; proposalFileSize?: number;
   proposalMimeType?: string;
+  preferredAreaId?: string | null;
+  supportNeeds?: RegistrationSupportNeed[];
 }): Promise<{ id: string }> {
   try {
     const result = await apiPost<{ success: boolean; error?: string; id?: string }>('/registrations', {
@@ -180,6 +190,8 @@ export async function submitCommunityRegistration(data: {
       proposal_file_name: data.proposalFileName || '',
       proposal_file_size: data.proposalFileSize || 0,
       proposal_mime_type: data.proposalMimeType || '',
+      preferred_area_id: data.preferredAreaId || null,
+      support_needs: data.supportNeeds || [],
     });
     if (!result.success) throw new ApiError(result.error || 'Gagal mendaftar');
     return { id: result.id || '' };

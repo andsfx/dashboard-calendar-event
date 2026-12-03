@@ -1,5 +1,7 @@
-/* Palette and geometry are scoped to the landing page, not shared routes. */
-.community-landing {
+/* Palette and geometry are scoped to public surfaces. Dashboard routes keep
+ * their own --wf-* tokens; `.public-page` is applied only by public pages. */
+.community-landing,
+.public-page {
   --surface-base: #fafaf8;
   --surface-warm: #f2f1ec;
   --surface-tint: #eaf6f6;
@@ -32,7 +34,8 @@
   --wf-cta: var(--wf-accent);
 }
 
-.dark .community-landing {
+.dark .community-landing,
+.dark .public-page {
   --wf-page: inherit;
   --wf-board: inherit;
   --wf-board-2: inherit;
@@ -58,19 +61,22 @@
   --wf-cta: inherit;
 }
 
-.community-landing > header {
+.community-landing > header,
+.public-page .ui-dashboard-chrome {
   background: color-mix(in srgb, var(--surface-base) 90%, transparent);
   border-color: var(--border-subtle);
   backdrop-filter: blur(12px);
   box-shadow: var(--wf-shadow);
 }
 
-.community-landing > header .ui-btn-primary {
+.community-landing > header .ui-btn-primary,
+.public-page .ui-dashboard-chrome .ui-btn-primary {
   background: var(--wf-cta);
   color: var(--wf-accent-ink);
 }
 
-.community-landing > header .ui-btn-primary:hover {
+.community-landing > header .ui-btn-primary:hover,
+.public-page .ui-dashboard-chrome .ui-btn-primary:hover {
   background: var(--wf-accent-hover);
 }
 
@@ -79,18 +85,121 @@
   color: var(--text-on-deep);
 }
 
-.community-landing .community-footer {
+.community-landing .community-footer,
+.public-page .public-footer {
   background: var(--surface-footer);
   color: var(--text-on-deep);
 }
 
-.community-landing .ui-focus-ring:focus-visible {
+.public-page .public-footer-cta {
+  background: var(--surface-deep);
+  color: var(--text-on-deep);
+}
+
+.public-page .public-footer-cta :is(h2, h3) {
+  color: #ffffff;
+}
+
+.public-page .public-footer-cta .ui-focus-ring:focus-visible {
+  outline-color: var(--text-on-deep);
+}
+
+.public-page .public-footer :is(h2, h3, a) {
+  color: inherit;
+}
+
+.community-landing .ui-focus-ring:focus-visible,
+.public-page .ui-focus-ring:focus-visible {
   outline: 3px solid var(--wf-accent);
   outline-offset: 3px;
 }
 
-.community-landing :is(.community-final-cta, .community-footer) .ui-focus-ring:focus-visible {
+.community-landing :is(.community-final-cta, .community-footer) .ui-focus-ring:focus-visible,
+.public-page .public-footer .ui-focus-ring:focus-visible {
   outline-color: var(--text-on-deep);
+}
+
+/* Public page rhythm shared by the non-landing routes. */
+.public-page .public-main {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 4vw, 4.5rem) 1rem;
+}
+
+.public-page .public-main--reading,
+.public-page .public-main--form {
+  max-width: 56rem;
+}
+
+.public-page .public-main--document {
+  padding-block: 1.5rem 1rem;
+}
+
+.public-page .public-intro {
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.public-page .public-title {
+  max-width: 18ch;
+  color: var(--wf-ink);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.public-page .public-lead {
+  max-width: 65ch;
+  margin-top: 1rem;
+  color: var(--wf-ink-muted);
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.public-page .public-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  background: var(--surface-card);
+  box-shadow: var(--wf-shadow);
+}
+
+.public-page .public-form-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.5rem;
+  background: var(--surface-card);
+  padding: 1.25rem;
+  box-shadow: var(--wf-shadow);
+}
+
+.public-results > .ui-dashboard-page {
+  background: var(--wf-page);
+}
+
+.public-results .ui-dashboard-chrome {
+  border-color: var(--wf-rule);
+  background: var(--wf-board);
+}
+
+.public-results .dashboard-section > section {
+  border-radius: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .public-page .public-main {
+    padding-inline: 1.5rem;
+  }
+
+  .public-page .public-form-card {
+    padding: 2rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .public-page .public-main {
+    padding-inline: 2rem;
+  }
 }
 
 .community-landing #gallery {

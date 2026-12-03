@@ -108,10 +108,14 @@ export interface HolidayItem {
 }
 
 export type OrganizationType = 'community' | 'school' | 'company' | 'eo' | 'campus' | 'government' | 'ngo' | 'other';
+export type RegistrationSupportNeed = 'promotion' | 'tenant_collaboration' | 'sponsor_connection';
 
 export type RegistrationStatus = 'pending' | 'reviewed' | 'approved' | 'rejected';
 
 export interface CommunityRegistration {
+  preferredAreaId?: string | null;
+  preferredAreaName?: string;
+  supportNeeds?: RegistrationSupportNeed[];
   id: string;
   communityName: string;
   communityType: string;
