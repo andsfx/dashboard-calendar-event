@@ -19,7 +19,6 @@
   --wf-accent-soft: var(--surface-tint);
   --wf-tint: var(--surface-tint);
   --wf-shadow: 0 4px 20px -6px rgba(17, 24, 39, 0.05);
-  --public-header-height: 5rem;
 }
 
 .community-landing :is(#upcoming-events, #areas, #faq) {
@@ -64,10 +63,6 @@
   border-color: var(--border-subtle);
   backdrop-filter: blur(12px);
   box-shadow: var(--wf-shadow);
-}
-
-.community-landing > header > div:first-child {
-  height: var(--public-header-height);
 }
 
 .community-landing > header .ui-btn-primary {
@@ -127,8 +122,3 @@
   border-color: var(--wf-rule);
 }
 
-@media (min-width: 64rem) {
-  .community-landing > header > div:first-child {
-    padding-inline: 2rem;
-  }
-}
