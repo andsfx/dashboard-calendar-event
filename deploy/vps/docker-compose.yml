@@ -101,7 +101,9 @@ services:
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-}
       AI_CACHE_TTL_MS: ${AI_CACHE_TTL_MS:-}
     volumes:
-      # Repo root (server/ + file JS bersama yang di-import, mis. api/_lib) — ro.
+      # Repo root di-mount read-only agar server/ + metadata npm (package.json/
+      # package-lock.json, dipakai npm ci di volume node_modules) tersedia.
+      # dist/ TIDAK dipakai api — static SPA disajikan nginx (:139).
       - ../../:/srv/app:ro
       # node_modules terpisah agar instalasi container bersih Linux/alpine.
       - node_modules:/srv/app/node_modules

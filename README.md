@@ -295,7 +295,7 @@ npm run test:audit
 npm run test:audit:a11y
 ```
 
-Unit (vitest) men-cover domain guards: status derive, publish Draft, permission matrix, letter no-GAS, schedule PDF filter, mapper REST tenant, dsb. Suite penuh: **118 file / 960 tes** (verifikasi 2026-10-16).
+Unit (vitest) men-cover domain guards: status derive, publish Draft, permission matrix, letter no-GAS, schedule PDF filter, mapper REST tenant, dsb. Suite penuh: **218 file / 1729 tes** (verifikasi 2026-12-04).
 
 ## Domain docs (bahasa bersama)
 
