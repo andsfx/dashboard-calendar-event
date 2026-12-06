@@ -667,9 +667,10 @@ export function ExhibitionManager({
                                   aria-label={`Hapus slot ${slot.slotDate}`}
                                   onClick={async () => {
                                     const ok = await onConfirm({
-                                      title: 'Hapus slot tanggal?',
-                                      message: 'Slot yang sudah dipakai pengajuan tidak bisa dihapus. Tutup slotnya lewat tombol Ubah.',
+                                      title: 'Hapus slot ini?',
+                                      message: 'Slot yang belum dipakai pengajuan langsung terhapus. Slot yang sudah dipakai tidak terhapus. Tutup slot itu lewat Ubah, lalu ubah Status slot menjadi Ditutup.',
                                       subject: slot.slotDate,
+                                      confirmLabel: 'Hapus slot',
                                     });
                                     if (!ok) return;
                                     try {

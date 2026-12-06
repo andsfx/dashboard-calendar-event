@@ -136,7 +136,7 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 - **React 19** + **TypeScript**
 - **Vite 6** — build tool
 - **Tailwind CSS v4** — styling
-- **Material Web 3** (`@material/web`) — komponen UI dashboard admin (wrapper bertipe di `src/components/md/`); permukaan publik tetap Tailwind
+- **shadcn/ui** — komponen UI seluruh app (dashboard, halaman publik, formulir, chrome publik) di `src/components/shadcn/`
 - **React Router v7** — routing (route lazy per halaman)
 - **Lucide React** — ikon
 - **date-fns** — manipulasi tanggal
@@ -231,7 +231,7 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 ### Admin Mode
 
 - Login **email + password** (backend VPS, bcrypt + JWT cookie HttpOnly).
-- **Demo mode** — akun peragaan read-only; seluruh permukaan dashboard terlihat, semua mutasi ditegakkan backend (`READ_ONLY_ACTIONS`).
+- **Demo mode** — akun peragaan read-only. Menu dan kartu **Insight Cerdas** tidak ditampilkan; semua mutasi ditegakkan backend (`READ_ONLY_ACTIONS`).
 
 ---
 
@@ -295,7 +295,7 @@ npm run test:audit
 npm run test:audit:a11y
 ```
 
-Unit (vitest) men-cover domain guards: status derive, publish Draft, permission matrix, letter no-GAS, schedule PDF filter, mapper REST tenant, dsb. Suite penuh: **118 file / 960 tes** (verifikasi 2026-10-16).
+Unit (vitest) men-cover domain guards: status derive, publish Draft, permission matrix, letter no-GAS, schedule PDF filter, mapper REST tenant, dsb. Suite penuh: **218 file / 1729 tes** (verifikasi 2026-12-04).
 
 ## Domain docs (bahasa bersama)
 
@@ -338,7 +338,6 @@ Stack produksi — SPA deploy ke Vercel (project `metmal-community-hub`); backen
 src/
 ├── pages/          # Komponen level-route (publik + login), 1 file = 1 rute lazy
 ├── components/     # Komponen — semua berkelompok, tanpa file flat di akar
-│   ├── md/         # Wrapper bertipe Material Web 3 (button, dialog, chip, …)
 │   ├── admin/      # Superadmin (user, activity log, analytics, pameran) + antrean tenant
 │   ├── community/  # Community hub + registrasi
 │   ├── dashboard/  # Shell, sidebar, navigasi, modul dashboard, panel Insight Cerdas

@@ -41,6 +41,7 @@ export interface PublicSiteHeaderProps {
    * kelompok `Di halaman ini` di panel menu.
    */
   sectionLinks?: ReadonlyArray<PublicSectionLink>;
+  primaryNavigation?: 'pages' | 'sections';
 }
 
 /**
@@ -56,6 +57,7 @@ export function PublicSiteHeader({
   onToggleDark,
   actions,
   sectionLinks,
+  primaryNavigation = 'pages',
 }: PublicSiteHeaderProps): JSX.Element {
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -125,7 +127,7 @@ export function PublicSiteHeader({
         </Link>
 
         <nav aria-label="Navigasi utama" className="hidden shrink-0 items-center gap-1 lg:flex">
-          {PUBLIC_PRIMARY_LINKS.map((link) => {
+          {primaryNavigation === 'pages' && PUBLIC_PRIMARY_LINKS.map((link) => {
             const active = isPublicNavActive(pathname, link.to);
             return (
               <Link
@@ -154,7 +156,7 @@ export function PublicSiteHeader({
             onOpenChange={(next) => setOpenMenu(next ? 'Jelajahi' : null)}
           />
           {hasSectionLinks && (
-            <div className="flex shrink-0 items-center gap-1">
+            <div className={`flex shrink-0 items-center gap-1${primaryNavigation === 'sections' ? ' -order-1' : ''}`}>
               {sectionLinks.map((link) => (
                 <a
                   key={link.href}
@@ -219,7 +221,7 @@ export function PublicSiteHeader({
           <nav
             id="public-site-nav"
             aria-label="Navigasi menu"
-            className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-2 shadow-[0_18px_45px_rgba(22,33,27,0.14)]  "
+            className="max-h-[calc(100dvh-var(--public-header-height,4rem))] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-2 shadow-[0_18px_45px_rgba(22,33,27,0.14)]"
           >
             <div className="flex flex-col">
               {PUBLIC_PRIMARY_LINKS.map((link, index) => {

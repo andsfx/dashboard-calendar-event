@@ -11,6 +11,7 @@ import { DOC_SECTIONS, type DocFeature } from '../data/featureDocs';
 import { usePageMeta } from '../utils/pageMeta';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { Button } from '../components/shadcn/button';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { Input } from '../components/shadcn/input';
 import { Label } from '../components/shadcn/label';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
@@ -120,7 +121,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
   const isFiltering = Boolean(query) || audience !== 'semua';
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -130,10 +131,10 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 outline-none sm:px-6 sm:py-12">
-        <RevealSection as="div" className="mb-8 max-w-3xl">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Panduan fitur</h1>
-          <p className="mt-3 text-base leading-7 text-[var(--wf-ink-muted)]">
+      <main id="konten-utama" tabIndex={-1} className="public-main outline-none">
+        <RevealSection as="div" className="public-intro max-w-3xl">
+          <h1 className="public-title">Panduan fitur</h1>
+          <p className="public-lead">
             Penjelasan dan tutorial singkat untuk setiap fitur Metropolitan Mall Bekasi: dari mencari jadwal event
             dan mendaftar sebagai komunitas, sampai mengelola dashboard sebagai admin. Pilih "Saya melihat sebagai"
             untuk menyaring sesuai peran kamu, atau cari langsung nama fiturnya.
@@ -143,7 +144,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
         <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
           {/* Daftar isi */}
           <aside className="lg:sticky lg:top-20 lg:self-start">
-            <nav aria-label="Daftar isi dokumentasi" className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--wf-board)] p-4">
+            <nav aria-label="Daftar isi dokumentasi" className="public-card p-5 sm:p-6">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--wf-ink-muted)]">
                 <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 Daftar isi
@@ -228,10 +229,10 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
             </div>
 
             {resultCount === 0 && (
-              <div className="rounded-2xl border border-dashed border-[var(--wf-rule-strong)] px-6 py-16 text-center">
+              <div className="public-card border-dashed! border-[var(--wf-rule-strong)]! px-6 py-16 text-center">
                 <p className="font-semibold text-[var(--wf-ink-muted)]">Tidak ada fitur yang cocok</p>
                 <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">
-                  Coba kata kunci lain, ganti saringan pengguna, atau pilih bagian dari daftar isi.
+                  Coba kata kunci lain. Untuk melihat semua fitur, kosongkan kotak "Cari fitur" dan pilih "Semua" pada "Saya melihat sebagai".
                 </p>
               </div>
             )}
@@ -259,7 +260,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
                               key={feature.id}
                               id={feature.id}
                               data-reveal-item
-                              className="scroll-mt-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--wf-board)] p-5 shadow-[var(--shadow-card-soft)] sm:p-6"
+                              className="public-card scroll-mt-24 p-5 sm:p-6"
                             >
                               <div className="flex flex-wrap items-center gap-2">
                                 <h4 className="text-base font-bold text-[var(--wf-ink)]">{feature.name}</h4>
@@ -333,25 +334,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
         </div>
       </main>
 
-      <footer className="border-t border-[var(--border-subtle)] px-4 py-10 sm:px-6 ">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm font-semibold text-[var(--wf-ink-muted)]">Metropolitan Mall Bekasi</p>
-          <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-[var(--wf-ink-muted)]">
-            <Link to="/" className="transition hover:text-[var(--wf-accent)]">
-              Beranda
-            </Link>
-            <Link to="/events" className="transition hover:text-[var(--wf-accent)]">
-              Jadwal event
-            </Link>
-            <Link to="/sponsor" className="transition hover:text-[var(--wf-accent)]">
-              Sponsor
-            </Link>
-            <Link to="/tenant-survey" className="transition hover:text-[var(--wf-accent)]">
-              Evaluasi tenant
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicSiteFooter />
     </div>
   );
 }

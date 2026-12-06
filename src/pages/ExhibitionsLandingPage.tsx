@@ -10,6 +10,8 @@ import { fetchPublicExhibitions, fetchPublicExhibition } from '../utils/domainAp
 import { ApiError } from '../lib/rest';
 import { formatDateRange, MONTH_NAMES } from '../utils/eventUtils';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
+import { Card } from '../components/shadcn/card';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { CollaborationForm } from '../components/collaboration/CollaborationForm';
 import { Badge } from '../components/shadcn/badge';
@@ -27,22 +29,22 @@ const TYPE_LABELS: Record<ExhibitionProgramType, string> = {
 };
 
 const TYPE_BADGE: Record<ExhibitionProgramType, string> = {
-  aktivasi_marcomm: 'bg-[var(--brand-pink)]/10 text-[var(--brand-pink-600)]',
-  pameran: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]',
+  aktivasi_marcomm: 'bg-[var(--wf-pink)] text-[var(--wf-pink-ink)]',
+  pameran: 'bg-[var(--wf-tint)] text-[var(--wf-tint-ink)]',
 };
 
 const STATUS_META: Record<ExhibitionProgramStatus, { label: string; className: string }> = {
   draft: { label: 'Draft', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
-  open: { label: 'Pendaftaran Dibuka', className: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]' },
-  full: { label: 'Pendaftaran Ditutup', className: 'bg-[var(--brand-pink)]/10 text-[var(--brand-pink-600)]' },
+  open: { label: 'Pendaftaran Dibuka', className: 'bg-[var(--wf-tint)] text-[var(--wf-tint-ink)]' },
+  full: { label: 'Pendaftaran Ditutup', className: 'bg-[var(--wf-pink)] text-[var(--wf-pink-ink)]' },
   ongoing: { label: 'Slot Terbatas', className: 'bg-[var(--wf-accent)] text-[var(--wf-accent-ink)]' },
   completed: { label: 'Program Selesai', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
   archived: { label: 'Diarsipkan', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
 };
 
 const SLOT_META: Record<ExhibitionSlot['slotStatus'], { label: string; className: string }> = {
-  open: { label: 'Slot Tersedia', className: 'bg-[var(--wf-accent-soft)] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]' },
-  limited: { label: 'Tersisa 1 Slot', className: 'bg-[var(--brand-pink)]/10 text-[var(--brand-pink-600)]' },
+  open: { label: 'Slot Tersedia', className: 'bg-[var(--wf-tint)] text-[var(--wf-tint-ink)]' },
+  limited: { label: 'Tersisa 1 Slot', className: 'bg-[var(--wf-pink)] text-[var(--wf-pink-ink)]' },
   full: { label: 'Penuh', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
   closed: { label: 'Ditutup', className: 'bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)]' },
 };
@@ -124,7 +126,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
   );
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -133,34 +135,34 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
       </a>
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 outline-none">
+      <main id="konten-utama" tabIndex={-1} className="public-main outline-none">
         {isLoading && <p className="text-sm text-[var(--wf-ink-muted)]">Memuat program kolaborasi...</p>}
 
         {!isLoading && loadError && (
-          <div className="rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5">
-            <p role="alert" className="text-sm text-[var(--wf-danger)]">{loadError}</p>
-            <Button type="button" variant="ghost" onClick={() => setRetryCount(c => c + 1)} className={`mt-3 ${ctaClass}`}>
+          <Card className="public-card gap-0 p-6 ring-0 sm:p-8">
+            <h1 className="text-sm text-[var(--wf-danger)]"><span role="alert">{loadError}</span></h1>
+            <Button type="button" variant="ghost" onClick={() => setRetryCount(c => c + 1)} className={`mt-4 self-start ${ctaClass}`}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> Coba lagi
             </Button>
-          </div>
+          </Card>
         )}
 
         {!isLoading && !loadError && !id && (
           <>
-            <RevealSection as="div" refreshKey={`${list.length}:${list[0]?.id ?? ''}`}>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">
+            <RevealSection as="div" className="public-intro" refreshKey={`${list.length}:${list[0]?.id ?? ''}`}>
+              <p className="mb-4 text-sm font-semibold text-[var(--wf-accent)]">
                 Pameran &amp; Aktivasi Marcomm
               </p>
-              <h1 className="mt-3 max-w-3xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+              <h1 className="public-title max-w-4xl">
                 Ruang Pameran &amp; Kolaborasi di Metmal
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
+              <p className="public-lead">
                 Ikut meramaikan program rutin, pameran, dan aktivasi akhir pekan yang diselenggarakan oleh
                 Metropolitan Mall Bekasi. Pilih program yang cocok dengan komunitas, UMKM, atau brand kamu.
               </p>
             </RevealSection>
 
-            <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter jenis program">
+            <div className="flex flex-wrap gap-3" role="group" aria-label="Filter jenis program">
                 {([
                   { value: 'semua' as const, label: 'Semua' },
                   { value: 'aktivasi_marcomm' as const, label: 'Aktivasi Marcomm' },
@@ -174,7 +176,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
                     onClick={() => setFilter(tab.value)}
                     className={`h-auto rounded-full px-4 py-2 text-sm font-semibold active:translate-y-0 ${
                       filter === tab.value
-                        ? 'border-[var(--wf-accent)]! bg-[var(--wf-accent-soft)]! text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]!'
+                        ? 'border-[var(--wf-accent)]! bg-[var(--wf-tint)]! text-[var(--wf-tint-ink)]!'
                         : 'border-[var(--wf-rule)]! bg-[var(--wf-board)]! text-[var(--wf-ink-muted)]!'
                     }`}
                   >
@@ -184,20 +186,21 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
               </div>
 
             {filtered.length === 0 && (
-              <div className="mt-8 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6">
-                <h2 className="font-display text-lg font-bold">Belum ada program di kategori ini</h2>
+              <Card className="public-card mt-8 gap-0 p-6 ring-0 sm:p-8">
+                <h2 className="font-display text-2xl font-bold">Belum ada program di kategori ini</h2>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--wf-ink-muted)]">
                   Program pameran dan aktivasi baru akan segera dibuka. Sementara itu, kamu tetap bisa
                   mengajukan rencana acara mandiri.
                 </p>
-              </div>
+              </Card>
             )}
 
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+            <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map(item => (
-                <li key={item.id} className="flex flex-col rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 shadow-sm">
+                <li key={item.id} className="min-w-0">
+                  <Card className="public-card h-full gap-0 p-6 ring-0">
                   <ProgramBadges program={item} />
-                  <h2 className="mt-3 font-display text-xl font-bold">{item.title}</h2>
+                  <h2 className="mt-4 font-display text-2xl font-bold leading-tight">{item.title}</h2>
                   {item.subtitle && <p className="mt-1 text-sm font-medium text-[var(--wf-ink-muted)]">{item.subtitle}</p>}
                   <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--wf-ink-muted)]">
                     <span className="inline-flex items-center gap-1">
@@ -219,19 +222,22 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
                       </Link>
                     </Button>
                   </div>
+                  </Card>
                 </li>
               ))}
             </ul>
 
-            <section className="mt-10 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-accent-soft)] p-6">
-              <h2 className="font-display text-lg font-bold">Punya konsep acara sendiri di luar daftar di atas?</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--wf-ink-muted)]">
+            <section className="mt-16">
+              <Card className="public-card gap-0 bg-[var(--wf-accent-soft)] p-6 ring-0 sm:p-10">
+              <h2 className="max-w-3xl font-display text-2xl font-bold tracking-tight sm:text-3xl">Punya konsep acara sendiri di luar daftar di atas?</h2>
+              <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
                 Kalau komunitas atau organisasimu ingin mengadakan acara mandiri di area Metropolitan Mall Bekasi,
                 ajukan lewat formulir pengajuan event.
               </p>
-              <Button asChild variant="ghost" className={`mt-4 ${ctaClass}`}>
+              <Button asChild variant="ghost" className={`mt-6 self-start ${ctaClass}`}>
                 <Link to="/daftar">Ajukan acaramu</Link>
               </Button>
+              </Card>
             </section>
           </>
         )}
@@ -240,6 +246,7 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
           <ProgramDetail exhibition={detail.exhibition} slots={detail.slots} agenda={detail.agenda} />
         )}
       </main>
+      <PublicSiteFooter />
     </div>
   );
 }
@@ -269,14 +276,14 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
 
   return (
     <>
-      <Link to="/kolaborasi" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--wf-ink-muted)]">
+      <Link to="/kolaborasi" className="ui-focus-ring inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] text-sm font-medium text-[var(--wf-ink-muted)] hover:text-[var(--wf-ink)]">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Semua program kolaborasi
       </Link>
 
-      <RevealSection as="div" refreshKey={exhibition.id}>
-        <div className="mt-4"><ProgramBadges program={exhibition} /></div>
-        <h1 className="mt-3 max-w-4xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">{exhibition.title}</h1>
-        {exhibition.subtitle && <p className="mt-2 max-w-3xl text-base font-medium text-[var(--wf-ink-muted)]">{exhibition.subtitle}</p>}
+      <RevealSection as="div" className="public-intro mt-6" refreshKey={exhibition.id}>
+        <div className="mb-4"><ProgramBadges program={exhibition} /></div>
+        <h1 className="public-title max-w-5xl">{exhibition.title}</h1>
+        {exhibition.subtitle && <p className="public-lead">{exhibition.subtitle}</p>}
 
         <div className="mt-4 flex flex-wrap gap-2 text-sm text-[var(--wf-ink-muted)]">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3 py-1.5">
@@ -302,14 +309,16 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
       </RevealSection>
 
       {canApply && (
-        <Button asChild variant="ghost" className={`mt-5 ${ctaClass}`}>
+        <Button asChild variant="ghost" className={ctaClass}>
           <a href="#form-kolaborasi"><Handshake className="h-4 w-4" aria-hidden="true" /> Langsung isi formulir</a>
         </Button>
       )}
 
-      <section className="mt-8 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
-        <h2 className="font-display text-xl font-bold">Tentang Program</h2>
-        <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[var(--wf-ink-muted)]">{exhibition.description}</p>
+      <div className="mt-12 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <section className="min-w-0">
+        <Card className="public-card h-full gap-0 p-6 ring-0 sm:p-8">
+        <h2 className="font-display text-2xl font-bold">Tentang Program</h2>
+        <p className="mt-4 whitespace-pre-line text-base leading-8 text-[var(--wf-ink-muted)]">{exhibition.description}</p>
         {exhibition.benefits.length > 0 && (
           <div className="mt-5 rounded-xl bg-[var(--wf-board-2)] p-4">
             <h3 className="font-display text-base font-bold">Yang Didapatkan Mitra</h3>
@@ -326,25 +335,29 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
             </ul>
           </div>
         )}
+        </Card>
       </section>
 
-      <section className="mt-5 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
-        <h2 className="font-display text-xl font-bold">Siapa yang Kami Cari?</h2>
+      <section className="min-w-0">
+        <Card className="public-card h-full gap-0 p-6 ring-0 sm:p-8">
+        <h2 className="font-display text-2xl font-bold">Siapa yang Kami Cari?</h2>
         {exhibition.lookingForSummary && (
-          <p className="mt-2 text-sm leading-7 text-[var(--wf-ink-muted)]">{exhibition.lookingForSummary}</p>
+          <p className="mt-4 text-base leading-8 text-[var(--wf-ink-muted)]">{exhibition.lookingForSummary}</p>
         )}
         {exhibition.lookingForTags.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2">
             {exhibition.lookingForTags.map(tag => (
-              <li key={tag} className="rounded-full bg-[var(--wf-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">{tag}</li>
+              <li key={tag} className="rounded-full bg-[var(--wf-tint)] px-3 py-1 text-xs font-semibold text-[var(--wf-tint-ink)]">{tag}</li>
             ))}
           </ul>
         )}
+        </Card>
       </section>
+      </div>
 
-      <section className="mt-5">
-        <h2 className="font-display text-xl font-bold">Jadwal &amp; Agenda Aktivasi</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--wf-ink-muted)]">
+      <section className="mt-16">
+        <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Jadwal &amp; Agenda Aktivasi</h2>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
           {canApply
             ? 'Lihat jadwal kegiatan yang sudah terkonfirmasi atau pilih tanggal yang masih tersedia untuk komunitasmu.'
             : 'Jadwal dan agenda kegiatan program ini.'}
@@ -356,13 +369,14 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
               : 'Belum ada jadwal tanggal yang ditampilkan untuk program ini.'}
           </p>
         )}
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {slots.map(slot => {
             const slotAgenda = agenda.filter(item => item.slotId === slot.id);
             const selectable = slot.slotStatus === 'open' || slot.slotStatus === 'limited';
             const slotMeta = SLOT_META[slot.slotStatus];
             return (
-              <li key={slot.id} className="rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5">
+              <li key={slot.id} className="min-w-0">
+                <Card className="public-card h-full gap-0 p-6 ring-0">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-display text-base font-bold">{longDate(slot.slotDate)}</p>
@@ -401,18 +415,20 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
                     Pilih tanggal ini
                   </Button>
                 )}
+                </Card>
               </li>
             );
           })}
         </ul>
       </section>
 
-      <section id="form-kolaborasi" className="mt-10 scroll-mt-20 rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
-        <h2 className="font-display text-xl font-bold">
+      <section id="form-kolaborasi" className="public-main--form mx-auto mt-16 w-full scroll-mt-28">
+        <Card className="public-form-card gap-0 overflow-visible ring-0">
+        <h2 className="font-display text-2xl font-bold sm:text-3xl">
           {canApply ? 'Ajukan Kolaborasi' : exhibition.status === 'completed' ? 'Program Telah Selesai' : 'Kolaborasi Ditutup'}
         </h2>
         {canApply && (
-          <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
+          <p className="mt-4 text-base leading-7 text-[var(--wf-ink-muted)]">
             Tertarik gabung di program ini? Pilih slot yang masih tersedia dan kirim data singkatmu untuk masuk proses kurasi tim Metmal Bekasi.
           </p>
         )}
@@ -442,6 +458,7 @@ function ProgramDetail({ exhibition, slots, agenda }: ProgramDetailProps) {
         ) : (
           <CollaborationForm exhibition={exhibition} slots={slots} chosenSlotId={chosenSlotId} />
         )}
+        </Card>
       </section>
     </>
   );

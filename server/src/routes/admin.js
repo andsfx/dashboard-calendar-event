@@ -173,7 +173,7 @@ function lifecycleValueChanged(column, incoming, current) {
   return wanted !== toMs(current);
 }
 
-const AREA_COLUMNS = new Set(['name', 'description', 'cover_photo_url', 'sort_order', 'is_active']);
+const AREA_COLUMNS = new Set(['name', 'description', 'cover_photo_url', 'sort_order', 'is_active', 'capacity', 'space_type']);
 
 const NEWS_COLUMNS = new Set(['title', 'slug', 'excerpt', 'content', 'cover_image_url', 'author', 'status']);
 
@@ -1406,7 +1406,10 @@ async function switchAction(action, req) {
 
     case 'readRegistrations': {
       const { rows } = await db.query(
-        `SELECT * FROM community_registrations ORDER BY created_at DESC`,
+        `SELECT cr.*, ea.name AS preferred_area_name
+         FROM community_registrations cr
+         LEFT JOIN event_areas ea ON ea.id = cr.preferred_area_id
+         ORDER BY cr.created_at DESC`,
       );
       // Sama seperti listSponsorLeads: demo = read-only, tapi PII tetap
       // disamarkan (pic/phone/email) alih-alih dikirim mentah. Payload

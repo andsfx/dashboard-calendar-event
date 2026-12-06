@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Armchair, Gavel, Lightbulb, MapPin, Mic2, Speaker } from 'lucide-react';
+import { Card } from '../shadcn/card';
 import { RevealSection } from './CommunityRevealPrimitives';
 
 const FACILITIES: Array<{ icon: ReactNode; title: string; detail: string }> = [
@@ -13,7 +14,7 @@ const FACILITIES: Array<{ icon: ReactNode; title: string; detail: string }> = [
 
 export function CommunityFacilities() {
   return (
-    <RevealSection id="facilities" className="scroll-mt-28 border-b border-[var(--wf-rule)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+    <RevealSection id="facilities" className="scroll-mt-28 border-b border-[var(--border-subtle)] bg-[var(--surface-base)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
@@ -27,18 +28,18 @@ export function CommunityFacilities() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-5 sm:mt-14 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-14 lg:mt-16 lg:grid-cols-3 lg:gap-5">
           {FACILITIES.map((f, index) => (
-            <article key={f.title} data-reveal-item className="flex min-h-64 flex-col items-start rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6 sm:p-8">
+            <Card role="article" key={f.title} data-reveal-item className="flex min-w-0 flex-col items-start gap-0! overflow-visible! rounded-2xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! p-4! break-words shadow-[var(--wf-shadow)] ring-0! lg:p-6!">
               <div className="mb-9 flex w-full items-start justify-between gap-3">
                 <span className="text-[var(--wf-accent)] [&_svg]:h-10 [&_svg]:w-10">{f.icon}</span>
                 <span className="text-sm tabular-nums text-[var(--wf-ink-muted)]">{String(index + 1).padStart(2, '0')}</span>
               </div>
-              <div className="mt-auto">
+              <div className="mt-auto w-full min-w-0">
                 <h3 className="text-2xl font-bold leading-tight text-[var(--wf-ink)]">{f.title}</h3>
                 <p className="mt-3 text-[0.9375rem] leading-6 text-[var(--wf-ink-muted)]">{f.detail}</p>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       </div>

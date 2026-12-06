@@ -72,6 +72,8 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
 
   const [formName, setFormName] = useState('');
   const [formDesc, setFormDesc] = useState('');
+  const [formCapacity, setFormCapacity] = useState('');
+  const [formSpaceType, setFormSpaceType] = useState<'indoor' | 'outdoor' | ''>('');
   const [isSaving, setIsSaving] = useState(false);
 
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
@@ -169,6 +171,8 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
     setIsCreating(false);
     setFormName('');
     setFormDesc('');
+    setFormCapacity('');
+    setFormSpaceType('');
     setUploadFiles([]);
     setIsDragOver(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -192,6 +196,8 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
     setIsCreating(true);
     setFormName('');
     setFormDesc('');
+    setFormCapacity('');
+    setFormSpaceType('');
     setError('');
   };
 
@@ -200,6 +206,8 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
     setIsCreating(false);
     setFormName('');
     setFormDesc('');
+    setFormCapacity('');
+    setFormSpaceType('');
     setError('');
   };
 
@@ -208,6 +216,8 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
     setEditingId(area.id);
     setFormName(area.name);
     setFormDesc(area.description);
+    setFormCapacity(area.capacity == null ? '' : String(area.capacity));
+    setFormSpaceType(area.spaceType ?? '');
     setError('');
   };
 
@@ -216,18 +226,30 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
       setError('Nama area wajib diisi');
       return;
     }
+    const capacity = formCapacity.trim() === '' ? null : Number(formCapacity);
+    if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 2147483647)) {
+      setError('Kapasitas harus bilangan bulat antara 1 dan 2147483647 orang.');
+      return;
+    }
+    const metadata = { capacity, spaceType: formSpaceType || null };
     setIsSaving(true);
     setError('');
     try {
       if (editingId) {
-        await updateEventArea(editingId, { name: formName.trim(), description: formDesc.trim() });
+        await updateEventArea(editingId, {
+          name: formName.trim(),
+          description: formDesc.trim(),
+          ...metadata,
+        });
       } else {
-        await createEventArea(formName.trim(), formDesc.trim());
+        await createEventArea(formName.trim(), formDesc.trim(), undefined, metadata);
       }
       setEditingId(null);
       setIsCreating(false);
       setFormName('');
       setFormDesc('');
+      setFormCapacity('');
+      setFormSpaceType('');
       await loadAreas();
       await onAreasChanged?.();
     } catch (err) {
@@ -310,6 +332,8 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
     setIsCreating(false);
     setFormName('');
     setFormDesc('');
+    setFormCapacity('');
+    setFormSpaceType('');
     setUploadFiles([]);
     setError('');
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -505,9 +529,13 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
               isCreating={isCreating}
               formName={formName}
               formDesc={formDesc}
+              formCapacity={formCapacity}
+              formSpaceType={formSpaceType}
               isSaving={isSaving}
               onNameChange={setFormName}
               onDescChange={setFormDesc}
+              onCapacityChange={setFormCapacity}
+              onSpaceTypeChange={setFormSpaceType}
               onCreate={startCreate}
               onEdit={startEdit}
               onCancelForm={cancelForm}

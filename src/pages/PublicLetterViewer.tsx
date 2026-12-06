@@ -86,7 +86,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--wf-page)]">
+      <div className="public-page flex min-h-screen items-center justify-center bg-[var(--wf-page)] text-[var(--wf-ink)]">
         <div className="text-center">
           <FileText size={48} className="mx-auto mb-4 animate-pulse text-[var(--brand-tosca-soft)] motion-reduce:animate-none" />
           <p className="text-[var(--wf-ink-muted)]">Memuat surat…</p>
@@ -97,10 +97,10 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
 
   if (error || !letter) {
     return (
-      <div className="min-h-screen bg-[var(--wf-page)]">
+      <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
         <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
-        <main id="konten-utama" tabIndex={-1} className="flex justify-center p-4 outline-none">
-          <div role="alert" className="mt-12 max-w-md rounded-2xl border border-red-200 bg-[var(--wf-board)] p-6 text-center shadow-[var(--shadow-card-soft)]">
+        <main id="konten-utama" tabIndex={-1} className="public-main public-main--document flex justify-center outline-none">
+          <div role="alert" className="public-card mt-12 max-w-md p-6 text-center">
             <AlertCircle size={48} className="mx-auto mb-4 text-red-500" aria-hidden />
             <h1 className="mb-2 text-xl font-bold text-[var(--wf-ink)]">
               Surat belum bisa dimuat
@@ -128,7 +128,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
     : letter.pdfUrl;
 
   return (
-    <div className="min-h-screen bg-[var(--wf-page)]">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
       <PublicSiteHeader
         isDark={isDark}
         onToggleDark={onToggleDark}
@@ -145,7 +145,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
         }
       />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-7xl px-4 pt-6 pb-4 outline-none sm:px-6">
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--document outline-none">
         {downloadError && (
           <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-[var(--wf-board)] px-4 py-3 text-sm text-[var(--wf-ink)]">
             {downloadError}
@@ -166,7 +166,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
         </div>
 
         {pdfSrc ? (
-          <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wf-board)] shadow-[var(--shadow-card-soft)] ">
+          <div className="public-card overflow-hidden">
             {/* Ruang non-PDF: header 64 px + pt-6 24 px + pb-4 16 px + judul dan
                 subjudul 44 px + mb-4 16 px = 164 px, dibulatkan ke 168 px
                 (`10.5rem`) supaya tidak ada scroll halaman. */}
@@ -177,7 +177,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
             />
           </div>
         ) : (
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--wf-board)] p-8 text-center shadow-[var(--shadow-card-soft)]">
+          <div className="public-card p-8 text-center">
             <FileText size={48} className="mx-auto mb-4 text-[var(--wf-ink-muted)]" aria-hidden />
             <p className="text-[var(--wf-ink-muted)]">
               PDF tidak tersedia untuk surat ini.

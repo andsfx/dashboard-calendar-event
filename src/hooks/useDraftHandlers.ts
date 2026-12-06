@@ -77,13 +77,13 @@ export function useDraftHandlers(deps: DraftHandlersDeps): DraftHandlersResult {
   const handleDeleteDraft = useCallback(async (draft: DraftEventItem) => {
     const ok = await confirm({
       title: 'Hapus draf event?',
-      message: 'Draf akan dipindahkan ke riwayat dan dapat dipulihkan dari sana.',
+      message: 'Draf akan dipindahkan ke Riwayat dan dapat dipulihkan dari sana.',
       subject: draft.acara,
     });
     if (!ok) return;
     const success = await deleteDraft(draft.id);
-    if (success) showToast('success', 'Draf dipindahkan ke riwayat', `"${draft.acara}" ditandai sebagai dihapus.`);
-    else showToast('error', 'Gagal menghapus draf', getMutationError() || 'Draf event belum terhapus.');
+    if (success) showToast('success', 'Draf dipindahkan ke Riwayat', `"${draft.acara}" ditandai sebagai dihapus.`);
+    else showToast('error', 'Gagal memindahkan draf ke Riwayat', getMutationError() || 'Draf belum dipindahkan ke Riwayat. Draf masih ada di tab Aktif. Silakan coba lagi.');
   }, [confirm, deleteDraft, getMutationError, showToast]);
 
   const handlePublishDraft = useCallback(async (draft: DraftEventItem) => {

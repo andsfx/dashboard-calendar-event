@@ -1,16 +1,19 @@
-import { ChangeEvent, FormEvent, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Send, ArrowLeft, Paperclip, FileText, X, Copy, Check, MessageCircle } from 'lucide-react';
-import { submitCommunityRegistration, uploadRegistrationAttachment } from '../../utils/domainApi';
+import { fetchEventAreas, submitCommunityRegistration, uploadRegistrationAttachment } from '../../utils/domainApi';
 import { ApiError } from '../../lib/rest';
 import { RevealSection } from './CommunityRevealPrimitives';
 import { Button } from '../shadcn/button';
+import { Checkbox } from '../shadcn/checkbox';
 import { Input } from '../shadcn/input';
 import { Label } from '../shadcn/label';
+import { NativeSelect, NativeSelectOption } from '../shadcn/native-select';
 import { Textarea } from '../shadcn/textarea';
 import { OrganizationTypeSelector } from './OrganizationTypeSelector';
 import { TypeSpecificFields, TYPE_SPECIFIC_REQUIRED } from './TypeSpecificFields';
-import { type OrganizationType } from '../../types';
+import { type EventArea, type OrganizationType, type RegistrationSupportNeed } from '../../types';
+import { REGISTRATION_SUPPORT_OPTIONS } from '../../constants/registrationSupport';
 import { ORG_TYPE_LABELS } from './organizationTypeLabels';
 import { validateEmail, validatePhone, validateInstagram } from '../../utils/validation';
 import { getTodayIsoWib, daysBetweenIso } from '../../utils/eventDateTime';
@@ -33,6 +36,8 @@ interface FormData {
   instagram: string;
   description: string;
   preferredDate: string;
+  preferredAreaId: string;
+  supportNeeds: RegistrationSupportNeed[];
   typeSpecificData: Record<string, string | number>;
 }
 
@@ -46,13 +51,118 @@ const INITIAL_FORM: FormData = {
   instagram: '',
   description: '',
   preferredDate: '',
+  preferredAreaId: '',
+  supportNeeds: [],
   typeSpecificData: {},
 };
 
 type SubmitErrorKind = 'network' | 'rate' | 'conflict' | 'invalid' | null;
+const REGISTRATION_FIELD_NAMES: Record<string, string> = {
+  preferred_area_id: 'preferredAreaId',
+  preferredAreaId: 'preferredAreaId',
+  support_needs: 'supportNeeds',
+  supportNeeds: 'supportNeeds',
+};
 
-export function RegistrationForm() {
-  const [form, setForm] = useState<FormData>({ ...INITIAL_FORM });
+function validationMessage(value: unknown): string | undefined {
+  if (typeof value === 'string' && value.trim()) return value;
+  if (Array.isArray(value)) {
+    const messages = value.filter((item): item is string => typeof item === 'string' && Boolean(item.trim()));
+    return messages.length ? messages.join(' ') : undefined;
+  }
+  if (value && typeof value === 'object') {
+    const detail = value as Record<string, unknown>;
+    return validationMessage(detail.message ?? detail.error);
+  }
+  return undefined;
+}
+
+function registrationFieldErrors(payload?: Record<string, unknown>): Record<string, string> {
+  if (!payload) return {};
+  const details = payload.details ?? payload.errors ?? payload;
+  const errors: Record<string, string> = {};
+  if (Array.isArray(details)) {
+    for (const detail of details) {
+      if (!detail || typeof detail !== 'object') continue;
+      const item = detail as Record<string, unknown>;
+      const field = item.field ?? item.path;
+      if (typeof field !== 'string') continue;
+      const mappedField = REGISTRATION_FIELD_NAMES[field];
+      const message = validationMessage(item.message ?? item.error);
+      if (mappedField && message) errors[mappedField] = message;
+    }
+    return errors;
+  }
+  if (!details || typeof details !== 'object') return errors;
+  for (const [field, value] of Object.entries(details as Record<string, unknown>)) {
+    const mappedField = REGISTRATION_FIELD_NAMES[field];
+    const message = validationMessage(value);
+    if (mappedField && message) errors[mappedField] = message;
+  }
+  return errors;
+}
+
+interface RegistrationFormProps {
+  areas?: EventArea[];
+}
+
+export function RegistrationForm({ areas: providedAreas }: RegistrationFormProps = {}) {
+  const [searchParams] = useSearchParams();
+  const initialSupportValues = searchParams.getAll('dukungan');
+  const initialSupports = initialSupportValues.filter((value): value is RegistrationSupportNeed =>
+    REGISTRATION_SUPPORT_OPTIONS.some(option => option.value === value),
+  );
+  const [form, setForm] = useState<FormData>(() => ({
+    ...INITIAL_FORM,
+    supportNeeds: [...new Set(initialSupports)],
+  }));
+  const [areas, setAreas] = useState<EventArea[]>(providedAreas ?? []);
+  const [areasLoading, setAreasLoading] = useState(providedAreas === undefined);
+  const [areasError, setAreasError] = useState(false);
+  const [invalidAreaQuery, setInvalidAreaQuery] = useState(false);
+  const [invalidSupportQuery, setInvalidSupportQuery] = useState(initialSupports.length !== initialSupportValues.length);
+  const areaTouched = useRef(false);
+  const initialAreaId = useRef(searchParams.get('area') || '');
+
+  const loadAreas = useCallback(async () => {
+    setAreasLoading(true);
+    setAreasError(false);
+    try {
+      const fetched = await fetchEventAreas();
+      setAreas(fetched.filter(area => area.isActive));
+      const requestedAreaId = initialAreaId.current;
+      if (requestedAreaId) {
+        const requestedArea = fetched.find(area => area.id === requestedAreaId && area.isActive);
+        if (!requestedArea) {
+          setInvalidAreaQuery(true);
+        } else if (!areaTouched.current) {
+          setForm(current => ({ ...current, preferredAreaId: requestedArea.id }));
+        }
+      }
+    } catch {
+      setAreasError(true);
+    } finally {
+      setAreasLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (providedAreas !== undefined) {
+      const active = providedAreas.filter(area => area.isActive);
+      setAreas(active);
+      setAreasLoading(false);
+      const requestedAreaId = initialAreaId.current;
+      if (requestedAreaId) {
+        if (!active.some(area => area.id === requestedAreaId)) {
+          setInvalidAreaQuery(true);
+        } else if (!areaTouched.current) {
+          setForm(current => ({ ...current, preferredAreaId: requestedAreaId }));
+        }
+      }
+      return;
+    }
+    void loadAreas();
+  }, [loadAreas, providedAreas]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitErrorKind, setSubmitErrorKind] = useState<SubmitErrorKind>(null);
   const [submitErrorDetail, setSubmitErrorDetail] = useState('');
@@ -80,6 +190,8 @@ export function RegistrationForm() {
     form.instagram.trim() ||
     form.description.trim() ||
     form.preferredDate ||
+    form.preferredAreaId ||
+    form.supportNeeds.length > 0 ||
     Object.keys(form.typeSpecificData).length > 0 ||
     proposalFile,
   );
@@ -164,8 +276,6 @@ export function RegistrationForm() {
     e.preventDefault();
     if (submitting) return;
 
-    // Validasi field yang benar-benar ada di skema aktual (lihat laporan selisih
-    // terhadap dokumen microcopy: event_title/kategori/area tidak ada di form).
     const errors: Record<string, string> = {};
 
     if (!form.organizationType) {
@@ -244,6 +354,10 @@ export function RegistrationForm() {
 
     if (proposalError) errors.proposalFile = proposalError;
 
+    if (form.preferredAreaId && !areas.some(area => area.id === form.preferredAreaId && area.isActive)) {
+      errors.preferredAreaId = 'Area pilihan sudah tidak tersedia. Pilih area lain atau kosongkan pilihan ini.';
+    }
+
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setSubmitErrorKind(null);
@@ -283,6 +397,9 @@ export function RegistrationForm() {
         proposalFileName: proposal?.fileName,
         proposalFileSize: proposal?.fileSize,
         proposalMimeType: proposal?.mimeType,
+        preferredAreaId: form.preferredAreaId || null,
+        supportNeeds: form.supportNeeds,
+
       });
       setReferenceCode(result.id || '');
       setSubmitted(true);
@@ -294,6 +411,9 @@ export function RegistrationForm() {
         setSubmitErrorKind('conflict');
       } else if (code === '400' || code === '422') {
         setSubmitErrorKind('invalid');
+        const mappedErrors = err instanceof ApiError ? registrationFieldErrors(err.payload) : {};
+        if (Object.keys(mappedErrors).length) setFieldErrors(mappedErrors);
+
         setSubmitErrorDetail(err instanceof ApiError ? err.message : '');
       } else {
         setSubmitErrorKind('network');
@@ -431,6 +551,8 @@ export function RegistrationForm() {
       <p id="registration-required-note" className="mb-7 text-sm leading-6 text-[var(--wf-ink-muted)]">
         <span className="font-semibold text-[var(--wf-error)]" aria-hidden="true">*</span> Wajib diisi. Datamu hanya digunakan untuk proses review pengajuan dan koordinasi acara.
       </p>
+      {invalidAreaQuery && <p role="alert" className="mb-5 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-sm leading-6 text-[var(--wf-ink)]">Area dari tautan tidak tersedia atau sudah tidak aktif. Pilih area aktif di bawah atau kirim tanpa preferensi area.</p>}
+      {invalidSupportQuery && <p role="alert" className="mb-5 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-3 text-sm leading-6 text-[var(--wf-ink)]">Pilihan dukungan dari tautan tidak dikenali dan tidak disertakan. Silakan pilih kebutuhan dukungan yang tersedia.</p>}
 
       {errorCount > 0 && (
         <div
@@ -559,6 +681,65 @@ export function RegistrationForm() {
                 </p>
               </div>
 
+              <div className="md:col-span-2 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-4">
+                <h3 className="text-base font-semibold text-[var(--wf-ink)]">Preferensi area dan dukungan</h3>
+                <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">Pilihan ini akan ditinjau bersama konsep acaramu. Area belum dipesan dan ketersediaannya belum dijamin. Dukungan promosi atau sponsor mengikuti hasil review, bukan dana tunai dari mall.</p>
+                <div className="mt-4">
+                  <Label htmlFor="reg-preferred-area" className={labelClass}>Area pilihan (opsional)</Label>
+                  <NativeSelect
+                    id="reg-preferred-area"
+                    value={form.preferredAreaId}
+                    onChange={event => {
+                      areaTouched.current = true;
+                      setInvalidAreaQuery(false);
+                      setField('preferredAreaId', event.target.value);
+                    }}
+                    className="w-full [&>select]:text-base"
+                    aria-invalid={Boolean(fieldErrors.preferredAreaId)}
+                    aria-describedby={fieldErrors.preferredAreaId ? 'preferred-area-error' : areasError ? 'preferred-area-error' : 'preferred-area-hint'}
+                  >
+                    <NativeSelectOption value="">Belum memilih area</NativeSelectOption>
+                    {areas.map(area => <NativeSelectOption key={area.id} value={area.id}>{area.name}</NativeSelectOption>)}
+                  </NativeSelect>
+                  {fieldErrors.preferredAreaId ? (
+                    <p id="preferred-area-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">{fieldErrors.preferredAreaId}</p>
+                  ) : areasError ? (
+                    <div id="preferred-area-error" className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[var(--wf-error)]" role="alert">
+                      <span>Daftar area belum bisa dimuat. Coba muat ulang sebelum memilih area.</span>
+                      <Button type="button" variant="link" onClick={() => { void loadAreas(); }} className="min-h-11 px-0 text-[var(--wf-accent)]">Coba lagi</Button>
+                    </div>
+                  ) : (
+                    <p id="preferred-area-hint" className={hintClass}>{areasLoading ? 'Memuat area aktif…' : 'Opsional. Kamu dapat mengubah atau menghapus pilihan ini.'}</p>
+                  )}
+                </div>
+                <fieldset className="mt-5 min-w-0 border-0 p-0" aria-describedby={fieldErrors.supportNeeds ? 'support-needs-error' : 'support-needs-hint'}>
+                  <legend className={labelClass}>Kebutuhan dukungan tambahan (opsional)</legend>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {REGISTRATION_SUPPORT_OPTIONS.map(option => (
+                      <Label key={option.value} htmlFor={`reg-support-${option.value}`} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3 py-2 text-sm font-medium text-[var(--wf-ink)]">
+                        <Checkbox
+                          id={`reg-support-${option.value}`}
+                          checked={form.supportNeeds.includes(option.value)}
+                          aria-invalid={Boolean(fieldErrors.supportNeeds)}
+                          onCheckedChange={checked => {
+                            setInvalidSupportQuery(false);
+                            const next = checked
+                              ? [...form.supportNeeds, option.value]
+                              : form.supportNeeds.filter(value => value !== option.value);
+                            setField('supportNeeds', next);
+                          }}
+                        />
+                        {option.label}
+                      </Label>
+                    ))}
+                  </div>
+                  {fieldErrors.supportNeeds ? (
+                    <p id="support-needs-error" className="mt-1 text-sm text-[var(--wf-error)]" role="alert">{fieldErrors.supportNeeds}</p>
+                  ) : (
+                    <p id="support-needs-hint" className={hintClass}>Bisa memilih lebih dari satu. Pilihan mengikuti hasil review tim Marcomm.</p>
+                  )}
+                </fieldset>
+              </div>
               <div className="grid gap-5 md:grid-cols-2">
                 {/* Organization Name */}
                 <div className="md:col-span-2">

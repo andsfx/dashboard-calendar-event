@@ -1,3 +1,4 @@
+import { Card } from '../shadcn/card';
 import { RevealSection } from './CommunityRevealPrimitives';
 import { MIN_RECOMMENDED_DAYS } from '../../constants/sop';
 
@@ -10,7 +11,7 @@ const STEPS: Array<{ num: string; title: string; desc: string }> = [
 
 export function CommunitySteps() {
   return (
-    <RevealSection id="how" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+    <RevealSection id="how" className="scroll-mt-28 border-b border-[var(--border-subtle)] bg-[var(--surface-base)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <div className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
@@ -18,14 +19,18 @@ export function CommunitySteps() {
           </h2>
         </div>
 
-        <ol className="mt-10 grid gap-x-8 sm:mt-14 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
-          {STEPS.map((s, index) => (
-            <li key={s.num} data-reveal-item className="border-t border-[var(--wf-rule)] pt-5">
-              <span className={`mb-6 flex size-12 items-center justify-center rounded-full border text-xl font-semibold tabular-nums ${index === 0 ? 'border-[var(--wf-accent)] bg-[var(--wf-accent)] text-[var(--wf-accent-ink)]' : 'border-[var(--wf-rule-control)] text-[var(--wf-ink)]'}`}>
+        <ol className="relative mt-10 grid grid-cols-1 gap-5 sm:mt-14 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4 lg:before:absolute lg:before:left-12 lg:before:right-12 lg:before:top-12 lg:before:border-t lg:before:border-dashed lg:before:border-[var(--wf-rule-strong)]">
+          {STEPS.map(s => (
+            <li key={s.num} data-reveal-item className="relative min-w-0">
+              <Card className="relative z-10 grid h-full grid-cols-[3rem_minmax(0,1fr)] gap-x-4 gap-y-0! rounded-2xl border border-[var(--border-subtle)]! bg-[var(--surface-card)]! p-6! shadow-[var(--wf-shadow)] ring-0! sm:block">
+              <span className="relative z-10 flex size-12 items-center justify-center rounded-full border border-[var(--wf-accent)] bg-[var(--surface-card)] text-xl font-semibold tabular-nums text-[var(--wf-accent)] sm:mb-6">
                 {s.num}
               </span>
-              <h3 className="mb-3 text-xl font-bold text-[var(--wf-ink)]">{s.title}</h3>
-              <p className="max-w-[36ch] text-[0.9375rem] leading-6 text-[var(--wf-ink-muted)]">{s.desc}</p>
+              <div>
+                <h3 className="mb-3 text-xl font-bold text-[var(--wf-ink)]">{s.title}</h3>
+                <p className="max-w-[36ch] text-[0.9375rem] leading-6 text-[var(--wf-ink-muted)]">{s.desc}</p>
+              </div>
+              </Card>
             </li>
           ))}
         </ol>

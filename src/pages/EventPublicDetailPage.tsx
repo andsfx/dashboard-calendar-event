@@ -16,6 +16,7 @@ import { fetchEventById, fetchAlbums, fetchSurveyStatus, isSurveyPromoted } from
 import { isMultiDayEvent, getEventDuration, isRecurringEvent } from '../utils/eventUtils';
 import { usePageMeta } from '../utils/pageMeta';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { Button } from '../components/shadcn/button';
 
 interface Props {
@@ -142,7 +143,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
   const posterUrl = resolveEventPoster(event, albums);
 
   return (
-    <div className="events-landing min-h-screen overflow-x-clip bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page events-landing min-h-screen overflow-x-clip bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       {/* Header — konsisten EventsLandingPage */}
       <a
         href="#konten-utama"
@@ -153,7 +154,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12 outline-none">
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--reading outline-none">
         {/* Loading skeleton */}
         {isLoading && (
           <div className="animate-pulse" aria-label="Memuat detail event">
@@ -176,7 +177,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
               <RefreshCw className="h-7 w-7 text-red-500 dark:text-red-400" aria-hidden="true" />
             </div>
-            <p className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">Gagal memuat event</p>
+            <h1 className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">Gagal memuat event</h1>
             <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Terjadi kesalahan saat memuat data. Periksa koneksi internet kamu.</p>
             <Button
               type="button"
@@ -196,7 +197,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wf-board-2)]">
               <CalendarDays className="h-7 w-7 text-[var(--wf-ink-muted)]" aria-hidden="true" />
             </div>
-            <p className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">Event tidak ditemukan</p>
+            <h1 className="mt-4 text-lg font-semibold text-[var(--wf-ink-muted)]">Event tidak ditemukan</h1>
             <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Event yang kamu cari tidak tersedia atau sudah dihapus.</p>
             <Link
               to="/events"
@@ -213,7 +214,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
           <article className="space-y-6">
             {/* Header card */}
             <div
-              className="relative overflow-hidden rounded-[2rem] border border-[var(--border-subtle)] bg-[var(--wf-board)] px-5 pb-6 pt-7 shadow-[var(--shadow-card-soft)] sm:px-8  "
+              className="public-card relative overflow-hidden px-5 pb-6 pt-7 sm:px-8"
               style={{ '--event-color': accent } as React.CSSProperties}
             >
               <div className="absolute top-0 left-0 right-0 h-1" style={{ background: `linear-gradient(90deg, ${accent}, color-mix(in srgb, ${accent} 27%, transparent))` }} />
@@ -221,7 +222,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
 
               {posterUrl && (
                 <div className="relative -mx-5 -mt-7 mb-5 sm:-mx-8">
-                  <EventPosterBanner src={posterUrl} alt={event.acara} eager className="rounded-t-[2rem]" />
+                  <EventPosterBanner src={posterUrl} alt={event.acara} eager className="rounded-t-3xl" />
                 </div>
               )}
 
@@ -244,7 +245,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
                   </span>
                 )}
               </div>
-              <h1 className="relative font-display text-2xl font-bold leading-tight text-[var(--wf-ink)] sm:text-3xl">
+              <h1 className="public-title relative break-words">
                 {event.acara}
               </h1>
               {event.lokasi && (
@@ -356,6 +357,8 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
           </article>
         )}
       </main>
+
+      <PublicSiteFooter />
 
       <CalendarSyncDialog
         isOpen={isCalendarSyncOpen}

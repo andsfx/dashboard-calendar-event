@@ -13,6 +13,8 @@ import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { usePageMeta } from '../utils/pageMeta';
 import { ApiError } from '../lib/rest';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
+import { Card } from '../components/shadcn/card';
 import { Button } from '../components/shadcn/button';
 import { Input } from '../components/shadcn/input';
 import { Label } from '../components/shadcn/label';
@@ -77,21 +79,21 @@ const EMPTY_FORM: TenantEventProposalInput = {
  * token bawaan shadcn (`rounded-lg`, `ring-3`, `ring-ring/50`, `aria-invalid:*`) supaya tampilan
  * kontrol tidak bergeser; `dark:bg-\[var\(--wf-board\)\]` mempertahankan latar kontrol putih di tema gelap.
  */
-const inputClass = 'h-auto w-full rounded-[var(--radius-control)]! border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition! placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-rule-control)]! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! aria-invalid:border-[var(--wf-rule-control)]! aria-invalid:ring-0!';
+const inputClass = 'h-auto min-h-[50px] w-full rounded-[var(--radius-control)]! border border-[var(--wf-rule-control)] bg-[var(--wf-board)] px-4 py-3 text-base text-[var(--wf-ink)] outline-none transition! placeholder:text-[var(--wf-ink-muted)] focus-visible:border-[var(--wf-rule-control)]! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! aria-invalid:border-[var(--wf-rule-control)]! aria-invalid:ring-0!';
 /**
  * `className` pada `NativeSelect` mendarat di pembungkus, bukan di elemen pilihannya, jadi
  * token kontrol lama dioper lewat varian anak (`[&>select]:*`). Padding kanan dibiarkan
  * `pr-8` bawaan agar chevron yang digambar primitive tidak menimpa teks pilihan.
  */
-const nativeSelectClass = 'w-full [&>select]:h-auto [&>select]:rounded-[var(--radius-control)] [&>select]:bg-[var(--wf-board)] [&>select]:pl-4 [&>select]:py-3 [&>select]:transition [&>select]:focus-visible:border-[var(--wf-rule-control)] [&>select]:focus-visible:ring-2 [&>select]:focus-visible:ring-[var(--brand-tosca)] [&>select]:aria-invalid:border-[var(--wf-rule-control)] [&>select]:aria-invalid:ring-0';
+const nativeSelectClass = 'w-full [&>select]:h-auto [&>select]:min-h-[50px] [&>select]:rounded-[var(--radius-control)] [&>select]:bg-[var(--wf-board)] [&>select]:pl-4 [&>select]:py-3 [&>select]:text-base [&>select]:transition [&>select]:focus-visible:border-[var(--wf-rule-control)] [&>select]:focus-visible:ring-2 [&>select]:focus-visible:ring-[var(--brand-tosca)] [&>select]:aria-invalid:border-[var(--wf-rule-control)] [&>select]:aria-invalid:ring-0';
 /**
  * TenantSearchSelect adalah komponen survei (rounded-xl 20px, py-2 38px, latar
  * gelap sama dengan kartu). Halaman ini menyetelnya agar setara input lain:
  * `rounded-md` = --radius-md 0.75rem = --radius-control, ditulis sebagai kelas
  * yang bisa di-merge `cn()` (kunci konflik `rounded`), bukan var() arbitrary.
  */
-const tenantFieldClass = 'rounded-md border-[var(--wf-rule-control)] py-3 bg-[var(--wf-board-2)] placeholder:text-[var(--wf-ink-muted)]';
-const labelClass = 'mb-1.5 block! select-text! text-xs font-semibold leading-normal text-[var(--wf-ink-muted)]';
+const tenantFieldClass = 'min-h-[50px] rounded-md border-[var(--wf-rule-control)] py-3 text-base bg-[var(--wf-board-2)] placeholder:text-[var(--wf-ink-muted)]';
+const labelClass = 'mb-2 block! select-text! text-sm font-semibold leading-normal text-[var(--wf-ink-muted)]';
 const focusRing = 'ui-focus-ring';
 
 export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
@@ -295,7 +297,7 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
   };
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       <a
         href="#konten-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
@@ -305,13 +307,13 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-3xl px-4 pb-16 pt-10 outline-none sm:px-6">
-        <RevealSection as="div">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Kolaborasi event tenant</p>
-          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <main id="konten-utama" tabIndex={-1} className="public-main public-main--form outline-none">
+        <RevealSection as="div" className="public-intro">
+          <p className="mb-4 text-sm font-semibold text-[var(--wf-accent)]">Kolaborasi event tenant</p>
+          <h1 className="public-title">
             Ajukan ide event kerja sama untuk gerai Anda
           </h1>
-          <p className="mt-3 text-sm leading-7 ui-text-secondary">
+          <p className="public-lead">
             Punya rencana peluncuran produk, workshop, atau aktivasi khusus dari gerai Anda? Kirim konsep dan proposalnya di sini untuk kami tinjau bersama tim mall.
           </p>
           <p className="mt-3 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-3 text-xs leading-6 text-[var(--wf-ink-muted)]">
@@ -319,9 +321,10 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
           </p>
         </RevealSection>
 
-        <RevealSection aria-labelledby="alur-title" className="mt-8 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
-          <h2 id="alur-title" className="font-display text-lg font-bold">Alur pengajuan</h2>
-          <ol className="mt-3 space-y-3 text-sm ui-text-secondary">
+        <section aria-labelledby="alur-title">
+          <Card className="public-card gap-0 p-6 ring-0 sm:p-8">
+          <h2 id="alur-title" className="font-display text-2xl font-bold">Alur pengajuan</h2>
+          <ol className="mt-5 space-y-4 text-sm leading-7 ui-text-secondary">
             <li className="flex gap-3">
               <span className="shrink-0 font-semibold tabular-nums">1</span>
               <span>Kirim pengajuan lewat formulir ini. Lampiran proposal (PDF, Word, atau gambar PNG/JPEG) bersifat opsional bila konsepnya sudah tertulis.</span>
@@ -339,16 +342,18 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
             <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             Siapkan perkiraan tanggal dan area yang diinginkan. Ajukan minimal {MIN_RECOMMENDED_DAYS} hari sebelum tanggal rencana agar kami sempat memproses penjadwalan dan perizinan.
           </p>
-        </RevealSection>
+          </Card>
+        </section>
 
         {/* Isi formulir sengaja DI LUAR `RevealSection`: wrapper itu memindahkan
             subtree-nya saat tween GSAP mulai, dan pemindahan DOM mencabut fokus
             elemen yang sedang diketik (input tenant kehilangan sisa ketikan di
             lingkungan tes yang menjadwalkan tween di tengah `user.type`).
             Judul tetap dianimasikan. */}
-        <section aria-labelledby="form-title" className="mt-8 rounded-[var(--radius-card-lg)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 sm:p-6">
+        <section aria-labelledby="form-title" className="mt-12">
+          <Card className="public-form-card gap-0 overflow-visible ring-0">
           <RevealSection as="div">
-            <h2 id="form-title" className="font-display text-lg font-bold">Formulir pengajuan</h2>
+            <h2 id="form-title" className="font-display text-2xl font-bold">Formulir pengajuan</h2>
           </RevealSection>
 
           {submitted ? (
@@ -384,10 +389,10 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="mt-4 grid gap-4 sm:grid-cols-2" noValidate>
+            <form onSubmit={handleSubmit} className="mt-6 grid min-w-0 gap-6 sm:grid-cols-2" noValidate>
               <fieldset className="sm:col-span-2">
-                <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">Identitas Gerai Tenant</legend>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <legend className="mb-4 font-display text-lg font-bold text-[var(--wf-ink)]">Identitas Gerai Tenant</legend>
+                <div className="grid gap-6 sm:grid-cols-2">
                   {!manualEntry ? (
                     <div className="sm:col-span-2">
                       <Label className={labelClass} htmlFor="tp-tenant">
@@ -461,8 +466,8 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
               </fieldset>
 
               <fieldset className="sm:col-span-2">
-                <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">PIC yang bisa dihubungi</legend>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <legend className="mb-4 font-display text-lg font-bold text-[var(--wf-ink)]">PIC yang bisa dihubungi</legend>
+                <div className="grid gap-6 border-t border-[var(--wf-rule)] pt-6 sm:grid-cols-2">
                   <div>
                     <Label className={labelClass} htmlFor="tp-contact">
                       Nama PIC tenant <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
@@ -520,8 +525,8 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
               </fieldset>
 
               <fieldset className="sm:col-span-2">
-                <legend className="mb-2 text-xs font-bold uppercase tracking-widest text-[var(--wf-ink-muted)]">Rencana event</legend>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <legend className="mb-4 font-display text-lg font-bold text-[var(--wf-ink)]">Rencana event</legend>
+                <div className="grid gap-6 border-t border-[var(--wf-rule)] pt-6 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <Label className={labelClass} htmlFor="tp-title">
                       Judul rencana event <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
@@ -697,12 +702,11 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
               </div>
             </form>
           )}
+          </Card>
         </section>
       </main>
 
-      <footer className="border-t border-[var(--wf-rule)] py-8 text-center text-xs text-[var(--wf-ink-muted)]">
-        &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi &middot; Metland Coloring Life
-      </footer>
+      <PublicSiteFooter />
     </div>
   );
 }

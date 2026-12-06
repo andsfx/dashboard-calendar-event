@@ -546,8 +546,8 @@ export default function App() {
       {/* Public Tenant Self-Assessment */}
       <Route path="/tenant-survey" element={
         <Suspense fallback={<DashboardSkeleton isAdmin={false} />}>
-          <div className="ui-dashboard-page min-h-screen bg-[var(--wf-board)]">
-            <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
+          <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
+            <main id="konten-utama" tabIndex={-1} className="public-main public-main--form outline-none">
               <div className="mb-6 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <img src={mallLogo} alt="Metropolitan Mall Bekasi" className="h-8 w-auto" />
@@ -558,15 +558,15 @@ export default function App() {
                   Beranda
                 </Link>
               </div>
-              <div className="ui-dashboard-surface overflow-hidden">
-                <div className="border-b border-[var(--wf-rule)] bg-gradient-to-r from-brand-primary-50/50 to-transparent px-6 py-5 dark:from-brand-primary-950/30">
-                  <h1 className="text-xl font-bold text-[var(--wf-ink)]">Evaluasi Dampak Event</h1>
+              <div className="public-card overflow-hidden">
+                <div className="border-b border-[var(--wf-rule)] bg-[var(--wf-tint)] px-5 py-6 sm:px-8">
+                  <h1 className="text-2xl font-extrabold tracking-tight text-[var(--wf-ink)] sm:text-3xl">Evaluasi Dampak Event</h1>
                   <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Pilih event di bawah untuk mengisi survei tenant dan bantu kami memahami dampak event terhadap tenant kamu.</p>
                 </div>
-                <div className="px-6 py-5"><TenantSurveyEventPicker /></div>
+                <div className="px-5 py-6 sm:px-8"><TenantSurveyEventPicker /></div>
               </div>
               <p className="mt-6 text-center text-[11px] text-[var(--wf-ink-muted)]">&copy; {new Date().getFullYear()} Metropolitan Mall Bekasi &middot; Metland Coloring Life</p>
-            </div>
+            </main>
           </div>
         </Suspense>
       } />
@@ -593,6 +593,7 @@ export default function App() {
           agar chrome-nya konsisten (sebelumnya punya top bar sendiri). */}
       <Route path="/tenant-survey-results" element={
         <Suspense fallback={<DashboardSkeleton isAdmin={false} />}>
+          <div className="public-results">
           <DashboardShell
             isAdmin={isAdmin}
             isLoading={isLoading}
@@ -614,6 +615,7 @@ export default function App() {
           >
             <TenantSurveyResultsPage events={events} canExport={permissions.canExportTenantSurveyAnalytics} publicMode />
           </DashboardShell>
+          </div>
         </Suspense>
       } />
 
@@ -663,7 +665,7 @@ export default function App() {
       {/* Catch-all 404 — cegah blank page untuk URL tak dikenal */}
       <Route path="*" element={
         <Suspense fallback={<DashboardSkeleton isAdmin={false} />}>
-          <NotFoundPage />
+          <NotFoundPage isDark={isDark} onToggleDark={toggleDark} />
         </Suspense>
       } />
     </Routes>

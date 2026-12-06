@@ -16,32 +16,32 @@ export async function createDraftEvent(
     try {
       await apiPost<{ success: boolean; error?: string }>('/drafts', { data: draftItemToDbRow(draftData) });
     } catch (err) {
-      throw rewrapApiError(err, 'Gagal membuat draft');
+      throw rewrapApiError(err, 'Gagal membuat draf');
     }
     return { row: 0, id: '' };
   }
   const result = await adminAction<{ success: boolean; error?: string; id?: string }>('createDraft', { data: draftItemToDbRow(draftData) });
-  if (!result.success) throw new ApiError(result.error || 'Gagal membuat draft');
+  if (!result.success) throw new ApiError(result.error || 'Gagal membuat draf');
   return { row: 0, id: result.id || '' };
 }
 
 export async function updateDraftEvent(draftData: Partial<DraftEventItem> & { id: string }): Promise<void> {
   const { id, ...rest } = draftData;
   const result = await adminAction<{ success: boolean; error?: string }>('updateDraft', { id, data: draftItemToDbRow(rest) });
-  if (!result.success) throw new ApiError(result.error || 'Gagal memperbarui draft');
+  if (!result.success) throw new ApiError(result.error || 'Gagal memperbarui draf');
 }
 
 export async function deleteDraftEvent(id: string): Promise<void> {
   const result = await adminAction<{ success: boolean; error?: string }>('deleteDraft', { id });
-  if (!result.success) throw new ApiError(result.error || 'Gagal menghapus draft');
+  if (!result.success) throw new ApiError(result.error || 'Gagal memindahkan draf ke Riwayat');
 }
 
 export async function publishDraftEvent(id: string): Promise<void> {
   const result = await adminAction<{ success: boolean; error?: string }>('publishDraft', { id });
-  if (!result.success) throw new ApiError(result.error || 'Gagal menerbitkan draft');
+  if (!result.success) throw new ApiError(result.error || 'Gagal menerbitkan draf');
 }
 
 export async function restoreDraftEvent(id: string): Promise<void> {
   const result = await adminAction<{ success: boolean; error?: string }>('restoreDraft', { id });
-  if (!result.success) throw new ApiError(result.error || 'Gagal memulihkan draft');
+  if (!result.success) throw new ApiError(result.error || 'Gagal memulihkan draf');
 }

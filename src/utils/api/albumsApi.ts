@@ -232,6 +232,8 @@ interface DbEventAreaRow {
   cover_photo_url: string;
   sort_order: number;
   is_active: boolean;
+  capacity?: number | null;
+  space_type?: 'indoor' | 'outdoor' | null;
 }
 
 /** Hitung foto per area dari payload `photos` (dipakai kedua fetcher area). */
@@ -276,6 +278,12 @@ export function dbEventAreaToEventArea(row: DbEventAreaRow, photoCount = 0): Eve
     sortOrder: row.sort_order ?? 0,
     isActive: row.is_active ?? true,
     photoCount: photoCount || 0,
+    // Baris lama (sebelum migrasi) tidak punya key ini sama sekali; jangan
+    // tambahkan null palsu yang membuat objek tampak "sudah diputuskan".
+    ...('capacity' in row ? { capacity: row.capacity ?? null } : {}),
+    ...('space_type' in row
+      ? { spaceType: row.space_type === 'indoor' || row.space_type === 'outdoor' ? row.space_type : null }
+      : {}),
   };
 }
 
@@ -289,15 +297,30 @@ export async function fetchAreaPhotos(areaId: string): Promise<AreaPhoto[]> {
     }));
 }
 
-export async function createEventArea(name: string, description: string, coverPhotoUrl?: string): Promise<EventArea> {
+export type EventAreaMetadata = Pick<EventArea, 'capacity' | 'spaceType'>;
+
+export async function createEventArea(
+  name: string,
+  description: string,
+  coverPhotoUrl?: string,
+  metadata?: EventAreaMetadata,
+): Promise<EventArea> {
   const result = await adminAction<{ success: boolean; error?: string; id?: string }>(
     'createEventArea',
-    { data: { name, description, cover_photo_url: coverPhotoUrl || '', sort_order: 0, is_active: true } },
+    {
+      data: {
+        name, description, cover_photo_url: coverPhotoUrl || '', sort_order: 0, is_active: true,
+        ...(metadata?.capacity !== undefined ? { capacity: metadata.capacity } : {}),
+        ...(metadata?.spaceType !== undefined ? { space_type: metadata.spaceType } : {}),
+      },
+    },
   );
   if (!result.success) throw new ApiError(result.error || 'Gagal membuat area event');
   return {
     id: result.id || '', name, description, coverPhotoUrl: coverPhotoUrl || '',
     sortOrder: 0, isActive: true, photoCount: 0,
+    capacity: metadata?.capacity ?? null,
+    spaceType: metadata?.spaceType ?? null,
   };
 }
 
@@ -308,6 +331,8 @@ export async function updateEventArea(id: string, data: Partial<EventArea>): Pro
   if (data.coverPhotoUrl !== undefined) row.cover_photo_url = data.coverPhotoUrl;
   if (data.sortOrder !== undefined) row.sort_order = data.sortOrder;
   if (data.isActive !== undefined) row.is_active = data.isActive;
+  if (data.capacity !== undefined) row.capacity = data.capacity;
+  if (data.spaceType !== undefined) row.space_type = data.spaceType;
   const result = await adminAction<{ success: boolean; error?: string }>('updateEventArea', { id, data: row });
   if (!result.success) throw new ApiError(result.error || 'Gagal memperbarui area event');
 }

@@ -8,6 +8,8 @@ import { validateEmail, validatePhone } from '../utils/validation';
 import { MARCOMM_WHATSAPP } from '../constants/sop';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
+import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
+import { Card } from '../components/shadcn/card';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { Button } from '../components/shadcn/button';
 import { Input } from '../components/shadcn/input';
@@ -38,9 +40,9 @@ interface LeadForm {
 const INITIAL_FORM: LeadForm = { eventId: '', companyName: '', contactName: '', phone: '', email: '', message: '' };
 
 const inputClass =
-  'w-full rounded-2xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board-2)]! px-4 py-3 text-sm text-[var(--wf-ink)] outline-none transition h-auto field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! dark:placeholder:text-[var(--wf-ink-muted)]';
+  'w-full rounded-[var(--radius-control)] border border-[var(--wf-rule-control)]! bg-[var(--wf-board-2)]! px-4 py-3 text-base text-[var(--wf-ink)] outline-none transition h-auto min-h-[50px] field-sizing-fixed! focus-visible:ring-2! focus-visible:ring-[var(--brand-tosca)]! dark:placeholder:text-[var(--wf-ink-muted)]';
 
-const labelClass = 'mb-1.5 block! text-xs font-semibold leading-normal text-[var(--wf-ink-muted)]';
+const labelClass = 'mb-2 block! text-sm font-semibold leading-normal text-[var(--wf-ink-muted)]';
 
 export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
   usePageMeta({
@@ -143,7 +145,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
   };
 
   return (
-    <div className="ui-dashboard-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
+    <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)] transition-colors duration-300">
       {/* Header */}
       <a
         href="#konten-utama"
@@ -154,12 +156,12 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
 
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
 
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 outline-none">
+      <main id="konten-utama" tabIndex={-1} className="public-main outline-none">
         {/* Hero */}
-        <RevealSection as="div" className="mb-10 max-w-3xl" refreshKey={eventsWithProposals.length}>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]">Peluang sponsorship</p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Dukung event pilihan di Metropolitan Mall Bekasi</h1>
-          <p className="mt-3 text-base leading-7 text-[var(--wf-ink-muted)]">
+        <RevealSection as="div" className="public-intro max-w-4xl" refreshKey={eventsWithProposals.length}>
+          <p className="mb-4 text-sm font-semibold text-[var(--wf-accent)]">Peluang sponsorship</p>
+          <h1 className="public-title">Dukung event pilihan di Metropolitan Mall Bekasi</h1>
+          <p className="public-lead">
             Ekspos brand Anda di hadapan ribuan pengunjung mall. Pilih event yang sesuai dengan target audiens Anda, lalu kirim minat sponsorship untuk kami tindak lanjuti.
           </p>
           <p className="mt-4 rounded-[var(--radius-control)] border border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-3 text-sm leading-6 text-[var(--wf-ink-muted)]">
@@ -169,14 +171,14 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
 
         {/* Loading skeleton */}
         {isLoading && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="animate-pulse rounded-2xl bg-[var(--wf-board)] shadow-sm ">
-                <div className="p-5">
+              <Card key={i} className="public-card animate-pulse gap-0 py-0 ring-0">
+                <div className="p-6">
                   <div className="h-4 w-1/2 rounded bg-[var(--wf-rule)]" />
                   <div className="mt-2 h-3 w-3/4 rounded bg-[var(--wf-board-2)]" />
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
@@ -191,7 +193,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
             <Button
               variant="ghost"
               onClick={() => setRetryCount(c => c + 1)}
-              className="mt-6 h-auto items-center gap-2 rounded-full bg-[var(--wf-accent)]! px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent)]! hover:text-[var(--wf-accent-ink)]! active:translate-y-0!"
+              className="mt-6 h-auto items-center gap-2 rounded-full bg-[var(--wf-accent)]! px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent-hover)]! hover:text-[var(--wf-accent-ink)]! active:translate-y-0!"
             >
               <RefreshCw className="h-4 w-4" />
               Coba lagi
@@ -224,14 +226,14 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
         {/* Event grid — kartu berisi <a> interaktif, jadi TIDAK dibungkus
             RevealSection (konvensi subtree interaktif). */}
         {!isLoading && !fetchError && eventsWithProposals.length > 0 && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {eventsWithProposals.map(({ event, proposal }) => (
-              <div key={event.id} className="flex flex-col rounded-2xl bg-[var(--wf-board)] p-5 shadow-sm transition hover:shadow-lg ">
+              <Card key={event.id} className="public-card min-w-0 flex-col gap-0 p-6 ring-0">
                 <div className="flex items-center gap-2 text-xs font-medium text-[var(--wf-ink-muted)]">
                   <CalendarDays className="h-3.5 w-3.5 text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)]" aria-hidden="true" />
                   {formatEventDate(event.dateStr)}
                 </div>
-                <h2 className="mt-2 text-lg font-bold leading-snug text-[var(--wf-ink)]">{event.acara}</h2>
+                <h2 className="mt-3 font-display text-2xl font-bold leading-snug text-[var(--wf-ink)]">{event.acara}</h2>
                 {event.lokasi && (
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--wf-ink-muted)]">
                     <MapPin className="h-3 w-3" aria-hidden="true" /> {event.lokasi}
@@ -256,7 +258,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                     Saya tertarik mendukung event
                   </a>
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
@@ -264,14 +266,14 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
         {/* Form dan heading di luar RevealSection — konvensi repo: subtree
             interaktif tidak boleh di dalam wrapper reveal. */}
         {!isLoading && !fetchError && eventsWithProposals.length > 0 && (
-        <div id="sponsor-form" className="mx-auto mt-14 max-w-2xl scroll-mt-24">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Kirim minat sponsorship Anda</h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--wf-ink-muted)]">
+        <div id="sponsor-form" className="public-main--form mx-auto mt-16 w-full scroll-mt-28">
+            <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Kirim minat sponsorship Anda</h2>
+            <p className="mb-6 mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
               Isi formulir di bawah. Tim Marketing Communications Metropolitan Mall Bekasi akan menghubungi Anda untuk membahas detail paket dan manfaat kolaborasi.
             </p>
             {submitted ? (
-              <div className="rounded-3xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-8">
-                <span className="inline-flex items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] px-3 py-1 text-xs font-bold text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]">
+              <Card className="public-form-card gap-0 overflow-visible ring-0">
+                <span className="inline-flex self-start items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--brand-tosca)_12%,white)] px-3 py-1 text-xs font-bold text-[var(--brand-tosca-dark)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_25%,black)] dark:text-[var(--brand-tosca-soft)]">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Minat Diterima
                 </span>
@@ -299,9 +301,10 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                     Lihat event lainnya
                   </Link>
                 </div>
-              </div>
+              </Card>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="rounded-3xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-6 sm:p-8">
+              <Card className="public-form-card gap-0 overflow-visible ring-0">
+              <form onSubmit={handleSubmit} noValidate className="min-w-0">
                 {submitErrorKind === 'network' && (
                   <div className="mb-4 rounded-xl border border-[var(--wf-error)] bg-[var(--wf-board-2)] px-4 py-3" role="alert">
                     <p className="text-sm font-bold text-[var(--wf-ink)]">Pengajuan belum berhasil terkirim</p>
@@ -327,7 +330,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                   </div>
                 )}
 
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div>
                     <Label htmlFor="sp-event" className={labelClass}>Pilih event yang diminati <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                     <NativeSelect
@@ -335,7 +338,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       value={form.eventId}
                       onChange={e => setField('eventId', e.target.value)}
                       required
-                      className="w-full [&>select]:h-auto [&>select]:rounded-2xl [&>select]:border-[var(--wf-rule-control)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:focus-visible:ring-2! [&>select]:focus-visible:ring-[var(--brand-tosca)]!"
+                      className="w-full [&>select]:h-auto [&>select]:min-h-[50px] [&>select]:rounded-[var(--radius-control)] [&>select]:border-[var(--wf-rule-control)]! [&>select]:bg-[var(--wf-board-2)]! [&>select]:py-3 [&>select]:pl-4 [&>select]:text-base [&>select]:focus-visible:ring-2! [&>select]:focus-visible:ring-[var(--brand-tosca)]!"
                       aria-invalid={!!fieldErrors.eventId}
                       aria-describedby={fieldErrors.eventId ? 'sp-event-err' : 'sp-event-hint'}
                     >
@@ -374,7 +377,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                     )}
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-6 sm:grid-cols-2">
                     <div>
                       <Label htmlFor="sp-pic" className={labelClass}>Nama lengkap PIC <span className="text-rose-600" aria-hidden="true">*</span> <span className="sr-only">(wajib diisi)</span></Label>
                       <Input
@@ -470,14 +473,13 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                   </Button>
                 </div>
               </form>
+              </Card>
             )}
         </div>
         )}
       </main>
 
-      <footer className="border-t border-[var(--wf-rule)] py-8 text-center text-xs text-[var(--wf-ink-muted)]">
-        &copy; {new Date().getFullYear()} Metropolitan Mall Bekasi &middot; Metland Coloring Life
-      </footer>
+      <PublicSiteFooter />
     </div>
   );
 }

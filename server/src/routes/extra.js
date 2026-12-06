@@ -30,6 +30,7 @@ import { z } from 'zod';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 
 import { db } from '../db.js';
+import { toTextArray } from '../lib/pgValues.js';
 import { requireRole, logActivity, STAFF_ROLES, DEMO_ROLE, DEMO_READ_ROLES, maskEmail, maskPiiDeep } from '../auth.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
 import { jakartaToday, notStartedOn } from '../lib/eventWindow.js';
@@ -146,6 +147,32 @@ function validateOptionalText(value, maxLen, label) {
   if (!value || value === '') return { valid: true, value: '' };
   if (typeof value !== 'string') return { valid: false, error: `Isian ${label} tidak bisa dibaca. Periksa kembali penulisannya.` };
   return { valid: true, value: sanitizeString(value, maxLen) };
+}
+
+
+function validatePreferredAreaId(value) {
+  if (value === undefined || value === null) return { valid: true, value: null };
+  if (typeof value !== 'string') {
+    return { valid: false, error: 'Pilihan area tidak valid. Pilih area yang tersedia.' };
+  }
+  const sanitized = value.trim();
+  if (!sanitized) return { valid: true, value: null };
+  if (sanitized.length > 100 || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(sanitized)) {
+    return { valid: false, error: 'Pilihan area tidak valid. Pilih area yang tersedia.' };
+  }
+  return { valid: true, value: sanitized };
+}
+
+const REGISTRATION_SUPPORT_NEEDS = new Set(['promotion', 'tenant_collaboration', 'sponsor_connection']);
+
+function validateRegistrationSupportNeeds(value) {
+  if (value === undefined) return { valid: true, value: [] };
+  if (!Array.isArray(value) || value.length > 3
+    || value.some((need) => typeof need !== 'string' || !REGISTRATION_SUPPORT_NEEDS.has(need))
+    || new Set(value).size !== value.length) {
+    return { valid: false, error: 'Pilih maksimal tiga kebutuhan dukungan yang tersedia.' };
+  }
+  return { valid: true, value };
 }
 
 // ─── Lampiran pendaftaran komunitas (folder R2 `registrations/`) ─────
@@ -308,6 +335,10 @@ router.post('/registrations', async (req, res) => {
   const communityType = validateOptionalText(body.community_type, 100, 'tipe komunitas');
   if (!communityType.valid) errors.community_type = communityType.error;
 
+  const preferredArea = validatePreferredAreaId(body.preferred_area_id);
+  if (!preferredArea.valid) errors.preferred_area_id = preferredArea.error;
+  const supportNeeds = validateRegistrationSupportNeeds(body.support_needs);
+  if (!supportNeeds.valid) errors.support_needs = supportNeeds.error;
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({
       success: false,
@@ -327,6 +358,21 @@ router.post('/registrations', async (req, res) => {
     : 0;
 
   try {
+    // Tolak area tidak aktif/tidak dikenal sebelum verifikasi lampiran.
+    if (preferredArea.value) {
+      const { rows: activeAreas } = await db.query(
+        'SELECT id FROM event_areas WHERE id = $1 AND is_active = TRUE LIMIT 1',
+        [preferredArea.value],
+      );
+      if (!activeAreas.length) {
+        return res.status(400).json({
+          success: false,
+          error: 'Area pilihan tidak ditemukan atau sudah tidak tersedia. Pilih area aktif.',
+          details: { preferred_area_id: 'Area pilihan tidak ditemukan atau sudah tidak tersedia.' },
+        });
+      }
+    }
+
     // Lampiran opsional, tapi bila ada harus benar-benar objek kita, ≤20MB, dan
     // isinya cocok dengan tipe yang diklaim. Tipe diutamakan dari
     // `proposal_mime_type` (dikirim frontend); ekstensi nama file hanya
@@ -359,8 +405,8 @@ router.post('/registrations', async (req, res) => {
       `INSERT INTO community_registrations
         (organization_type, organization_name, pic, phone, email, instagram, description,
          preferred_date, community_name, community_type, type_specific_data,
-         proposal_file_url, proposal_file_name, proposal_file_size)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+         proposal_file_url, proposal_file_name, proposal_file_size, preferred_area_id, support_needs)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
        RETURNING id`,
       [
         orgType.value,
@@ -377,6 +423,8 @@ router.post('/registrations', async (req, res) => {
         proposalFileUrl,
         proposalFileName,
         verifiedFileSize,
+        preferredArea.value,
+        toTextArray(supportNeeds.value),
       ],
     );
     return res.status(200).json({

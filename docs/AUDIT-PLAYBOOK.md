@@ -65,7 +65,7 @@ git log --oneline -5
 Test-Path graphify-out/graph.json
 
 # 4) Env template (jangan baca/commit .env*)
-Test-Path .env.example
+Test-Path deploy/vps/.env.example
 ```
 
 **Refresh graph (jika stale atau belum ada):**
@@ -179,7 +179,7 @@ Checklist:
 - [ ] Admin password/token hanya server (`server/`, env server)
 - [ ] Auth routes: `server/src/routes/auth.js` (`/api/v1/auth/*`)
 - [ ] Public endpoints sadar abuse (survey, community registration)
-- [ ] `.env*` tidak di-commit; bandingkan key names dengan `.env.example`
+- [ ] `.env*` tidak di-commit; bandingkan key names dengan `deploy/vps/.env.example`
 - [ ] Remote git URL: jangan copy credential ke docs/output
 - [ ] Upload R2: validasi tipe/ukuran + delete path auth
 
@@ -214,7 +214,9 @@ npm run test:e2e
 ```powershell
 git status -sb
 npm run build
-npm test -- --run
+# NODE_ENV di-scope ke subprocess: jangan bocor ke E2E di bawahnya
+# (playwright.config.ts meneruskan process.env ke Vite via webServer.env).
+cmd /c "set NODE_ENV=test&& npx vitest run --reporter=dot --maxWorkers=2"
 npm run test:e2e
 ```
 
@@ -291,7 +293,7 @@ Urutan hemat:
 | Jelaskan node | `graphify explain "X"` |
 | Dev | `npm run dev` |
 | Build | `npm run build` |
-| Unit | `npm test` / vitest |
+| Unit | Bash: `NODE_ENV=test npx vitest run --reporter=dot --maxWorkers=2`; PowerShell: `$env:NODE_ENV="test"; npx vitest run --reporter=dot --maxWorkers=2` |
 | E2E | `npm run test:e2e` |
 
 ---
@@ -360,12 +362,12 @@ One-pager mirror (Open Design / handoff): `bug-fix-workflow.md`.
 
 | # | Name | Action |
 |---|---|---|
-| **1** | **Preflight** | `git status -sb` · `git rev-parse HEAD` · bandingkan “Built from commit” di `graphify-out/GRAPH_REPORT.md`. Stale → `graphify update .`. Env: nama key dari `.env.example` saja — jangan paste secret. |
+| **1** | **Preflight** | `git status -sb` · `git rev-parse HEAD` · bandingkan “Built from commit” di `graphify-out/GRAPH_REPORT.md`. Stale → `graphify update .`. Env: nama key dari `deploy/vps/.env.example` saja; jangan paste secret. |
 | **2** | **Triage** | Symptom → mode: **C** area bug · **D** security · **E** UI/a11y · **F** release. (A map / B arch / G full = bukan default bug path.) |
 | **3** | **Locate** | `graphify query "…"` lalu `graphify path "UI" "API/store"` → baca SoT file dulu; hindari grep buta full repo. Tenant survey → `src/components/survey/rules.md` dulu. |
 | **4** | **Blast** | Neighbors / community SoT → risk list (authz, data loss, empty state, mobile, public abuse). Catat sentuhan god node (`EventItem`, auth, `App`). |
 | **5** | **Fix** | Patch terkecil. Jangan sentuh `improve/` kecuali disengaja. No secret di client. Prefer modul SoT (mis. `dashboardNavigation.tsx`). |
-| **6** | **Verify** | Selalu `npm run build`. Logic → unit/vitest target. UI/flow → `npm run test:e2e` (atau headed). Gagal → fix lagi, jangan skip gate. |
+| **6** | **Verify** | Selalu `npm run build`. Logic → `NODE_ENV=test npx vitest run --reporter=dot --maxWorkers=2` (PowerShell, ter-scope: `cmd /c "set NODE_ENV=test&& npx vitest run --reporter=dot --maxWorkers=2"`; tambahkan filter target bila perlu). UI/flow → `npm run test:e2e` (atau headed). Gagal → fix lagi, jangan skip gate. |
 | **7** | **Close** | Temuan: severity · path · status (`fixed` / `deferred` / `wontfix`) · evidence. Opsional `graphify update .` setelah edit struktural. |
 
 ### Triage cepat (ulang dari §5)

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { X, Users, Phone, Mail, Globe, Calendar, FileText, MessageCircle, CheckCircle2, XCircle, Eye, Send, CalendarPlus, ExternalLink, Link2, Unlink } from 'lucide-react';
-import { CommunityRegistration, RegistrationStatus, OrganizationType, EventItem } from '../../types';
+import type { CommunityRegistration, RegistrationStatus, OrganizationType, EventItem } from '../../types';
+import { REGISTRATION_SUPPORT_OPTIONS } from '../../constants/registrationSupport';
 import { ModalWrapper } from './ModalWrapper';
 import { useConfirmDialog } from './useConfirmDialog';
 import { Button } from '../shadcn/button';
@@ -314,6 +315,20 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
             )}
             {registration.preferredDate && (
               <InfoItem icon={<Calendar className="h-4 w-4 text-[var(--wf-ink-muted)]" />} label="Preferensi Tanggal" value={registration.preferredDate} />
+            )}
+            {(registration.preferredAreaName || registration.preferredAreaId) && (
+              <InfoItem
+                icon={<Globe className="h-4 w-4 text-[var(--wf-ink-muted)]" />}
+                label="Preferensi area"
+                value={registration.preferredAreaName || `Area tidak tersedia (ID: ${registration.preferredAreaId})`}
+              />
+            )}
+            {!!registration.supportNeeds?.length && (
+              <InfoItem
+                icon={<FileText className="h-4 w-4 text-[var(--wf-ink-muted)]" />}
+                label="Kebutuhan dukungan"
+                value={registration.supportNeeds.map(need => REGISTRATION_SUPPORT_OPTIONS.find(option => option.value === need)?.label || need).join(', ')}
+              />
             )}
           </div>
           {registration.proposalFileUrl && (

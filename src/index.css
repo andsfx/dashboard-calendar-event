@@ -13,6 +13,7 @@
 @import "./styles/motion.css";
 @import "./styles/shadcn-theme.css";
 @import "./styles/letter-editable.css";
+@import "./styles/community-landing.css";
 /* Utility & variant shadcn gaya luma (shimmer, scroll-fade, data-*) — dipakai komponen src/components/shadcn. */
 @import "shadcn/tailwind.css";
 @variant dark (&:where(.dark, .dark *));

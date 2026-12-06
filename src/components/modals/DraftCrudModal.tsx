@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FileEdit, Save } from 'lucide-react';
 import { DraftEventItem, DraftProgress, EventItem, EventModel, DayTimeSlot, EventType, RecurrenceRule, RecurrenceFrequency, EventArea } from '../../types';
 import { createId, parseDateStrLocal, getDateRange, generateRecurringDates } from '../../utils/eventUtils';
+import { fetchEventAreas } from '../../utils/domainApi';
 import { findAreaConflicts } from '../../utils/areaConflict';
 import { getDraftDateMeta, getDraftSuggestions, getSuggestionPlaceholder } from '../../utils/draftUtils';
 import { ModalWrapper } from './ModalWrapper';
@@ -92,6 +93,7 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [areaId, setAreaId] = useState('');
   const [overrideAck, setOverrideAck] = useState(false);
+  const [areaPreferenceNotice, setAreaPreferenceNotice] = useState('');
   const areaOptionsById = new Map(eventAreas.map(a => [a.id, a]));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -178,10 +180,27 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
       setForm(EMPTY);
     }
     setErrors({});
+    setAreaPreferenceNotice('');
     setAreaId(editingDraft?.areaId || '');
     setOverrideAck(false);
     setIsSubmitting(false);
   }, [editingDraft, isOpen]);
+
+  // Registration preferences can outlive their area. Keep only a preference
+  // that is still active; the name remains in `lokasi` as useful context.
+  useEffect(() => {
+    const preferredAreaId = editingDraft?.areaId;
+    if (!isOpen || editingDraft?.id || !editingDraft?.organizationId || !preferredAreaId) return;
+    let cancelled = false;
+    fetchEventAreas().then(areas => {
+      if (cancelled || areas.some(area => area.id === preferredAreaId && area.isActive)) return;
+      setAreaId(current => current === preferredAreaId ? '' : current);
+      setAreaPreferenceNotice('Area pilihan dari pendaftaran sudah tidak aktif. Pilih area aktif, atau lanjutkan tanpa area. Nama lokasi pilihan tetap disimpan sebagai konteks.');
+    }).catch(() => {
+      if (!cancelled) setAreaPreferenceNotice('Area pilihan dari pendaftaran belum dapat diverifikasi. Pilih area aktif, atau lanjutkan tanpa area.');
+    });
+    return () => { cancelled = true; };
+  }, [isOpen, editingDraft]);
 
   // Persetujuan konflik hanya sah untuk area/jadwal yang dilihat saat dicentang.
   useEffect(() => {
@@ -370,6 +389,21 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
       }
     }
 
+    // The active list may have changed while a registration prefill was open.
+    if (!editingDraft?.id && editingDraft?.organizationId && areaId) {
+      try {
+        const activeAreas = await fetchEventAreas();
+        if (!activeAreas.some(area => area.id === areaId && area.isActive)) {
+          setAreaId('');
+          setAreaPreferenceNotice('Area pilihan sudah tidak aktif. Pilih area aktif, atau lanjutkan tanpa area. Nama lokasi pilihan tetap disimpan sebagai konteks.');
+          return;
+        }
+      } catch {
+        setAreaPreferenceNotice('Area pilihan belum dapat diverifikasi. Pilih area aktif, atau lanjutkan tanpa area.');
+        return;
+      }
+    }
+
     const meta = getDraftDateMeta(form.dateStr);
     setIsSubmitting(true);
     try {
@@ -429,6 +463,7 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
             onOverrideAck={setOverrideAck}
             onAreaChange={(id, areaName) => {
               setAreaId(id);
+              setAreaPreferenceNotice('');
               const prevArea = areaOptionsById.get(areaId);
               if (areaName && (!form.lokasi.trim() || (prevArea && form.lokasi.trim() === prevArea.name))) {
                 set('lokasi', areaName);
@@ -445,6 +480,7 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
             onFieldChange={set}
             isDraft={true}
           />
+          {areaPreferenceNotice && <p className="text-xs font-semibold text-[var(--wf-action)]" role="status">{areaPreferenceNotice}</p>}
 
           {/* Tipe acara */}
           <div className="space-y-2">

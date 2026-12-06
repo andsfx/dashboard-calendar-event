@@ -16,6 +16,7 @@ import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 import { Label } from '../shadcn/label';
 import { Textarea } from '../shadcn/textarea';
+import { Card } from '../shadcn/card';
 
 /* ─── Mall rating aspects ──────────────────────────────────────── */
 const MALL_ASPECTS = [
@@ -225,7 +226,7 @@ export default function SurveyPage() {
   return (
     <PageShell>
       {/* Event info header */}
-      <div className="rounded-2xl border border-[var(--wf-accent)]/40 bg-[var(--wf-accent-soft)] p-4">
+      <div className="rounded-3xl border border-[var(--wf-accent)]/40 bg-[var(--wf-accent-soft)] p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--wf-accent-soft)]">
             <Building2 className="h-5 w-5 text-[var(--wf-accent)]" />
@@ -429,13 +430,13 @@ export default function SurveyPage() {
 
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-[var(--wf-board-2)]">
+    <div className="public-page min-h-dvh bg-[var(--wf-page)] text-[var(--wf-ink)]">
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-[var(--wf-rule)] bg-[var(--wf-board)]/80 backdrop-blur-lg">
-        <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-3">
+        <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-2 px-4 py-4 sm:px-6">
           <Link
             to="/events"
-className="touch-target relative flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink-muted)]"
+            className="touch-target relative flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink-muted)]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Kembali ke Jadwal event
@@ -449,8 +450,10 @@ className="touch-target relative flex min-h-11 shrink-0 items-center justify-cen
       </header>
 
       {/* Content */}
-      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-xl space-y-6 px-4 py-6 outline-none">
-        {children}
+      <main id="konten-utama" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-8 outline-none sm:px-6 sm:py-12">
+        <Card className="public-form-card block! space-y-6 overflow-visible! rounded-3xl! border-[var(--wf-rule)]! bg-[var(--wf-board)]! p-5! text-[var(--wf-ink)] shadow-none! ring-0! sm:p-8!">
+          {children}
+        </Card>
       </main>
 
       {/* Footer */}
@@ -477,7 +480,7 @@ function TypeCard({ title, desc, icon, onClick }: { title: string; desc: string;
       type="button"
       variant="ghost"
       onClick={onClick}
-      className="flex! h-auto! items-start! justify-start! gap-3 whitespace-normal! rounded-2xl border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] p-4! text-left! font-normal! transition-colors hover:border-[var(--wf-accent)]! hover:bg-[var(--wf-board)]! hover:shadow-md! focus:outline-none focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! active:translate-y-0!"
+      className="flex! h-auto! items-start! justify-start! gap-3 whitespace-normal! rounded-3xl! border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] p-4! text-left! font-normal! transition-colors hover:border-[var(--wf-accent)]! hover:bg-[var(--wf-board)]! hover:shadow-md! focus:outline-none focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! active:translate-y-0!"
     >
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--wf-accent-soft)] text-[var(--wf-accent)]">
         {icon}

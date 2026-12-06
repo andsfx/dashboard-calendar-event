@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS event_areas (
   cover_photo_url TEXT DEFAULT '',
   sort_order INT DEFAULT 0,
   is_active BOOLEAN DEFAULT true,
+  capacity INTEGER CONSTRAINT event_areas_capacity_positive_check
+    CHECK (capacity IS NULL OR capacity > 0),
+  space_type TEXT CONSTRAINT event_areas_space_type_check
+    CHECK (space_type IS NULL OR space_type IN ('indoor', 'outdoor')),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -100,7 +104,19 @@ CREATE TABLE IF NOT EXISTS community_registrations (
   organization_name TEXT,
   proposal_file_url TEXT DEFAULT '',
   proposal_file_name TEXT DEFAULT '',
-  proposal_file_size INTEGER DEFAULT 0
+  proposal_file_size INTEGER DEFAULT 0,
+  preferred_area_id TEXT CONSTRAINT community_registrations_preferred_area_id_fkey
+    REFERENCES event_areas(id) ON DELETE SET NULL,
+  support_needs TEXT[] NOT NULL DEFAULT '{}' CONSTRAINT community_registrations_support_needs_check
+    CHECK (
+      cardinality(support_needs) <= 3
+      AND array_position(support_needs, NULL) IS NULL
+      AND COALESCE(array_ndims(support_needs), 1) = 1
+      AND support_needs <@ ARRAY['promotion', 'tenant_collaboration', 'sponsor_connection']::TEXT[]
+      AND cardinality(array_positions(support_needs, 'promotion')) <= 1
+      AND cardinality(array_positions(support_needs, 'tenant_collaboration')) <= 1
+      AND cardinality(array_positions(support_needs, 'sponsor_connection')) <= 1
+    )
 );
 
 -- CHECK constraint organization_type: 8-value canonical + legacy (prod aktual)
@@ -152,6 +168,8 @@ CREATE INDEX IF NOT EXISTS idx_registrations_org_name ON community_registrations
 CREATE INDEX IF NOT EXISTS idx_registrations_email_phone ON community_registrations (email, phone) WHERE email != '' AND phone != '';
 CREATE INDEX IF NOT EXISTS idx_community_registrations_created_at ON community_registrations (created_at);
 CREATE INDEX IF NOT EXISTS idx_community_registrations_status ON community_registrations (status);
+CREATE INDEX IF NOT EXISTS idx_community_registrations_preferred_area_id
+  ON community_registrations (preferred_area_id);
 
 -- ============================================================================
 -- 3. EVENTS (33 kolom prod; date_str TEXT)

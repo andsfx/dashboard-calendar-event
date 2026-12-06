@@ -120,3 +120,23 @@ export interface AreaPhoto { id: string; url: string; caption: string; areaId: s
 - `verifyMimeMagicBytes` dipanggil di `supabase-admin.js` untuk seluruh upload (sudah ada untuk proposal); area photo hanya image → MIME magic image ok.
 - TIDAK menyentuh `photo_albums`/`event_photos`/`events`/RLS existing. TIDAK menambah endpoint publik baru (landing baca langsung via client anon — RLS SELECT).
 - Roadmap lanjutan (di luar scope): halaman detail area, peta interaktif, sinkronisasi otomatis `events.lokasi` → area (butuh mapping manual/curated).
+
+## 12. Metadata ruang (2026-12-03)
+
+Kolom baru di `event_areas`, keduanya **nullable** dan tidak di-backfill:
+
+| Kolom | Tipe | Aturan |
+|---|---|---|
+| `capacity` | `INTEGER` | `NULL` atau bilangan bulat `1..2147483647` |
+| `space_type` | `TEXT` | `NULL`, `'indoor'`, atau `'outdoor'` (case-sensitive) |
+
+Stack saat ini (Opsi B, bukan Supabase): DDL di `server/schema.sql`, migrasi manual `server/migrations/2026-12-03-event-area-metadata.sql`, validasi zod `eventAreaCapacitySchema`/`eventAreaSpaceTypeSchema` (`server/src/lib/schemas.js`), whitelist `AREA_COLUMNS` (`server/src/routes/admin.js`), SELECT publik eksplisit di `GET /areas` (`server/src/routes/public.js`), mapper `dbEventAreaToEventArea` (`src/utils/api/albumsApi.ts`), form admin memakai `Input` numerik + `NativeSelect` di `EventAreaManagerViews.tsx`, dan kartu landing menampilkan dua metadata tersebut atau label jujur “belum dicantumkan”.
+
+Migrasi dijalankan sebelum deploy API/SPA:
+
+```bash
+docker compose exec -T postgres psql -U metmal -d metmal \
+  < server/migrations/2026-12-03-event-area-metadata.sql
+```
+
+Tidak ada nilai contoh/karangan: area lama tetap `NULL` sampai admin mengisi atau mengosongkannya. Update parsial tidak menyentuh metadata yang tidak dikirim; nilai `null` eksplisit mengosongkan kolom.

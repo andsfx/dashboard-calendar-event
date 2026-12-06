@@ -218,7 +218,8 @@ router.get('/areas', async (_req, res, next) => {
     // otomatis jadi publik.
     const [areas, photos] = await Promise.all([
       db.query(`
-        SELECT id, name, description, cover_photo_url, sort_order, is_active, created_at
+        SELECT id, name, description, cover_photo_url, sort_order, is_active,
+               capacity, space_type, created_at
         FROM event_areas WHERE is_active = true ORDER BY sort_order ASC`),
       db.query(`
         SELECT id, area_id, url, caption, sort_order

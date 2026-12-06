@@ -59,12 +59,12 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       <p id="organization-type-label" className="text-sm font-semibold text-[var(--wf-ink)]">
         Tipe organisasi <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
       </p>
       <div
-        className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+        className="grid grid-cols-2 gap-2.5 @min-[40rem]:grid-cols-4"
         role="radiogroup"
         aria-labelledby="organization-type-label"
         aria-describedby={error ? 'organization-type-error' : undefined}
@@ -84,7 +84,7 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
               tabIndex={isSelected || (!value && index === Math.max(selectedIndex, 0)) ? 0 : -1}
               onClick={() => onChange(opt.value)}
               onKeyDown={event => handleKeyDown(event, index)}
-              className={`ui-focus-ring relative flex min-h-[116px] h-auto flex-col items-center gap-2 whitespace-normal rounded-[var(--radius-control)] border-2 p-3 text-center font-normal transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-0 active:translate-y-0 sm:p-4 ${
+              className={`ui-focus-ring relative flex min-h-[116px] min-w-0 h-auto flex-col items-center gap-2 whitespace-normal rounded-[var(--radius-control)] border-2 p-3 text-center font-normal transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-0 active:translate-y-0 @min-[40rem]:p-4 ${
                 isSelected
                   ? 'border-[var(--wf-accent)] bg-[var(--wf-tint)] shadow-sm hover:bg-[var(--wf-tint)]'
                   : error
@@ -95,7 +95,7 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
               <div className={`flex size-10 items-center justify-center rounded-[var(--radius-control)] ${TONE_CLASS[opt.tone]}`}>
                 <Icon className="h-5 w-5 size-5" aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0 w-full break-words">
                 <p className={`text-sm font-bold ${
                   isSelected
                     ? 'text-[var(--wf-tint-ink)]'

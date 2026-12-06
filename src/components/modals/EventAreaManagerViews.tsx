@@ -18,9 +18,13 @@ export interface AreaListProps {
   isCreating: boolean;
   formName: string;
   formDesc: string;
+  formCapacity: string;
+  formSpaceType: 'indoor' | 'outdoor' | '';
   isSaving: boolean;
   onNameChange: (value: string) => void;
   onDescChange: (value: string) => void;
+  onCapacityChange: (value: string) => void;
+  onSpaceTypeChange: (value: 'indoor' | 'outdoor' | '') => void;
   onCreate: () => void;
   onEdit: (area: EventArea) => void;
   onCancelForm: () => void;
@@ -34,8 +38,8 @@ export interface AreaListProps {
 }
 
 export function AreaListView({
-  areas, readOnly, editingId, isCreating, formName, formDesc, isSaving,
-  onNameChange, onDescChange, onCreate, onEdit, onCancelForm, onSave,
+  areas, readOnly, editingId, isCreating, formName, formDesc, formCapacity, formSpaceType, isSaving,
+  onNameChange, onDescChange, onCapacityChange, onSpaceTypeChange, onCreate, onEdit, onCancelForm, onSave,
   onOpenMapping, onOpenDetail, onToggleActive, onMove, onDelete, onImageError,
 }: AreaListProps) {
   return (
@@ -66,6 +70,38 @@ export function AreaListView({
           <div>
             <Label htmlFor="area-desc" className="mb-1 block text-xs font-semibold text-[var(--wf-ink-muted)]">Deskripsi</Label>
             <Input id="area-desc" value={formDesc} onChange={(e) => onDescChange(e.target.value)} placeholder="Deskripsi singkat area (opsional)" aria-label="Deskripsi" className="w-full" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="area-capacity" className="mb-1 block text-xs font-semibold text-[var(--wf-ink-muted)]">Kapasitas (orang)</Label>
+              <Input
+                id="area-capacity"
+                type="number"
+                min={1}
+                max={2147483647}
+                step={1}
+                inputMode="numeric"
+                value={formCapacity}
+                onChange={(e) => onCapacityChange(e.target.value)}
+                placeholder="Belum ditentukan"
+                aria-label="Kapasitas area dalam orang"
+                className="w-full"
+              />
+            </div>
+            <div>
+              <Label htmlFor="area-space-type" className="mb-1 block text-xs font-semibold text-[var(--wf-ink-muted)]">Tipe ruang</Label>
+              <NativeSelect
+                id="area-space-type"
+                value={formSpaceType}
+                onChange={(e) => onSpaceTypeChange(e.target.value as 'indoor' | 'outdoor' | '')}
+                aria-label="Tipe ruang area"
+                className="w-full"
+              >
+                <NativeSelectOption value="">Belum ditentukan</NativeSelectOption>
+                <NativeSelectOption value="indoor">Indoor</NativeSelectOption>
+                <NativeSelectOption value="outdoor">Outdoor</NativeSelectOption>
+              </NativeSelect>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {(editingId || isCreating) && (
@@ -123,8 +159,12 @@ export function AreaListView({
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--wf-ink-muted)]">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--wf-ink-muted)]">
                   <span>{area.photoCount ?? 0} foto</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{area.capacity != null ? `${area.capacity} orang` : 'Kapasitas belum diisi'}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{area.spaceType === 'indoor' ? 'Indoor' : area.spaceType === 'outdoor' ? 'Outdoor' : 'Tipe ruang belum diisi'}</span>
                 </div>
               </Button>
               {!readOnly && (
