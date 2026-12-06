@@ -144,7 +144,7 @@ export function useDraftEvents(enabled = false) {
       return true;
     } catch (err) {
       console.error('Error deleting draft:', err);
-      reportMutationError(err instanceof Error ? err.message : 'Gagal menghapus draf.');
+      reportMutationError(err instanceof Error ? err.message : 'Gagal memindahkan draf ke Riwayat.');
       setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
       return false;
     }

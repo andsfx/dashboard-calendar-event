@@ -143,11 +143,15 @@ export function useEventHandlers(deps: EventHandlersDeps): EventHandlersResult {
         'success',
         hide ? 'Disembunyikan dari halaman publik' : 'Tampil di halaman publik',
         hide
-          ? `"${ev.acara}" tidak lagi muncul di jadwal publik.`
-          : `"${ev.acara}" kembali muncul di jadwal publik.`,
+          ? `"${ev.acara}" tidak lagi muncul di halaman publik.`
+          : `"${ev.acara}" kembali muncul di halaman publik.`,
       );
     } else {
-      showToast('error', 'Gagal mengubah visibilitas', 'Perubahan belum tersimpan. Silakan coba lagi.');
+      showToast(
+        'error',
+        hide ? 'Gagal menyembunyikan dari halaman publik' : 'Gagal menampilkan di halaman publik',
+        `"${ev.acara}" masih seperti sebelumnya. Silakan coba lagi.`,
+      );
     }
     return success;
   }, [setEventVisibility, showToast]);

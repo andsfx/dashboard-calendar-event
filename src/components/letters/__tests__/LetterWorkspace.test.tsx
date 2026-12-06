@@ -274,7 +274,7 @@ describe('LetterWorkspace — hapus pasangan dengan konfirmasi', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Hapus' }));
     // Dialog konfirmasi muncul (bukan window.confirm).
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Hapus dokumen lokal ini?');
+    expect(dialog).toHaveTextContent('Hapus surat SKE dan SIK untuk event ini?');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Hapus' }));
     await waitFor(() => expect(loadPairs()).toHaveLength(0));
     expect(screen.queryByText('Event A')).toBeNull();

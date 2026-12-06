@@ -312,15 +312,15 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
 
   const handleDeletePair = useCallback(async (pair: LetterPair) => {
     if (!(await confirm({
-      title: 'Hapus dokumen lokal ini?',
-      message: 'Dokumen dihapus dari riwayat lokal dan tidak bisa dikembalikan.',
+      title: 'Hapus surat SKE dan SIK untuk event ini?',
+      message: 'SKE dan SIK untuk event ini dihapus dari riwayat lokal dan tidak bisa dikembalikan.',
       confirmLabel: 'Hapus',
       tone: 'danger',
     }))) return;
     const next = loadPairs().filter((p) => p.id !== pair.id);
     savePairs(next);
     setPairs(next);
-    showToast('success', 'Dihapus', 'Dokumen dihapus dari riwayat lokal');
+    showToast('success', 'Dihapus', 'SKE dan SIK dihapus dari riwayat lokal');
   }, [confirm, showToast]);
 
   const handleRefreshNumber = useCallback(() => {

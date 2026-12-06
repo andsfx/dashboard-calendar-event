@@ -232,7 +232,7 @@ export function DocsPage({ isDark, onToggleDark }: Props) {
               <div className="public-card border-dashed! border-[var(--wf-rule-strong)]! px-6 py-16 text-center">
                 <p className="font-semibold text-[var(--wf-ink-muted)]">Tidak ada fitur yang cocok</p>
                 <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">
-                  Coba kata kunci lain, ganti saringan pengguna, atau pilih bagian dari daftar isi.
+                  Coba kata kunci lain. Untuk melihat semua fitur, kosongkan kotak "Cari fitur" dan pilih "Semua" pada "Saya melihat sebagai".
                 </p>
               </div>
             )}
