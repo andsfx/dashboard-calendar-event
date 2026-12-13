@@ -19,6 +19,13 @@ vi.mock('../../db.js', () => ({
       if (dbState.error) throw dbState.error;
       return { rows: dbState.rows, rowCount: dbState.rows.length };
     }),
+    withTransaction: async (fn) => fn({
+      query: async (sql, params) => {
+        dbState.queries.push({ sql, params: params || [] });
+        if (dbState.error) throw dbState.error;
+        return { rows: dbState.rows, rowCount: dbState.rows.length };
+      },
+    }),
   },
 }));
 
@@ -114,5 +121,40 @@ describe('POST /update — business_category dinormalkan seperti /create', () =>
     await callRoute('/update', { id: 'tsv_1', business_category: ' Retail ' });
     const updateCall = dbState.queries.find(q => q.sql.includes('UPDATE tenant_event_surveys'));
     expect(updateCall.params).toContain('retail');
+  });
+
+  it('business_subcategory kosong ("", "   ") dinormalkan ke null pada /update dan /create (cegah 23514)', async () => {
+    dbState.rows = [{ id: 'tsv_1', tenant_user_id: 'u1', status: 'draft', event_id: 'evt_1' }];
+    const updateRes = await callRoute('/update', {
+      id: 'tsv_1',
+      business_subcategory: '',
+      tenant_name: 'Gerai A',
+    });
+    expect(updateRes.status).toBe(200);
+    const updateCall = dbState.queries.find(q => q.sql.includes('UPDATE tenant_event_surveys'));
+    expect(updateCall.params).not.toContain('');
+    expect(updateCall.params).toContain(null);
+
+    dbState.queries = [];
+    const spaceRes = await callRoute('/update', {
+      id: 'tsv_1',
+      business_subcategory: '   ',
+    });
+    expect(spaceRes.status).toBe(200);
+    const spaceCall = dbState.queries.find(q => q.sql.includes('UPDATE tenant_event_surveys'));
+    expect(spaceCall.params).not.toContain('');
+    expect(spaceCall.params).toContain(null);
+
+    dbState.queries = [];
+    const createRes = await callRoute('/create', {
+      event_id: 'evt_1',
+      business_subcategory: '   ',
+      venue_rating: '',
+    });
+    expect(createRes.status).toBe(201);
+    const createCall = dbState.queries.find(q => q.sql.includes('INSERT INTO tenant_event_surveys'));
+    // venue_rating ($7) dan business_subcategory ($22) harus null, bukan ''
+    expect(createCall.params[6]).toBeNull();
+    expect(createCall.params[21]).toBeNull();
   });
 });

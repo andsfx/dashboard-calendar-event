@@ -254,7 +254,7 @@ export default function TenantSurveyPublicPage() {
           <Button
             type="button"
             onClick={() => navigate('/')}
-            className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-sm transition-colors hover:bg-[var(--wf-accent)]"
+            className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-sm transition-colors hover:bg-[var(--wf-accent-hover)]"
           >
             <ChevronLeft className="h-4 w-4" />
             Ke beranda
@@ -282,7 +282,7 @@ export default function TenantSurveyPublicPage() {
           <Button
             type="button"
             onClick={() => navigate('/tenant-survey')}
-            className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-sm transition-colors hover:bg-[var(--wf-accent)]"
+            className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-sm transition-colors hover:bg-[var(--wf-accent-hover)]"
           >
             <ChevronLeft className="h-4 w-4" />
             Pilih event lain
@@ -337,7 +337,7 @@ export default function TenantSurveyPublicPage() {
           <Button
             type="button"
             onClick={() => navigate('/')}
-            className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-sm transition-colors hover:bg-[var(--wf-accent)]"
+            className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-sm transition-colors hover:bg-[var(--wf-accent-hover)]"
           >
             <ChevronLeft className="h-4 w-4" />
             Kembali ke Beranda
@@ -392,11 +392,11 @@ export default function TenantSurveyPublicPage() {
   const fieldErrorMap = (() => {
     const map: Record<string, string> = {};
     const patterns: Array<[RegExp, string]> = [
-      [/[Nn]ama tenant|[Pp]ilih tenant/i, 'nama_gerai'],
-      [/[Ll]okasi/i, 'lokasi_zona'],
+      [/[Nn]ama tenant|[Pp]ilih tenant/i, 'namaGerai'],
+      [/[Ll]okasi/i, 'lokasiZona'],
       [/[Kk]ategori/i, 'kategori'],
-      [/traffic/i, 'kenaikan_traffic'],
-      [/sales/i, 'kenaikan_sales'],
+      [/traffic|pengunjung|kunjungan/i, 'kenaikanTraffic'],
+      [/sales|penjualan/i, 'kenaikanSales'],
     ];
     for (const err of fieldErrors) {
       for (const [re, field] of patterns) {
@@ -747,9 +747,9 @@ export default function TenantSurveyPublicPage() {
             <Button
               type="submit"
               disabled={formStatus === 'submitting' || filledCount < requiredCount}
-              className={`inline-flex min-h-[44px] h-auto items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)] focus-visible:ring-offset-2  ${
+              className={`inline-flex min-h-[44px] h-auto items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow-sm transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wf-accent)] focus-visible:ring-offset-2  ${
                 filledCount >= requiredCount
-                  ? 'bg-[var(--wf-accent)] hover:bg-[var(--wf-accent)]'
+                  ? 'bg-[var(--wf-accent)] hover:bg-[var(--wf-accent-hover)]'
                   : 'bg-[var(--wf-rule-strong)] cursor-not-allowed'
               }`}
             >

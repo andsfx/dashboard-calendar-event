@@ -13,6 +13,7 @@ import {
   updateTenantSurvey,
   submitTenantSurvey,
   reviewTenantSurvey,
+  reopenTenantSurvey,
   deleteTenantSurvey,
   fetchTenantSurveyAnalytics,
   fetchTenantSurveyMonthlyTrend,
@@ -120,6 +121,12 @@ export function useTenantSurveys(
     return reviewed;
   }, []);
 
+  const reopen = useCallback(async (id: string): Promise<TenantEventSurvey> => {
+    const reopened = await reopenTenantSurvey(id);
+    setSurveys(prev => prev.map(s => s.id === id ? reopened : s));
+    return reopened;
+  }, []);
+
   const remove = useCallback(async (id: string): Promise<void> => {
     await deleteTenantSurvey(id);
     setSurveys(prev => prev.filter(s => s.id !== id));
@@ -138,8 +145,8 @@ export function useTenantSurveys(
     editSurvey,
     submit,
     review,
-    remove,
-    getSurveyById,
+  reopen,
+  remove,
   };
 }
 

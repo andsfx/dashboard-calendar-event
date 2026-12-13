@@ -18,7 +18,9 @@ import {
   fetchPublicTenantSurveyEvent,
   fetchTenantDetail,
   fetchTenantRoster,
+  reopenTenantSurvey,
   submitCommunityRegistration,
+  submitPublicTenantSurvey,
   uploadRegistrationAttachment,
 } from '../surveysApi';
 
@@ -187,5 +189,65 @@ describe('surveysApi — error tidak lagi ditelan', () => {
 
     get.mockRejectedValueOnce(new ApiError('Tidak ditemukan', '404'));
     await expect(checkPublicTenantSurveyDuplicate('evt_1', 'fp')).resolves.toBe(false);
+  });
+
+  it('reopenTenantSurvey memetakan data ke DTO dan meneruskan kegagalan', async () => {
+    post.mockResolvedValueOnce({ success: true, data: { id: 'srv_1', event_id: 'evt_1', status: 'submitted', reviewed_by: null, reviewed_at: null } });
+    const reopened = await reopenTenantSurvey('srv_1');
+    expect(reopened.status).toBe('submitted');
+    expect(reopened.reviewedBy).toBeNull();
+
+    post.mockResolvedValueOnce({ success: false, error: 'Hanya survey berstatus Ditinjau yang dapat dibuka kembali.' });
+    await expect(reopenTenantSurvey('srv_1')).rejects.toThrow('Hanya survey berstatus Ditinjau');
+  });
+});
+
+describe('reopenTenantSurvey — pemeriksaan duplikat', () => {
+  it('checkTenantSurveyDuplicate menghitung reviewed sebagai duplikat', async () => {
+    get.mockResolvedValueOnce([
+      { id: 'srv_2', event_id: 'evt_1', tenant_user_id: 'user_1', status: 'reviewed' },
+      { id: 'srv_3', event_id: 'evt_1', tenant_user_id: 'user_1', status: 'draft' },
+    ]);
+    const { checkTenantSurveyDuplicate } = await import('../surveysApi');
+    await expect(checkTenantSurveyDuplicate('evt_1', 'user_1')).resolves.toMatchObject({ alreadySubmitted: true, existingSurveyId: 'srv_2' });
+  });
+
+  it('updateTenantSurvey mengirim business_subcategory kosong sebagai null, bukan string kosong', async () => {
+    post.mockResolvedValueOnce({
+      success: true,
+      data: { id: 'srv_1', event_id: 'evt_1', status: 'draft', business_subcategory: null },
+    });
+    const { updateTenantSurvey } = await import('../surveysApi');
+    await updateTenantSurvey('srv_1', { business_subcategory: '', tenant_name: 'Tenant Uji' });
+    expect(post).toHaveBeenCalledWith('/tenant/update', expect.objectContaining({
+      id: 'srv_1',
+      business_subcategory: null,
+      tenant_name: 'Tenant Uji',
+    }));
+  });
+});
+
+describe('surveysApi — P1-19 error propagation', () => {
+  beforeEach(() => {
+    post.mockReset();
+    get.mockReset();
+  });
+
+  it('submitPublicTenantSurvey mempertahankan code dan payload.errors pada ApiError', async () => {
+    const payload = { errors: { nama_gerai: 'Nama gerai wajib diisi' } };
+    post.mockRejectedValueOnce(new ApiError('Validasi gagal', '400', payload));
+
+    await expect(submitPublicTenantSurvey({
+      event_id: 'evt_1',
+      nama_gerai: '',
+      lokasi_zona: 'Atrium',
+      kategori: 'F&B',
+      kenaikan_traffic: '10-25%',
+      kenaikan_sales: '10-25%',
+      device_fingerprint: 'fp_1',
+    })).rejects.toMatchObject({
+      code: '400',
+      payload,
+    });
   });
 });

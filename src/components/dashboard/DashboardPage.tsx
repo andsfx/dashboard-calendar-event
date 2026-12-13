@@ -278,6 +278,12 @@ export function DashboardPage({
     return base.filter(e => assigned.has(e.id));
   }, [events.events, auth.user]);
 
+  const tenantSurveyEvents = useMemo(() => {
+    if (auth.user?.role !== 'eo_tenant') return events.events;
+    const assigned = new Set(auth.user.assigned_events ?? []);
+    return events.events.filter(e => assigned.has(e.id));
+  }, [events.events, auth.user]);
+
   /**
    * Agenda band reads the FULL event set, not the filter pipeline.
    *
@@ -772,8 +778,9 @@ export function DashboardPage({
         <section id="tenant-surveys-section" className="scroll-mt-20">
           <Suspense fallback={<SectionFallback height="h-48" />}>
             <TenantSurveyPage
-              events={events.events}
+              events={tenantSurveyEvents}
               isAdmin={permissions.canEditEvents}
+              isSuperadmin={auth.isSuperadmin}
               canExportCsv={permissions.canExportTenantSurveyCsv}
               canViewResults={permissions.canViewTenantSurveyResults}
               // Analitik server-side: staff/TR/demo (bukan eo_tenant).

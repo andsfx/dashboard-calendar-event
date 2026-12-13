@@ -151,6 +151,17 @@ function businessCategory(value) {
 }
 
 /**
+ * Normalisasi `business_subcategory`: CHECK Postgres mewajibkan NULL atau
+ * panjang 1..50 (`tenant_event_surveys_business_subcategory_length`). String
+ * kosong / spasi-saja WAJIB dipetakan ke null agar tidak memicu 23514.
+ */
+function businessSubcategory(value) {
+  if (value == null) return null;
+  const cleaned = sanitize(String(value), 50);
+  return cleaned === '' ? null : cleaned;
+}
+
+/**
  * Persentase kenaikan — kolom NUMERIC(5,2) dengan CHECK -100..1000.
  * Input form dikirim sebagai string dan bisa kosong. Nilai di luar rentang
  * dikembalikan null (bukan diteruskan): CHECK melanggar → 23514 → 500 opak,
@@ -206,9 +217,9 @@ function validatePublicSubmission(body) {
     errors.push('Event survey belum terpilih. Buka ulang tautan survey.');
   }
 
-  if (!body.nama_gerai || typeof body.nama_gerai !== 'string' || !sanitize(body.nama_gerai).length) {
+  if (!body.nama_gerai || typeof body.nama_gerai !== 'string' || !body.nama_gerai.trim()) {
     errors.push('Nama tenant belum diisi. Tulis nama gerai kamu.');
-  } else if (sanitize(body.nama_gerai).length > 100) {
+  } else if (body.nama_gerai.trim().length > 100) {
     errors.push('Nama tenant terlalu panjang, maksimal 100 huruf.');
   }
 
@@ -276,9 +287,39 @@ function validateDraftSubmission(body) {
   return errors;
 }
 
+const V3_MARKER_FIELDS = ['nama_gerai', 'lokasi_zona', 'kategori', 'kenaikan_traffic', 'kenaikan_sales', 'feedback_teks', 'tenant_id'];
+
+function hasV3Shape(row) {
+  return V3_MARKER_FIELDS.some(field => row[field] != null && String(row[field]).trim() !== '');
+}
+
+function validateSurveyCompletion(row) {
+  // ponytail: hanya baris v2 yang sudah memiliki rating memakai kontrak lama; draft kosong wajib melengkapi v3.
+  if (!hasV3Shape(row) && RATING_FIELDS.some(field => row[field] != null)) return [];
+  const errors = validatePublicSubmission(row);
+  if (typeof row.tenant_id !== 'string' || !row.tenant_id.trim() || row.tenant_id.length > 100) {
+    errors.push('Pilih tenant dari daftar, bukan ketik bebas.');
+  }
+  return errors;
+}
+
+async function assertActiveMidTenant(tenantId) {
+  const fail = (status, message) => Object.assign(new Error(message), { status, code: 'MID_VALIDATION' });
+  if (!midConfigured()) throw fail(503, 'Layanan data tenant belum terhubung. Coba lagi beberapa saat.');
+  let list;
+  try {
+    list = await fetchMidActiveTenants();
+  } catch {
+    throw fail(502, 'Server belum bisa memverifikasi tenant. Coba lagi sebentar.');
+  }
+  if (!list.some(tenant => tenant.id === tenantId.trim())) {
+    throw fail(400, 'Pilih tenant dari daftar, bukan ketik bebas.');
+  }
+}
+
 /** Config tidak ada = inactive (default aman untuk publik). */
-async function tenantSurveyActive(eventId) {
-  const { rows } = await db.query(
+async function tenantSurveyActive(eventId, client = db) {
+  const { rows } = await client.query(
     'SELECT is_active FROM tenant_survey_config WHERE event_id = $1 LIMIT 1',
     [eventId],
   );
@@ -393,6 +434,9 @@ router.get('/tenants', async (req, res, next) => {
       data: [],
     });
   }
+  if (!midConfigured()) {
+    return res.status(500).json({ success: false, error: 'Konfigurasi server tidak lengkap' });
+  }
 
   try {
     const list = await fetchMidActiveTenants();
@@ -464,7 +508,7 @@ router.get('/check', async (req, res, next) => {
       `SELECT EXISTS (
          SELECT 1 FROM tenant_event_surveys
          WHERE event_id = $1 AND device_fingerprint = $2
-           AND tenant_user_id IS NULL AND status = 'submitted'
+           AND tenant_user_id IS NULL AND status IN ('submitted','reviewed')
        ) AS submitted`,
       [eventId, fingerprint],
     );
@@ -482,6 +526,9 @@ router.post('/submit', async (req, res, next) => {
   const body = req.body || {};
 
   const errors = validatePublicSubmission(body);
+  if (typeof body.tenant_id !== 'string' || !body.tenant_id.trim() || body.tenant_id.length > 100) {
+    errors.push('Pilih tenant dari daftar, bukan ketik bebas.');
+  }
   if (errors.length > 0) {
     return res.status(400).json({ success: false, errors });
   }
@@ -497,34 +544,36 @@ router.post('/submit', async (req, res, next) => {
   const eventId = sanitize(body.event_id, 200);
 
   try {
-    // Pre-check duplikat (unique index DB tetap sebagai garda kedua).
-    const { rows: dup } = await db.query(
+    await assertActiveMidTenant(body.tenant_id);
+    const outcome = await db.withTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`tenant-survey:${eventId}:${fingerprint}`]);
+      const { rows: dup } = await client.query(
       `SELECT 1 FROM tenant_event_surveys
        WHERE event_id = $1 AND device_fingerprint = $2
-         AND tenant_user_id IS NULL AND status = 'submitted'
+         AND tenant_user_id IS NULL AND status IN ('submitted','reviewed')
        LIMIT 1`,
       [eventId, fingerprint],
     );
     if (dup[0]) {
-      return res.status(409).json({
+      return { status: 409, body: {
         success: false,
         error: 'Perangkat ini sudah mengirim survey untuk event ini. Terima kasih sudah berpartisipasi.',
         already_submitted: true,
-      });
+      } };
     }
 
-    const { rows: eventRow } = await db.query('SELECT id FROM events WHERE id = $1 LIMIT 1', [eventId]);
-    if (!eventRow[0]) return res.status(404).json({ success: false, error: 'Event ini tidak ada atau sudah dihapus. Buka ulang tautan survey.' });
+    const { rows: eventRow } = await client.query("SELECT id FROM events WHERE id = $1 AND status <> 'draft' LIMIT 1", [eventId]);
+    if (!eventRow[0]) return { status: 404, body: { success: false, error: 'Event ini tidak ada atau sudah dihapus. Buka ulang tautan survey.' } };
 
-    const active = await tenantSurveyActive(eventId);
+    const active = await tenantSurveyActive(eventId, client);
     if (!active) {
-      return res.status(403).json({
+      return { status: 403, body: {
         success: false,
         error: 'Periode survey untuk event ini sudah ditutup. Terima kasih atas ketertarikannya.',
-      });
+      } };
     }
 
-    const { rows } = await db.query(
+    const { rows } = await client.query(
       `INSERT INTO tenant_event_surveys
         (event_id, tenant_user_id, tenant_name, tenant_organization, tenant_email, tenant_phone,
          business_category, business_subcategory, venue_rating, management_rating,
@@ -562,8 +611,11 @@ router.post('/submit', async (req, res, next) => {
       ],
     );
     const row = rows[0] || null;
-    return res.status(201).json({ success: true, id: row?.id || '', created_at: row?.created_at || null });
+    return { status: 201, body: { success: true, id: row?.id || '', created_at: row?.created_at || null } };
+    });
+    return res.status(outcome.status).json(outcome.body);
   } catch (err) {
+    if (err?.code === 'MID_VALIDATION') return res.status(err.status).json({ success: false, error: err.message });
     // Partial unique violation (23505) → ramah pengguna (pola legacy).
     if (String(err?.code) === '23505') {
       return res.status(409).json({
@@ -864,11 +916,11 @@ router.post('/create', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
         sanitize(body.tenant_organization || '', 200),
         sanitize(body.tenant_email || '', 254),
         sanitize(body.tenant_phone || '', 20),
-        body.venue_rating ?? null,
-        body.management_rating ?? null,
-        body.event_organization_rating ?? null,
-        body.booth_facility_rating ?? null,
-        body.overall_rating ?? null,
+        parseRating(body.venue_rating).value,
+        parseRating(body.management_rating).value,
+        parseRating(body.event_organization_rating).value,
+        parseRating(body.booth_facility_rating).value,
+        parseRating(body.overall_rating).value,
         sanitize(body.feedback_comment || '', 2000),
         sanitize(body.improvement_suggestion || '', 2000),
         sanitize(body.nama_gerai || '', 100),
@@ -882,7 +934,7 @@ router.post('/create', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
         // dan bisa ditulis lewat /update, tapi INSERT di sini pernah mengabaikannya
         // sehingga draft staff/eo_tenant diam-diam kehilangan isian dan tetap balas 201.
         businessCategory(body.business_category),
-        body.business_subcategory ? sanitize(String(body.business_subcategory), 50) : null,
+        businessSubcategory(body.business_subcategory),
         liftPct(body.sales_lift_pct),
         liftPct(body.traffic_lift_pct),
         sanitize(body.pic_name || '', 100),
@@ -914,11 +966,13 @@ router.post('/update', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
   const { user } = req.auth;
   const role = user?.role;
   try {
-    const { rows } = await db.query(
-      'SELECT id, tenant_user_id, status, event_id FROM tenant_event_surveys WHERE id = $1 LIMIT 1',
+    // 1. Pra-baca & validasi di LUAR transaksi agar panggilan HTTP MID (timeout
+    // 12 dtk) tidak pernah menahan koneksi pool DB maupun row lock FOR UPDATE.
+    const { rows: preRows } = await db.query(
+      'SELECT * FROM tenant_event_surveys WHERE id = $1 LIMIT 1',
       [id],
     );
-    const existing = rows[0] || null;
+    const existing = preRows[0] || null;
     if (!existing) return res.status(404).json({ success: false, error: 'Survey ini tidak ada atau sudah dihapus. Muat ulang daftar survey.' });
 
     const isStaff = STAFF_ROLES.includes(role);
@@ -929,14 +983,22 @@ router.post('/update', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
     // miliknya sendiri tidak cukup: survey lama bisa menunjuk event yang sudah
     // dicabut dari akunnya, dan update tetap akan menulis ke sana.
     if (!canAccessSurveyEvent(user, existing.event_id)) {
-      return res.status(403).json({
-        success: false,
-        error: 'Event survey ini belum ditugaskan ke akun kamu. Minta admin untuk menambahkannya.',
-      });
+      return res.status(403).json({ success: false, error: 'Event survey ini belum ditugaskan ke akun kamu. Minta admin untuk menambahkannya.' });
     }
     if (!isStaff && existing.status !== 'draft') {
       return res.status(400).json({ success: false, error: 'Hanya survey berstatus draft yang bisa diperbarui.' });
     }
+    if (existing.status === 'reviewed') {
+      return res.status(400).json({ success: false, error: 'Tinjauan survey ini sudah final. Hanya superadmin yang dapat membuka kembali sebelum diubah.' });
+    }
+    if (body.status === 'draft' && existing.status !== 'draft') {
+      return res.status(400).json({ success: false, error: 'Survey yang sudah dikirim tidak bisa dikembalikan menjadi draft.' });
+    }
+    if (body.status !== undefined && !['draft', 'submitted'].includes(body.status)) {
+      return res.status(400).json({ success: false, error: 'Status survey tidak valid.' });
+    }
+    const draftErrors = validateDraftSubmission({ ...body, event_id: existing.event_id });
+    if (draftErrors.length) return res.status(400).json({ success: false, errors: draftErrors });
 
     // Whitelist kolom yang boleh di-update.
     const textFields = [
@@ -967,23 +1029,28 @@ router.post('/update', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
     }
     const sets = [];
     const values = [];
+    const merged = { ...existing };
 
     for (const [f, v] of ratingValues) {
       values.push(v);
+      merged[f] = v;
       sets.push(`${f} = $${values.length}`);
     }
     for (const f of textFields) {
       if (body[f] !== undefined) {
-        // Enum Postgres: nilai asing ("F&B") harus dinormalkan seperti /create,
-        // bukan diteruskan mentah → 22P02 → 400 opak.
+        // Enum Postgres & CHECK panjang subkategori: normalkan seperti /create
+        // agar nilai kosong/asing tidak memicu 22P02/23514.
         const val = f === 'business_category'
           ? businessCategory(body[f])
-          : body[f] === null ? null : sanitize(String(body[f]) || '', 3000);
+          : f === 'business_subcategory'
+            ? businessSubcategory(body[f])
+            : body[f] === null ? null : sanitize(String(body[f]) || '', 3000);
         values.push(val);
+        merged[f] = val;
         sets.push(`${f} = $${values.length}`);
       }
     }
-    if (body.status && ['draft', 'submitted'].includes(body.status)) {
+    if (body.status === 'draft' || (body.status === 'submitted' && existing.status === 'draft')) {
       values.push(body.status);
       sets.push(`status = $${values.length}`);
       if (body.status === 'submitted') {
@@ -991,19 +1058,69 @@ router.post('/update', requireRole([...STAFF_ROLES, 'eo_tenant']), async (req, r
         sets.push(`submitted_at = $${values.length}`);
       }
     }
-
     if (sets.length === 0) return res.status(400).json({ success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' });
 
-    values.push(id);
-    const { rows: updated } = await db.query(
-      `UPDATE tenant_event_surveys SET ${sets.join(', ')} WHERE id = $${values.length} RETURNING *`,
-      values,
-    );
-    // Nama kolom saja — nilai isian memuat PII tenant dan tidak boleh masuk log.
-    const changedFields = sets.map((set) => set.split(' = ')[0]);
-    await logActivity(user, 'update_tenant_survey', 'tenant_survey', id, { fields: changedFields }, req);
-    return res.json({ success: true, data: updated[0] || null });
+    const finalCheckNeeded = body.status === 'submitted' || existing.status === 'submitted';
+    if (finalCheckNeeded) {
+      const completionErrors = validateSurveyCompletion(merged);
+      if (completionErrors.length) return res.status(400).json({ success: false, errors: completionErrors });
+    }
+
+    // 2. Verifikasi tenant aktif MID di LUAR transaksi DB — hanya saat finalisasi
+    // draft→submitted atau saat `tenant_id` benar-benar diubah pada baris submitted.
+    // Edit koreksi catatan/typo pada data historis tanpa mengubah tenant_id tetap
+    // diizinkan walau tenant sudah keluar dari MID.
+    const transitioningToSubmitted = existing.status === 'draft' && body.status === 'submitted';
+    const changingTenantOnSubmitted = existing.status === 'submitted'
+      && body.tenant_id !== undefined
+      && String(merged.tenant_id || '') !== String(existing.tenant_id || '');
+    if ((transitioningToSubmitted || changingTenantOnSubmitted) && hasV3Shape(merged)) {
+      await assertActiveMidTenant(merged.tenant_id);
+    }
+
+    // 3. Transaksi singkat + row lock FOR UPDATE untuk mencegah race kondisi status/duplikat.
+    const outcome = await db.withTransaction(async (client) => {
+      const { rows: lockedRows } = await client.query(
+        'SELECT id, event_id, tenant_user_id, device_fingerprint, status, tenant_id FROM tenant_event_surveys WHERE id = $1 LIMIT 1 FOR UPDATE',
+        [id],
+      );
+      const locked = lockedRows[0] || null;
+      if (!locked) return { status: 404, body: { success: false, error: 'Survey ini tidak ada atau sudah dihapus. Muat ulang daftar survey.' } };
+      if (locked.status === 'reviewed') {
+        return { status: 400, body: { success: false, error: 'Tinjauan survey ini sudah final. Hanya superadmin yang dapat membuka kembali sebelum diubah.' } };
+      }
+      if (locked.status !== existing.status || String(locked.tenant_id || '') !== String(existing.tenant_id || '')) {
+        return { status: 409, body: { success: false, error: 'Status atau data survey berubah bersamaan. Muat ulang daftar survey lalu coba lagi.' } };
+      }
+
+      if (finalCheckNeeded) {
+        const identity = locked.tenant_user_id ?? locked.device_fingerprint;
+        if (identity) {
+          await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`tenant-survey:${locked.event_id}:${identity}`]);
+        }
+        const { rows: duplicates } = await client.query(
+          `SELECT id FROM tenant_event_surveys WHERE event_id = $1
+           AND (
+             tenant_user_id = $2
+             OR ($2 IS NULL AND tenant_user_id IS NULL AND device_fingerprint <> '' AND device_fingerprint = $3)
+           )
+           AND status IN ('submitted','reviewed') AND id <> $4 LIMIT 1`,
+          [locked.event_id, locked.tenant_user_id, locked.device_fingerprint || '', id],
+        );
+        if (duplicates[0]) return { status: 409, body: { success: false, error: 'Survey untuk event ini sudah dikirim sebelumnya. Buka daftar survey untuk melihat isinya.' } };
+      }
+
+      const updateValues = [...values, id];
+      const { rows: updated } = await client.query(
+        `UPDATE tenant_event_surveys SET ${sets.join(', ')} WHERE id = $${updateValues.length} RETURNING *`,
+        updateValues,
+      );
+      return { status: 200, body: { success: true, data: updated[0] || null }, fields: sets.map(set => set.split(' = ')[0]) };
+    });
+    if (outcome.fields) await logActivity(user, 'update_tenant_survey', 'tenant_survey', id, { fields: outcome.fields }, req);
+    return res.status(outcome.status).json(outcome.body);
   } catch (err) {
+    if (err?.code === 'MID_VALIDATION') return res.status(err.status).json({ success: false, error: err.message });
     if (String(err?.code) === '23505') {
       return res.status(409).json({ success: false, error: 'Survey untuk event ini sudah terkirim sebelumnya. Buka daftar survey untuk melihat isinya.' });
     }
@@ -1027,17 +1144,71 @@ router.post('/review', requireRole(STAFF_ROLES), async (req, res, next) => {
   if (!id) return res.status(400).json({ success: false, error: 'Data belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' });
 
   try {
-    const { rows } = await db.query(
-      `UPDATE tenant_event_surveys
-       SET status = 'reviewed', reviewed_by = $1, reviewed_at = $2, review_notes = $3
-       WHERE id = $4
-       RETURNING *`,
-      [req.auth.user.id, new Date().toISOString(), reviewNotes, id],
-    );
-    if (!rows[0]) return res.status(404).json({ success: false, error: 'Survey ini tidak ada atau sudah dihapus. Muat ulang daftar survey.' });
-    logActivity(req.auth.user, 'review_tenant_survey', 'tenant_survey', id, { status: 'reviewed' }, req);
-    return res.json({ success: true, data: rows[0] });
+    const outcome = await db.withTransaction(async (client) => {
+      const { rows: existing } = await client.query('SELECT status FROM tenant_event_surveys WHERE id = $1 FOR UPDATE', [id]);
+      if (!existing[0]) return { status: 404, body: { success: false, error: 'Survey ini tidak ada atau sudah dihapus. Muat ulang daftar survey.' } };
+      if (existing[0].status === 'draft') return { status: 400, body: { success: false, error: 'Survey masih draf; kirim dulu sebelum ditinjau.' } };
+      if (existing[0].status === 'reviewed') {
+        return { status: 400, body: { success: false, error: 'Tinjauan survey ini sudah final. Hanya superadmin yang dapat membuka kembali sebelum ditinjau ulang.' } };
+      }
+      const { rows } = await client.query(
+        `UPDATE tenant_event_surveys
+         SET status = 'reviewed', reviewed_by = $1, reviewed_at = $2, review_notes = $3
+         WHERE id = $4
+         RETURNING *`,
+        [req.auth.user.id, new Date().toISOString(), reviewNotes, id],
+      );
+      return { status: 200, body: { success: true, data: rows[0] } };
+    });
+    if (outcome.status === 200) await logActivity(req.auth.user, 'review_tenant_survey', 'tenant_survey', id, { status: 'reviewed' }, req);
+    return res.status(outcome.status).json(outcome.body);
   } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/reopen', requireRole(['superadmin']), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'tenant-survey-reopen', 30, 60_000)) return;
+  const id = sanitize(req.body?.id || '', 100);
+  if (!id) return res.status(400).json({ success: false, error: 'Data belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' });
+  try {
+    const outcome = await db.withTransaction(async (client) => {
+      const { rows: lockedRows } = await client.query(
+        'SELECT id, event_id, tenant_user_id, device_fingerprint, status FROM tenant_event_surveys WHERE id = $1 LIMIT 1 FOR UPDATE',
+        [id],
+      );
+      const locked = lockedRows[0] || null;
+      if (!locked || locked.status !== 'reviewed') {
+        return { status: 400, body: { success: false, error: 'Hanya survey berstatus Ditinjau yang dapat dibuka kembali.' } };
+      }
+      const identity = locked.tenant_user_id ?? locked.device_fingerprint;
+      if (identity) {
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`tenant-survey:${locked.event_id}:${identity}`]);
+      }
+      const { rows: duplicates } = await client.query(
+        `SELECT id FROM tenant_event_surveys WHERE event_id = $1
+         AND (
+           tenant_user_id = $2
+           OR ($2 IS NULL AND tenant_user_id IS NULL AND device_fingerprint <> '' AND device_fingerprint = $3)
+         )
+         AND status IN ('submitted','reviewed') AND id <> $4 LIMIT 1`,
+        [locked.event_id, locked.tenant_user_id, locked.device_fingerprint || '', id],
+      );
+      if (duplicates[0]) {
+        return { status: 409, body: { success: false, error: 'Survey lain untuk event ini sudah terkirim. Periksa daftar survey sebelum membuka kembali.' } };
+      }
+      const { rows } = await client.query(
+        `UPDATE tenant_event_surveys SET status = 'submitted', reviewed_by = NULL, reviewed_at = NULL
+         WHERE id = $1 AND status = 'reviewed' RETURNING *`,
+        [id],
+      );
+      if (!rows[0]) return { status: 400, body: { success: false, error: 'Hanya survey berstatus Ditinjau yang dapat dibuka kembali.' } };
+      return { status: 200, body: { success: true, data: rows[0] } };
+    });
+    if (outcome.status === 200) await logActivity(req.auth.user, 'reopen_tenant_survey', 'tenant_survey', id, { status: 'submitted' }, req);
+    return res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    if (String(err?.code) === '23505') return res.status(409).json({ success: false, error: 'Survey lain untuk event ini sudah terkirim. Periksa daftar survey sebelum membuka kembali.' });
     return next(err);
   }
 });
@@ -1050,12 +1221,20 @@ router.post('/delete', requireRole(STAFF_ROLES), async (req, res, next) => {
   if (!id) return res.status(400).json({ success: false, error: 'Data belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' });
 
   try {
-    const { rows } = await db.query('SELECT id FROM tenant_event_surveys WHERE id = $1 LIMIT 1', [id]);
-    if (!rows[0]) return res.status(404).json({ success: false, error: 'Survey ini tidak ada atau sudah dihapus. Muat ulang daftar survey.' });
-
-    await db.query('DELETE FROM tenant_event_surveys WHERE id = $1', [id]);
-    logActivity(req.auth.user, 'delete_tenant_survey', 'tenant_survey', id, null, req);
-    return res.json({ success: true, id });
+    const outcome = await db.withTransaction(async (client) => {
+      const { rows } = await client.query(
+        'SELECT id, status FROM tenant_event_surveys WHERE id = $1 LIMIT 1 FOR UPDATE',
+        [id],
+      );
+      if (!rows[0]) return { status: 404, body: { success: false, error: 'Survey ini tidak ada atau sudah dihapus. Muat ulang daftar survey.' } };
+      if (rows[0].status === 'reviewed') {
+        return { status: 400, body: { success: false, error: 'Tinjauan survey ini sudah final. Hanya superadmin yang dapat membuka kembali sebelum dihapus.' } };
+      }
+      await client.query('DELETE FROM tenant_event_surveys WHERE id = $1', [id]);
+      return { status: 200, body: { success: true, id } };
+    });
+    if (outcome.status === 200) logActivity(req.auth.user, 'delete_tenant_survey', 'tenant_survey', id, null, req);
+    return res.status(outcome.status).json(outcome.body);
   } catch (err) {
     return next(err);
   }
@@ -1305,6 +1484,7 @@ router.post('/config-set', requireRole(STAFF_ROLES), async (req, res, next) => {
 // diunduh, jadi demo ditutup. tenant_relation memakai alur PDF di klien,
 // bukan endpoint ini.
 router.get('/export', requireRole(TENANT_EXPORT_ROLES), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'tenant-export', 30, 15 * 60 * 1000)) return;
   const eventId = String(req.query?.event_id || '').trim();
   if (!eventId) return res.status(400).json({ success: false, error: 'Event survey belum terpilih. Buka ulang halaman dari dashboard.' });
 
@@ -1347,7 +1527,8 @@ router.get('/export', requireRole(TENANT_EXPORT_ROLES), async (req, res, next) =
     }
 
     const csv = csvRows.join('\n');
-    const filename = `tenant-survey-${eventId}-${new Date().toISOString().slice(0, 10)}.csv`;
+    const safeEventSlug = String(eventId || 'all').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+    const filename = `tenant-survey-${safeEventSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     return res.status(200).send(`\uFEFF${csv}`);

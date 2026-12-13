@@ -102,6 +102,10 @@ export default function TenantSurveyResultsPage({
   const [filter, setFilter] = useState<ResultsFilter>(EMPTY_FILTER);
   const [feedbackQ, setFeedbackQ] = useState('');
   const [showExportOptions, setShowExportOptions] = useState(false);
+  const [hasOpenedExportOptions, setHasOpenedExportOptions] = useState(false);
+  useEffect(() => {
+    if (showExportOptions) setHasOpenedExportOptions(true);
+  }, [showExportOptions]);
   const [exportError, setExportError] = useState('');
   const [roster, setRoster] = useState<TenantRosterItem[]>([]);
   const [rosterLoading, setRosterLoading] = useState(true);
@@ -119,14 +123,21 @@ export default function TenantSurveyResultsPage({
     let cancelled = false;
     setRosterLoading(true);
     setRosterError('');
-    void fetchPublicTenantRoster().then((list) => {
-      if (cancelled) return;
-      setRoster(list);
-      setRosterLoading(false);
-      if (list.length === 0) {
-        setRosterError('Data tenant kosong atau gagal dimuat. Coba muat ulang.');
-      }
-    });
+    void fetchPublicTenantRoster()
+      .then((list) => {
+        if (cancelled) return;
+        setRoster(list);
+        setRosterLoading(false);
+        if (list.length === 0) {
+          setRosterError('Data tenant kosong atau gagal dimuat. Coba muat ulang.');
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRoster([]);
+        setRosterLoading(false);
+        setRosterError('Data tenant gagal dimuat. Coba muat ulang.');
+      });
     return () => {
       cancelled = true;
     };
@@ -1268,7 +1279,7 @@ export default function TenantSurveyResultsPage({
         </div>
       )}
 
-      {showExportOptions && (
+      {hasOpenedExportOptions && (
         <Suspense fallback={null}>
           <PdfExportOptionsModal
             isOpen={showExportOptions}

@@ -81,6 +81,7 @@ export {
   updateTenantSurvey,
   submitTenantSurvey,
   reviewTenantSurvey,
+  reopenTenantSurvey,
   deleteTenantSurvey,
   fetchTenantSurveyAnalytics,
   fetchTenantSurveyEventAnalytics,

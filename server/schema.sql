@@ -567,13 +567,13 @@ BEGIN
   END IF;
 END $$;
 
--- Anti-duplikat: maksimal satu survey SUBMITTED per tenant per event
+-- Anti-duplikat: maksimal satu survey SUBMITTED atau REVIEWED per tenant per event
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tes_event_tenant_unique
   ON tenant_event_surveys (event_id, tenant_user_id)
-  WHERE status = 'submitted' AND tenant_user_id IS NOT NULL;
+  WHERE status IN ('submitted', 'reviewed') AND tenant_user_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tes_event_fingerprint_unique
   ON tenant_event_surveys (event_id, device_fingerprint)
-  WHERE status = 'submitted' AND tenant_user_id IS NULL AND device_fingerprint != '';
+  WHERE status IN ('submitted', 'reviewed') AND tenant_user_id IS NULL AND device_fingerprint != '';
 
 CREATE INDEX IF NOT EXISTS idx_tes_event_id ON tenant_event_surveys (event_id);
 CREATE INDEX IF NOT EXISTS idx_tes_tenant_user ON tenant_event_surveys (tenant_user_id) WHERE tenant_user_id IS NOT NULL;

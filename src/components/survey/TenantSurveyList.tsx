@@ -535,7 +535,7 @@ export default function TenantSurveyList({
 
                   <div className="mt-3 flex flex-wrap gap-2">
                     <ActionBtn onClick={() => onViewDetail(survey)} icon={Eye} label="Detail" />
-                    {(survey.status === 'draft' || isAdmin) && (
+                    {(survey.status === 'draft' || (survey.status === 'submitted' && isAdmin)) && (
                       <ActionBtn onClick={() => openEdit(survey)} icon={Edit} label="Ubah" />
                     )}
                     {survey.status === 'draft' && (
@@ -659,7 +659,7 @@ export default function TenantSurveyList({
                       <TableCell className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <ActionBtn onClick={() => onViewDetail(survey)} icon={Eye} label="Detail" compact />
-                          {(survey.status === 'draft' || isAdmin) && (
+                          {(survey.status === 'draft' || (survey.status === 'submitted' && isAdmin)) && (
                             <ActionBtn onClick={() => openEdit(survey)} icon={Edit} label="Ubah" compact />
                           )}
                           {survey.status === 'draft' && (

@@ -24,7 +24,10 @@ const requireRole = vi.fn(() => (_req, _res, next) => next());
 process.env.MID_API_KEY = process.env.MID_API_KEY || 'test-mid-key';
 
 vi.mock('../../db.js', () => ({
-  db: { query: (...args) => query(...args) },
+  db: {
+    query: (...args) => query(...args),
+    withTransaction: (fn) => fn({ query: (...args) => query(...args) }),
+  },
 }));
 
 vi.mock('../../auth.js', async (importOriginal) => {

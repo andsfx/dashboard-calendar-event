@@ -365,7 +365,7 @@ export async function checkTenantSurveyDuplicate(eventId: string, tenantUserId: 
   // mentah (mirror maybeSingle legacy: id survey submitted milik user).
   const data = await apiGet<unknown>(`/tenant/list?event_id=${encodeURIComponent(eventId)}`);
   const rows = Array.isArray(data) ? data as DbTenantSurvey[] : [];
-  const hit = rows.find(r => r.tenant_user_id === tenantUserId && r.status === 'submitted');
+  const hit = rows.find(r => r.tenant_user_id === tenantUserId && ['submitted', 'reviewed'].includes(r.status));
   return { alreadySubmitted: !!hit, existingSurveyId: hit?.id };
 }
 
@@ -405,13 +405,11 @@ export async function updateTenantSurvey(id: string, updates: Partial<TenantSurv
   for (const key of textKeys) {
     if (key in updates) {
       const value = (updates as Record<string, unknown>)[key];
-      // Enum Postgres menolak '' — field opsional yang kosong harus NULL,
-      // bukan string kosong (22P02 → 400 opak).
-      dbUpdates[key] = key === 'business_category'
+      // Enum Postgres & CHECK panjang subkategori menolak '' — field opsional
+      // yang kosong harus NULL, bukan string kosong (22P02 / 23514 → 400 opak).
+      dbUpdates[key] = key === 'business_category' || key === 'business_subcategory' || key === 'tenant_id'
         ? (value || null)
-        : key === 'tenant_id'
-          ? (value || null)
-          : (value || '');
+        : (value || '');
     }
   }
   if (updates.status !== undefined) { dbUpdates.status = updates.status; if (updates.status === 'submitted') dbUpdates.submitted_at = new Date().toISOString(); }
@@ -441,6 +439,17 @@ export async function reviewTenantSurvey(id: string, reviewNotes = ''): Promise<
     return dbTenantSurveyToTenantSurvey(result.data as DbTenantSurvey);
   } catch (err) {
     throw rewrapApiError(err, 'Gagal meninjau survei');
+  }
+}
+
+export async function reopenTenantSurvey(id: string): Promise<TenantEventSurvey> {
+  try {
+    const result = await apiPost<{ success: boolean; error?: string; data?: unknown }>('/tenant/reopen', { id });
+    if (!result.success) throw new ApiError(result.error || 'Gagal membuka kembali tinjauan survey.');
+    if (!result.data) throw new ApiError('Data survey tidak tersedia setelah dibuka kembali.');
+    return dbTenantSurveyToTenantSurvey(result.data as DbTenantSurvey);
+  } catch (err) {
+    throw rewrapApiError(err, 'Gagal membuka kembali tinjauan survey.');
   }
 }
 
@@ -752,17 +761,12 @@ export interface PublicTenantSurveySubmission {
 }
 
 export async function submitPublicTenantSurvey(data: PublicTenantSurveySubmission): Promise<{ id: string; created_at: string }> {
-  try {
-    const result = await apiPost<{ success: boolean; error?: string; id?: string; created_at?: string }>('/tenant/submit', data);
-    if (!result.success) {
-      // 409 duplikat → server kirim error "Kamu sudah pernah mengirim survey..."
-      throw new ApiError(result.error || 'Gagal mengirim survei');
-    }
-    return { id: result.id || '', created_at: result.created_at || '' };
-  } catch (err) {
-    if (err instanceof ApiError) throw new ApiError(err.message || 'Gagal mengirim survei');
-    throw err;
+  const result = await apiPost<{ success: boolean; error?: string; id?: string; created_at?: string }>('/tenant/submit', data);
+  if (!result.success) {
+    // 409 duplikat → server kirim error "Kamu sudah pernah mengirim survey..."
+    throw new ApiError(result.error || 'Gagal mengirim survei');
   }
+  return { id: result.id || '', created_at: result.created_at || '' };
 }
 
 export async function fetchPublicCommunityDirectory(): Promise<{
