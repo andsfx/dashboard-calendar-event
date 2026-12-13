@@ -11,6 +11,7 @@ vi.mock('../../utils/domainApi', () => ({
   updateTenantSurvey: vi.fn(),
   submitTenantSurvey: vi.fn(),
   reviewTenantSurvey: vi.fn(),
+  reopenTenantSurvey: vi.fn(),
   deleteTenantSurvey: vi.fn(),
   fetchTenantSurveyAnalytics: vi.fn(),
   checkTenantSurveyDuplicate: vi.fn(),
@@ -22,6 +23,7 @@ import {
   createTenantSurvey,
   submitTenantSurvey,
   reviewTenantSurvey,
+  reopenTenantSurvey,
   deleteTenantSurvey,
   fetchTenantSurveyAnalytics,
   checkTenantSurveyDuplicate,
@@ -164,6 +166,30 @@ describe('useTenantSurveys', () => {
       expect(result.current.surveys[0].status).toBe('reviewed');
     });
     expect(reviewTenantSurvey).toHaveBeenCalledWith('survey-1', 'OK');
+  });
+
+  it('should reopen a reviewed survey and restore submitted state', async () => {
+    const reviewed = { ...mockSurvey, status: 'reviewed' as const, reviewedBy: 'u_admin', reviewedAt: '2026-12-06T01:00:00Z' };
+    const reopened = { ...reviewed, status: 'submitted' as const, reviewedBy: null, reviewedAt: null };
+
+    vi.mocked(fetchTenantSurveys).mockResolvedValueOnce([reviewed]);
+    vi.mocked(reopenTenantSurvey).mockResolvedValueOnce(reopened);
+
+    const { result } = renderHook(() => useTenantSurveys());
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    await act(async () => {
+      await result.current.reopen('survey-1');
+    });
+
+    await waitFor(() => {
+      expect(result.current.surveys[0]?.status).toBe('submitted');
+    });
+    expect(result.current.surveys[0]?.reviewedBy).toBeNull();
+    expect(reopenTenantSurvey).toHaveBeenCalledWith('survey-1');
   });
 
   it('should remove a survey', async () => {

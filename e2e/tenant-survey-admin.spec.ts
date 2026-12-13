@@ -41,40 +41,22 @@ test.describe('Tenant Survey — Admin Dashboard', () => {
   });
 
   test('event picker — "Buat Penilaian mandiri" shows event dropdown', async ({ page }) => {
-    await page.route('**/api/tenant-survey**', async (route) => {
-      const url = new URL(route.request().url());
-      const action = url.searchParams.get('action') || '';
-      if (action === 'list') return route.fulfill({ json: { success: true, data: [] } });
-      if (action === 'analytics') return route.fulfill({
-        json: { success: true, data: [] },
-      });
-      return route.continue();
-    });
-
+    await setupSurveyApiMocks(page);
     await page.goto('/dashboard/tenant-surveys');
     await page.waitForLoadState('networkidle');
 
     await expect(page.getByRole('tab', { name: 'Penilaian mandiri', exact: true })).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Buat Penilaian mandiri/ }).click();
+    await page.getByRole('button', { name: /Buat penilaian mandiri/i }).click();
     await expect(page.getByRole('button', { name: new RegExp(MOCK_EVENT.acara) }).last()).toBeVisible({ timeout: 5000 });
   });
 
   test('form v3 — render v3 form (not v2 rating stars)', async ({ page }) => {
-    await page.route('**/api/tenant-survey**', async (route) => {
-      const url = new URL(route.request().url());
-      const action = url.searchParams.get('action') || '';
-      if (action === 'list') return route.fulfill({ json: { success: true, data: [] } });
-      if (action === 'analytics') return route.fulfill({
-        json: { success: true, data: [] },
-      });
-      return route.continue();
-    });
-
+    await setupSurveyApiMocks(page);
     await page.goto('/dashboard/tenant-surveys');
     await page.waitForLoadState('networkidle');
 
     await expect(page.getByRole('tab', { name: 'Penilaian mandiri', exact: true })).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Buat Penilaian mandiri/ }).click();
+    await page.getByRole('button', { name: /Buat penilaian mandiri/i }).click();
 
     const eventBtn = page.getByRole('button', { name: new RegExp(MOCK_EVENT.acara) }).last();
     await expect(eventBtn).toBeVisible({ timeout: 5000 });
@@ -83,11 +65,11 @@ test.describe('Tenant Survey — Admin Dashboard', () => {
     await expect(page.getByRole('heading', { name: 'Informasi tenant' })).toBeVisible({ timeout: 5000 });
     await expect(page.getByRole('heading', { name: /Evaluasi kunjungan/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Umpan balik/ })).toBeVisible();
-    // v3 memilih tenant dari combobox (bukan input ketik bebas seperti v2)
     await expect(page.getByRole('combobox', { name: /Nama Tenant/ })).toBeVisible();
     await expect(page.getByText('Kualitas Venue')).not.toBeVisible();
     await expect(page.getByText('Kualitas Manajemen')).not.toBeVisible();
   });
+
 
   test('analytics tab — render trend chart', async ({ page }) => {
     await setupSurveyApiMocks(page);

@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { downloadBlob } from '../../lib/download';
-import { ClipboardCheck, BarChart3, List, ChevronLeft, ChevronDown, ChevronUp, Store, MapPin, Tag, TrendingUp, DollarSign, Download, Link2, Check, ToggleLeft, ToggleRight, Loader2, QrCode, User, Phone, Calendar, Search, Edit, Send, Trash2, Eye, AlertTriangle } from 'lucide-react';
+import { ClipboardCheck, BarChart3, List, ChevronLeft, ChevronDown, ChevronUp, Store, MapPin, Tag, TrendingUp, DollarSign, Download, Link2, Check, ToggleLeft, ToggleRight, Loader2, QrCode, User, Phone, Calendar, Search, Edit, Send, Trash2, Eye, AlertTriangle, RotateCcw } from 'lucide-react';
 import type {
   EventItem,
   TenantEventSurvey,
@@ -28,6 +28,7 @@ import { Label } from '../shadcn/label';
 import { NativeSelect } from '../shadcn/native-select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../shadcn/tabs';
 import { Textarea } from '../shadcn/textarea';
+import { useConfirmDialog } from '../modals/useConfirmDialog';
 
 const SurveyQRCode = lazy(() => import('./SurveyQRCode'));
 
@@ -38,19 +39,16 @@ type FormStatus = 'idle' | 'submitting' | 'success' | 'error' | 'duplicate';
 interface TenantSurveyPageProps {
   events: Array<Pick<EventItem, 'id' | 'acara' | 'tanggal' | 'dateStr' | 'lokasi' | 'eo' | 'status'>>;
   isAdmin?: boolean;
+  isSuperadmin?: boolean;
   /** Boleh unduh CSV (`/tenant/export`): admin saja. Demo/eo/TR disembunyikan. */
   canExportCsv?: boolean;
-  /**
-   * Boleh membuka tab Analitik (`GET /tenant/analytics`): staff/TR/demo.
-   * eo_tenant selalu 403 di server — tab disembunyikan agar tidak menawarkan
-   * permukaan yang pasti gagal (dan polling-nya tidak mengulang 403).
-   */
+  /** Boleh membuka tab Analitik (`GET /tenant/analytics`): staff/TR/demo. */
   canViewAnalytics?: boolean;
   /** Boleh membuka halaman hasil evaluasi tenant (`/tenant-survey-results`). */
   canViewResults?: boolean;
 }
 
-export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv = false, canViewAnalytics = true, canViewResults = false }: TenantSurveyPageProps) {
+export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin = false, canExportCsv = false, canViewAnalytics = true, canViewResults = false }: TenantSurveyPageProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('list');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [editingSurvey, setEditingSurvey] = useState<TenantEventSurvey | null>(null);
@@ -63,9 +61,9 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   // ─── Event Management State ─────────────────────────────────────
-  // Default false until config-get hydrates (no row = inactive)
-  const [activeConfigs, setActiveConfigs] = useState<Record<string, boolean>>({});
+  const [activeConfigs, setActiveConfigs] = useState<Record<string, boolean | null | undefined>>({});
   const [configLoading, setConfigLoading] = useState<string | null>(null);
+  const [configReloadKey, setConfigReloadKey] = useState(0);
   /**
    * Salinan `configLoading` yang bisa dibaca di dalam efek hidrasi tanpa
    * menambahnya ke daftar dependensi (menambahkannya akan mengulang seluruh
@@ -95,9 +93,10 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
   // ─── Detail CRUD state ─────────────────────────────────────────
   const [reviewNotes, setReviewNotes] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [actionLoading, setActionLoading] = useState<'review' | 'delete' | 'submit' | null>(null);
+  const [actionLoading, setActionLoading] = useState<'review' | 'delete' | 'submit' | 'reopen' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
   // ─── Hooks ─────────────────────────────────────────────────────
   const {
@@ -109,6 +108,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
     editSurvey,
     submit,
     review,
+    reopen,
     remove,
   } = useTenantSurveys();
   const { analytics, isLoading: analyticsLoading, error: analyticsError, refreshAnalytics } = useTenantSurveyAnalytics(
@@ -169,7 +169,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
             );
             return [id, cfg?.is_active === true] as const;
           } catch {
-            return [id, false] as const;
+            return [id, null] as const;
           }
         }),
       );
@@ -186,7 +186,8 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
     })();
 
     return () => { cancelled = true; };
-  }, [surveyableIdsKey]);
+  }, [surveyableIdsKey, configReloadKey]);
+  const handleRetryConfig = useCallback(() => setConfigReloadKey(key => key + 1), []);
 
   // ─── Handlers ──────────────────────────────────────────────────
   const handleNewSurvey = useCallback((eventId: string) => {
@@ -220,8 +221,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
   }, []);
 
   const handleEditSurvey = useCallback((survey: TenantEventSurvey) => {
-    // Draft: anyone; submitted/reviewed: admin only
-    if (survey.status !== 'draft' && !isAdmin) return;
+    if (survey.status === 'reviewed' || (survey.status !== 'draft' && !isAdmin)) return;
     setEditingSurvey(survey);
     setSelectedEventId(survey.eventId);
     setFormStatus('idle');
@@ -282,7 +282,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
         // Update existing survey
         await editSurvey(editingSurvey.id, {
           ...data,
-          status: isDraft ? 'draft' : 'submitted',
+          status: isDraft && editingSurvey.status === 'draft' ? 'draft' : 'submitted',
         });
       } else {
         // Create new + submit if needed
@@ -507,6 +507,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
           onCopyLink={handleCopyLink}
           onExport={handleExport}
           onToggleConfig={handleToggleConfig}
+          onRetryConfig={handleRetryConfig}
           configLoading={configLoading}
           activeConfigs={activeConfigs}
           readOnly={!isAdmin}
@@ -518,9 +519,9 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
 
   // DETAIL VIEW
   if (viewMode === 'detail' && editingSurvey && selectedEvent) {
-    const canEdit = editingSurvey.status === 'draft' || isAdmin;
-    const canReview = isAdmin && (editingSurvey.status === 'submitted' || editingSurvey.status === 'reviewed');
-    const canDelete = isAdmin;
+    const canEdit = editingSurvey.status === 'draft' || (editingSurvey.status === 'submitted' && isAdmin);
+    const canReview = isAdmin && editingSurvey.status === 'submitted';
+    const canDelete = isAdmin && editingSurvey.status !== 'reviewed';
     const canSubmitDraft = editingSurvey.status === 'draft';
 
     return (
@@ -586,7 +587,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
                   className="min-h-11 sm:min-h-0"
                 >
                   <Eye className="size-3.5" />
-                  {editingSurvey.status === 'reviewed' ? 'Perbarui tinjauan' : 'Tinjauan'}
+                  Tinjauan
                 </Button>
               )}
               {canDelete && (
@@ -600,6 +601,35 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
                 >
                   <Trash2 className="size-3.5" />
                   Hapus
+                </Button>
+              )}
+              {isSuperadmin && editingSurvey.status === 'reviewed' && (
+                <Button
+                  variant="outline"
+                  disabled={actionLoading === 'reopen'}
+                  onClick={async () => {
+                    const confirmed = await confirm({
+                      title: 'Buka kembali tinjauan?',
+                      message: 'Survey akan kembali ke status Terkirim. Catatan tinjauan tetap tersimpan.',
+                      confirmLabel: 'Buka kembali',
+                      tone: 'neutral',
+                      icon: 'restore',
+                    });
+                    if (!confirmed) return;
+                    setActionLoading('reopen');
+                    setActionError(null);
+                    try {
+                      setEditingSurvey(await reopen(editingSurvey.id));
+                    } catch (err) {
+                      setActionError(err instanceof Error ? err.message : 'Gagal membuka kembali tinjauan survey.');
+                    } finally {
+                      setActionLoading(null);
+                    }
+                  }}
+                  className="min-h-11 sm:min-h-0"
+                >
+                  {actionLoading === 'reopen' ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+                  Buka kembali tinjauan
                 </Button>
               )}
             </div>
@@ -789,6 +819,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, canExportCsv
             </div>
           )}
         </div>
+        {confirmDialog}
       </div>
     );
   }
@@ -934,6 +965,7 @@ function TenantSurveyEventRow({
   onCopyLink,
   onExport,
   onToggleConfig,
+  onRetryConfig,
   configLoading,
   activeConfigs,
   readOnly = false,
@@ -944,8 +976,9 @@ function TenantSurveyEventRow({
   onCopyLink: (id: string) => void;
   onExport: (id: string) => void;
   onToggleConfig: (id: string, active: boolean) => void;
+  onRetryConfig: () => void;
   configLoading: string | null;
-  activeConfigs: Record<string, boolean>;
+  activeConfigs: Record<string, boolean | null | undefined>;
   readOnly?: boolean;
   canExportCsv?: boolean;
 }) {
@@ -964,9 +997,19 @@ function TenantSurveyEventRow({
           <p className="truncate text-xs font-medium text-[var(--wf-ink)]">{event.acara}</p>
           <p className="text-[10px] text-[var(--wf-ink-muted)]">
             {event.status === 'ongoing' ? 'Berlangsung' : 'Selesai'}
-            {isActive ? ' · Survei aktif' : ' · Survei nonaktif'}
+            {activeConfigs[event.id] === null
+              ? ' · Status survei belum terbaca'
+              : activeConfigs[event.id] === undefined
+                ? ' · Memuat status survei…'
+                : isActive ? ' · Survei aktif' : ' · Survei nonaktif'}
           </p>
         </div>
+
+        {!readOnly && activeConfigs[event.id] === null && (
+          <Button variant="outline" className="min-h-11 sm:min-h-0" onClick={onRetryConfig}>
+            Muat ulang status
+          </Button>
+        )}
 
         {!readOnly && (
           <Button
@@ -974,7 +1017,7 @@ function TenantSurveyEventRow({
             size="icon-sm"
             aria-label={isActive ? 'Survei aktif - klik untuk nonaktifkan' : 'Survei nonaktif - klik untuk aktifkan'}
             title={isActive ? 'Survei aktif - klik untuk nonaktifkan' : 'Survei nonaktif - klik untuk aktifkan'}
-            disabled={isToggling}
+            disabled={isToggling || activeConfigs[event.id] === null || activeConfigs[event.id] === undefined}
             onClick={() => onToggleConfig(event.id, isActive)}
             className={isActive
               ? 'min-h-11 min-w-11 shrink-0 text-[var(--wf-live)] hover:text-[var(--wf-live)] active:translate-y-0 sm:min-h-0 sm:min-w-0'
@@ -1049,6 +1092,7 @@ function TenantSurveyManagementSection({
   onCopyLink,
   onExport,
   onToggleConfig,
+  onRetryConfig,
   configLoading,
   activeConfigs,
   readOnly = false,
@@ -1059,8 +1103,9 @@ function TenantSurveyManagementSection({
   onCopyLink: (id: string) => void;
   onExport: (id: string) => void;
   onToggleConfig: (id: string, active: boolean) => void;
+  onRetryConfig: () => void;
   configLoading: string | null;
-  activeConfigs: Record<string, boolean>;
+  activeConfigs: Record<string, boolean | null | undefined>;
   readOnly?: boolean;
   canExportCsv?: boolean;
 }) {
@@ -1068,7 +1113,6 @@ function TenantSurveyManagementSection({
   // Terbuka default: kelola toggle/link/QR adalah aksi utama admin di halaman ini.
   const [open, setOpen] = useState(true);
 
-  // past + ongoing (bukan cuma past, tanpa hard-limit 30)
   const surveyableEvents = useMemo(() => {
     const base = events.filter((e) => e.status === 'past' || e.status === 'ongoing');
     // ongoing dulu, lalu past — biar event baru gampang ketemu
@@ -1168,6 +1212,7 @@ function TenantSurveyManagementSection({
                   onToggleConfig={onToggleConfig}
                   configLoading={configLoading}
                   activeConfigs={activeConfigs}
+                  onRetryConfig={onRetryConfig}
                   readOnly={readOnly}
                   canExportCsv={canExportCsv}
                 />

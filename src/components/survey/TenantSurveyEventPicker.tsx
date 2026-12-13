@@ -151,14 +151,14 @@ export default function TenantSurveyEventPicker() {
           >
 
             {/* Status indicator bar */}
-            <div className="hidden h-12 w-1 shrink-0 rounded-full bg-[var(--wf-rule-strong)] sm:block" />
+            <span className="hidden h-12 w-1 shrink-0 rounded-full bg-[var(--wf-rule-strong)] sm:block" />
 
             {/* Content */}
-            <div className="min-w-0 flex-1">
+            <span className="block min-w-0 flex-1">
               <span className="break-words text-base font-bold leading-snug text-[var(--wf-ink)]">
                 {ev.acara}
               </span>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--wf-ink-muted)]">
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--wf-ink-muted)]">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="size-3.5" />
                   {formatDate(ev.tanggal)}
@@ -175,13 +175,13 @@ export default function TenantSurveyEventPicker() {
                     {ev.eo}
                   </span>
                 )}
-              </div>
-            </div>
+              </span>
+            </span>
 
             {/* Arrow */}
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)] transition-colors group-hover:bg-[var(--wf-accent-soft)] group-hover:text-[var(--wf-accent)]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wf-board-2)] text-[var(--wf-ink-muted)] transition-colors group-hover:bg-[var(--wf-accent-soft)] group-hover:text-[var(--wf-accent)]">
               <ChevronRight className="size-4" />
-            </div>
+            </span>
           </Button>
         ))}
       </div>

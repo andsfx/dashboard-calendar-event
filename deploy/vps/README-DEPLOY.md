@@ -270,3 +270,8 @@ docker compose down -v              # ⚠️ HAPUS volume pgdata — data hilang
   lewat cron host 03:00 → `/opt/metmal/backups`. Restore:
   `gunzip -c <file> | docker compose exec -T postgres psql -U metmal -d metmal`.
   Volume `pgdata` bukan replikasi — backup tetap wajib.
+  Cron menjalankan skrip ini langsung. Setelah checkout atau penyalinan, periksa
+  `test -x /opt/metmal/deploy/vps/backup.sh`. Jika gagal, jalankan
+  `chmod +x /opt/metmal/deploy/vps/backup.sh` di VPS. Untuk menyimpan mode
+  `100755` di Git dari Windows, jalankan `git update-index --chmod=+x deploy/vps/backup.sh`
+  dari akar repositori sebelum commit.
