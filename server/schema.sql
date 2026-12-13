@@ -211,7 +211,7 @@ CREATE TABLE IF NOT EXISTS events (
   recurrence_group_id TEXT DEFAULT '',
   is_recurring BOOLEAN DEFAULT false,
   poster_url TEXT,
-  organization_id TEXT REFERENCES community_registrations(id),  -- prod: tanpa ON DELETE
+  organization_id TEXT REFERENCES community_registrations(id) ON DELETE SET NULL,
   area_id TEXT REFERENCES event_areas(id) ON DELETE SET NULL
 );
 
@@ -232,6 +232,7 @@ CREATE INDEX IF NOT EXISTS idx_events_priority ON events (priority);
 CREATE INDEX IF NOT EXISTS idx_events_date_end ON events (date_end) WHERE date_end IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_events_recurrence_group ON events (recurrence_group_id) WHERE recurrence_group_id != '';
 CREATE INDEX IF NOT EXISTS idx_events_organization_id ON events (organization_id);
+CREATE INDEX IF NOT EXISTS idx_events_source_draft_id ON events (source_draft_id) WHERE source_draft_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_events_area_date ON events (area_id, date_str) WHERE area_id IS NOT NULL;
 
 -- ============================================================================
@@ -272,7 +273,7 @@ CREATE TABLE IF NOT EXISTS draft_events (
   is_recurring BOOLEAN DEFAULT FALSE,
   -- Asal Draft bila dibuat dari pendaftaran komunitas. Disalin ke
   -- events.organization_id oleh publishDraft (migrasi 2026-11-21).
-  organization_id TEXT REFERENCES community_registrations(id),
+  organization_id TEXT REFERENCES community_registrations(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -305,12 +306,13 @@ CREATE TABLE IF NOT EXISTS users (
   -- Access & refresh JWT membawa claim `ver`; `authenticate` membandingkannya
   -- dengan kolom ini di kedua jalur (access fast-path dan refresh-rotation).
   token_version INTEGER NOT NULL DEFAULT 0,
-  created_by UUID REFERENCES users(id),
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
   eo_organization TEXT DEFAULT '',
   assigned_events TEXT[] DEFAULT '{}',
   avatar_url TEXT DEFAULT ''
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower_unique ON users (lower(email));
 CREATE INDEX IF NOT EXISTS idx_users_role ON users (role);
 CREATE INDEX IF NOT EXISTS idx_users_is_active ON users (is_active);
 CREATE INDEX IF NOT EXISTS idx_users_eo_org ON users (eo_organization) WHERE eo_organization != '';
@@ -364,7 +366,7 @@ CREATE TABLE IF NOT EXISTS news_articles (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_news_articles_slug ON news_articles (slug);
+-- slug sudah memiliki indeks unik bawaan dari `slug TEXT UNIQUE NOT NULL`
 CREATE INDEX IF NOT EXISTS idx_news_articles_published ON news_articles (published_at DESC);
 
 -- ============================================================================
@@ -385,7 +387,7 @@ CREATE TABLE IF NOT EXISTS photo_albums (
   theme_id TEXT DEFAULT ''
 );
 
-CREATE INDEX IF NOT EXISTS idx_photo_albums_slug ON photo_albums (slug);
+-- slug sudah memiliki indeks unik bawaan dari `slug TEXT UNIQUE NOT NULL`
 CREATE INDEX IF NOT EXISTS idx_photo_albums_sort ON photo_albums (sort_order);
 CREATE INDEX IF NOT EXISTS idx_photo_albums_event ON photo_albums (event_id) WHERE event_id != '';
 CREATE INDEX IF NOT EXISTS idx_photo_albums_theme ON photo_albums (theme_id) WHERE theme_id != '';
@@ -640,7 +642,7 @@ CREATE TABLE IF NOT EXISTS event_proposals (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_event_proposals_event_id ON event_proposals (event_id);
+-- event_id sudah memiliki indeks unik bawaan dari `event_id TEXT UNIQUE NOT NULL`
 
 -- ============================================================================
 -- 20. GENERATED LETTERS
@@ -706,7 +708,7 @@ CREATE TABLE IF NOT EXISTS exhibitions (
   CONSTRAINT chk_exhibitions_title CHECK (length(trim(title)) BETWEEN 3 AND 200)
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_exhibitions_slug ON exhibitions (slug);
+-- slug sudah memiliki indeks unik bawaan dari `slug TEXT UNIQUE`
 CREATE INDEX IF NOT EXISTS idx_exhibitions_publication ON exhibitions (publication);
 CREATE INDEX IF NOT EXISTS idx_exhibitions_period ON exhibitions (date_start, date_end);
 
@@ -782,6 +784,7 @@ CREATE INDEX IF NOT EXISTS idx_exhibition_leads_exhibition ON exhibition_leads (
 CREATE INDEX IF NOT EXISTS idx_exhibition_leads_status ON exhibition_leads (status);
 CREATE INDEX IF NOT EXISTS idx_exhibition_leads_program_status ON exhibition_leads (exhibition_id, status);
 CREATE INDEX IF NOT EXISTS idx_exhibition_leads_slot ON exhibition_leads (slot_id);
+CREATE INDEX IF NOT EXISTS idx_exhibition_leads_synced_event_id ON exhibition_leads (synced_event_id) WHERE synced_event_id IS NOT NULL;
 
 -- View agenda publik: hanya kolom aman, tanpa PIC/admin notes.
 CREATE OR REPLACE VIEW public_program_agenda AS
@@ -899,7 +902,7 @@ BEGIN
       FROM exhibition_activations ea
       JOIN events e ON e.id = ea.event_id
       CROSS JOIN LATERAL (
-        SELECT CASE WHEN e.date_str ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+        SELECT CASE WHEN e.date_str ~ '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$'
                     THEN to_date(e.date_str, 'YYYY-MM-DD') END AS ev_start
       ) d
       WHERE ea.exhibition_id = NEW.id
@@ -916,9 +919,9 @@ BEGIN
     v_exhibition_id := NEW.exhibition_id;
     SELECT date_start, date_end INTO v_ex_start, v_ex_end FROM exhibitions WHERE id = NEW.exhibition_id;
     SELECT
-      CASE WHEN date_str ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      CASE WHEN date_str ~ '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$'
            THEN to_date(date_str, 'YYYY-MM-DD') END,
-      CASE WHEN date_str ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      CASE WHEN date_str ~ '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$'
            THEN COALESCE(date_end, to_date(date_str, 'YYYY-MM-DD')) END
     INTO v_ev_start, v_ev_end
     FROM events WHERE id = NEW.event_id;
@@ -928,7 +931,7 @@ BEGIN
       RETURN NEW;
     END IF;
     SELECT date_start, date_end INTO v_ex_start, v_ex_end FROM exhibitions WHERE id = v_exhibition_id;
-    v_ev_start := CASE WHEN NEW.date_str ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+    v_ev_start := CASE WHEN NEW.date_str ~ '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$'
                        THEN to_date(NEW.date_str, 'YYYY-MM-DD') END;
     v_ev_end := COALESCE(NEW.date_end, v_ev_start);
   ELSE
@@ -1125,6 +1128,15 @@ CREATE TRIGGER tenant_event_proposals_updated_at BEFORE UPDATE ON tenant_event_p
 
 DROP TRIGGER IF EXISTS tenant_participations_updated_at ON tenant_participations;
 CREATE TRIGGER tenant_participations_updated_at BEFORE UPDATE ON tenant_participations FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+DROP TRIGGER IF EXISTS news_articles_updated_at ON news_articles;
+CREATE TRIGGER news_articles_updated_at BEFORE UPDATE ON news_articles FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+DROP TRIGGER IF EXISTS sponsor_leads_updated_at ON sponsor_leads;
+CREATE TRIGGER sponsor_leads_updated_at BEFORE UPDATE ON sponsor_leads FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+DROP TRIGGER IF EXISTS exhibition_slots_updated_at ON exhibition_slots;
+CREATE TRIGGER exhibition_slots_updated_at BEFORE UPDATE ON exhibition_slots FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 
 -- ============================================================================
 -- TABEL DEFERRED (ada di prod, TIDAK direferensi kode — tidak dimigrasi)
