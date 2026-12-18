@@ -94,6 +94,21 @@ describe('POST /drafts — validasi input publik', () => {
     expect(insert.params).toContain('2026-05-03');
   });
 
+  it('menyimpan is_multi_day dan event_type saat pengajuan multi-hari dikirim (P1-14)', async () => {
+    const { status } = await call('POST', '/drafts', {
+      ...VALID_DRAFT,
+      date_end: '2026-05-05',
+      is_multi_day: true,
+      event_type: 'multi_day',
+    });
+    expect(status).toBe(201);
+    const insert = dbState.queries.find((q) => q.sql.includes('INSERT INTO draft_events'));
+    expect(insert.sql).toContain('is_multi_day');
+    expect(insert.sql).toContain('event_type');
+    expect(insert.params).toContain(true);
+    expect(insert.params).toContain('multi_day');
+  });
+
   it('menolak tanggal bukan ISO dengan 400 (bukan 500 dari Postgres)', async () => {
     const { status, body } = await call('POST', '/drafts', { ...VALID_DRAFT, date_str: '12 Juli 2026' });
 

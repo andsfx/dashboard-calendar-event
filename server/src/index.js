@@ -135,13 +135,22 @@ app.use((err, _req, res, _next) => {
 
   const status = err?.status || err?.statusCode || 500;
   const isServerError = status >= 500;
+  if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && status === 400 && 'body' in err)) {
+    return res.status(400).json({ success: false, error: 'Format JSON permintaan tidak valid. Periksa isi data yang dikirim.' });
+  }
+  if (err?.type === 'entity.too.large' || status === 413) {
+    return res.status(413).json({ success: false, error: 'Ukuran data permintaan terlalu besar.' });
+  }
+  if (err?.type === 'encoding.unsupported' || status === 415) {
+    return res.status(415).json({ success: false, error: 'Format pengodean permintaan tidak didukung.' });
+  }
   // 4xx = pesan yang memang disusun untuk pengguna. 5xx = pesan internal
   // (termasuk teks Postgres seperti "date/time field value out of range")
   // yang tidak boleh keluar ke klien, apalagi klien anonim.
   const message = isServerError
     ? 'Terjadi kesalahan server. Coba lagi.'
-    : (err?.message || 'Terjadi kesalahan server');
-  if (isServerError) console.error('[api] error:', err?.stack || err);
+    : (err?.message || 'Permintaan tidak dapat diproses.');
+  if (isServerError) console.error('[api] error:', err?.code ? `${err.code}: ${err.message}` : (err?.message || String(err)));
   res.status(status).json({ success: false, error: message });
 });
 

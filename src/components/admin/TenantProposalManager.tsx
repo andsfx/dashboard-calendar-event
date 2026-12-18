@@ -348,16 +348,24 @@ export function TenantProposalManager({
 
               {item.proposalFileUrl && (
                 <p className="mt-2">
-                  <a
-                    href={item.proposalFileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex max-w-full items-center gap-1.5 py-1 text-sm font-semibold text-[var(--wf-accent)] underline-offset-2 hover:underline"
-                  >
-                    <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 break-all">{item.proposalFileName || 'Lampiran proposal'}</span>
-                    {fileMeta && <span className="shrink-0 text-xs font-normal text-[var(--wf-ink-muted)]">{fileMeta}</span>}
-                  </a>
+                  {/^https?:\/\//i.test(item.proposalFileUrl.trim()) || item.proposalFileUrl.trim().startsWith('/') ? (
+                    <a
+                      href={item.proposalFileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex max-w-full items-center gap-1.5 py-1 text-sm font-semibold text-[var(--wf-accent)] underline-offset-2 hover:underline"
+                    >
+                      <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 break-all">{item.proposalFileName || 'Lampiran proposal'}</span>
+                      {fileMeta && <span className="shrink-0 text-xs font-normal text-[var(--wf-ink-muted)]">{fileMeta}</span>}
+                    </a>
+                  ) : (
+                    <span className="inline-flex max-w-full items-center gap-1.5 py-1 text-sm text-[var(--wf-ink-muted)]">
+                      <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 break-all">{item.proposalFileName || 'Lampiran proposal'} (Disamarkan)</span>
+                      {fileMeta && <span className="shrink-0 text-xs font-normal">{fileMeta}</span>}
+                    </span>
+                  )}
                 </p>
               )}
 

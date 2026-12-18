@@ -218,8 +218,6 @@ export function EventCrudModal({ isOpen, onClose, onSave, onSaveBatch, editingEv
     setPosterBroken(false);
   }, [form.posterUrl]);
 
-  if (!isOpen) return null;
-
   async function handlePosterChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;

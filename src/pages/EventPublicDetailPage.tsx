@@ -183,7 +183,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
               type="button"
               variant="ghost"
               onClick={() => setRetryCount(c => c + 1)}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent)]! ui-focus-ring h-auto border-0 rounded-full! active:translate-y-0! hover:text-[var(--wf-accent-ink)]!"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent-hover)]! ui-focus-ring h-auto border-0 rounded-full! active:translate-y-0! hover:text-[var(--wf-accent-ink)]!"
             >
               <RefreshCw className="size-4" aria-hidden="true" />
               Coba lagi
@@ -201,7 +201,7 @@ export function EventPublicDetailPage({ isDark, onToggleDark }: Props) {
             <p className="mt-1 text-sm text-[var(--wf-ink-muted)]">Event yang kamu cari tidak tersedia atau sudah dihapus.</p>
             <Link
               to="/events"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent)] ui-focus-ring"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-medium text-[var(--wf-accent-ink)] shadow-sm transition hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Jadwal event

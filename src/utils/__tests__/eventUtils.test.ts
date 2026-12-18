@@ -244,4 +244,18 @@ describe('eventUtils', () => {
       expect(recurringScheduleLabel(ev({ day: '', dateStr: 'invalid' }))).toBe('Event reguler')
     })
   })
+
+  describe('getStatus — Asia/Jakarta & rentang lintas tengah malam (P1-22)', () => {
+    it('menangani rentang lintas tengah malam seperti 22:00 - 02:00', () => {
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-12T21:00:00+07:00'))).toBe('upcoming')
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-12T23:00:00+07:00'))).toBe('ongoing')
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-13T01:00:00+07:00'))).toBe('ongoing')
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-13T02:01:00+07:00'))).toBe('past')
+    })
+
+    it('menangani event multi-hari dengan jam hari terakhir lintas tengah malam', () => {
+      expect(getStatus('2026-07-11', '22:00 - 02:00', '2026-07-12', undefined, new Date('2026-07-13T01:00:00+07:00'))).toBe('ongoing')
+      expect(getStatus('2026-07-11', '22:00 - 02:00', '2026-07-12', undefined, new Date('2026-07-13T02:01:00+07:00'))).toBe('past')
+    })
+  })
 })

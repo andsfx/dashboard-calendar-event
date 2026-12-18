@@ -52,8 +52,6 @@ export function AnnualThemeCrudModal({ isOpen, onClose, onSave, editingTheme }: 
     setIsSubmitting(false);
   }, [editingTheme, isOpen]);
 
-  if (!isOpen) return null;
-
   const validate = () => {
     const nextErrors: Record<string, string> = {};
     if (!form.name.trim()) nextErrors.name = 'Nama tema wajib diisi';

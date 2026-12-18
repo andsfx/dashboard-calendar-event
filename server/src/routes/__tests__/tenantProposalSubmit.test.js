@@ -1,10 +1,6 @@
 /**
- * Regresi audit 2026-11-28 — celah backend yang ditutup:
- *  - F-01: submit pengajuan tenant tidak boleh menghapus objek R2 di luar
- *    folder `tenant-proposals/`.
- *  - F-02: payload `listLetters` untuk demo tidak membawa `id`/`pdf_url`.
- *  - F-03: validasi zod mengikuti aksi di URL, bukan `body.action`.
- *  - F-06: presign publik menolak permintaan tanpa `size`.
+ * Regresi keamanan submit anonim: URL lampiran dari payload tidak boleh
+ * memberi pemanggil anonim wewenang menghapus objek R2.
  *
  * @vitest-environment node
  */
@@ -96,7 +92,7 @@ beforeEach(() => {
   r2State.create = { ok: true };
 });
 
-describe('F-01 — submit pengajuan tenant tidak menghapus objek folder lain', () => {
+describe('POST /tenant-event-proposals — submit anonim tidak menghapus objek R2', () => {
   it('URL luar tenant-proposals/ ditolak tanpa deleteR2File', async () => {
     const { deleteR2File } = await import('../../r2.js');
     const { status } = await callTenant('/tenant-event-proposals', {
@@ -109,7 +105,7 @@ describe('F-01 — submit pengajuan tenant tidak menghapus objek folder lain', (
     expect(deleteR2File).not.toHaveBeenCalled();
   });
 
-  it('objek di folder sendiri yang gagal magic bytes tetap dibuang', async () => {
+  it('objek di folder unggahan sendiri yang gagal magic bytes tidak dihapus', async () => {
     const { deleteR2File } = await import('../../r2.js');
     r2State.magic = { ok: false, error: 'Isi file tidak sesuai.' };
     const url = 'https://cdn.test/tenant-proposals/lampiran.pdf';
@@ -120,7 +116,7 @@ describe('F-01 — submit pengajuan tenant tidak menghapus objek folder lain', (
       proposalMimeType: 'application/pdf',
     });
     expect(status).toBe(400);
-    expect(deleteR2File).toHaveBeenCalledWith(url);
+    expect(deleteR2File).not.toHaveBeenCalled();
   });
 });
 

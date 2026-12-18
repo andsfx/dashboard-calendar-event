@@ -58,4 +58,9 @@ describe('eventDateTime utilities', () => {
     const date = new Date(2026, 0, 8, 12, 30, 0);
     expect(getTodayIsoLocal(date)).toBe('2026-01-08');
   });
+
+  it('menggunakan zona waktu Asia/Jakarta untuk getTodayIsoLocal (P1-22)', () => {
+    // 18:00 UTC = 01:00 WIB hari berikutnya
+    expect(getTodayIsoLocal(new Date('2026-07-12T18:00:00Z'))).toBe('2026-07-13');
+  });
 });

@@ -16,12 +16,18 @@
  * @vitest-environment node
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const dbState = vi.hoisted(() => ({ rows: [] }));
+const dbState = vi.hoisted(() => ({ rows: [], queries: [], error: null }));
 
 vi.mock('../../db.js', () => ({
-  db: { query: vi.fn(async () => ({ rows: dbState.rows, rowCount: dbState.rows.length })) },
+  db: {
+    query: vi.fn(async (sql, params) => {
+      dbState.queries.push({ sql: String(sql), params: params || [] });
+      if (dbState.error) throw dbState.error;
+      return { rows: dbState.rows, rowCount: dbState.rows.length };
+    }),
+  },
 }));
 
 const RATE = vi.hoisted(() => ({ calls: [], block: false }));
@@ -65,12 +71,12 @@ function makeReqRes(method, url, body) {
   let settle;
   const finished = new Promise((resolve, reject) => { settle = { resolve, reject }; });
   const res = {
-    statusCode: 200, _body: null,
+    statusCode: 200, _body: null, _headers: {},
     status(code) { this.statusCode = code; return this; },
     json(p) { this._body = p; settle.resolve(); return this; },
     send(p) { this._body = p; settle.resolve(); return this; },
-    setHeader() { return this; },
-    getHeader() { return undefined; },
+    setHeader(n, v) { this._headers[String(n).toLowerCase()] = v; return this; },
+    getHeader(n) { return this._headers[String(n).toLowerCase()]; },
   };
   return { req, res, finished, settle };
 }
@@ -130,5 +136,45 @@ describe('rate limit pada /instagram dan /instagram-sync', () => {
   it('/event-og tidak dibatasi per-IP (egress Vercel bersama)', () => {
     const layer = layerFor('/event-og', 'get');
     expect(layer.route.stack).toHaveLength(1); // handler async, tanpa middleware
+  });
+});
+
+describe('P1-3 & P1-10c — /directory Cache-Control & /sponsor-leads guard event publik', () => {
+  afterEach(() => {
+    RATE.block = false;
+    dbState.error = null;
+  });
+  it('GET /directory TIDAK memasang Cache-Control public saat 429 atau 500', async () => {
+    RATE.block = true;
+    const r429 = await dispatch('/directory', 'get');
+    expect(r429.statusCode).toBe(429);
+    expect(r429._headers['cache-control']).toBeUndefined();
+    RATE.block = false;
+
+    dbState.error = new Error('db down');
+    const r500 = await dispatch('/directory', 'get');
+    expect(r500.statusCode).toBe(500);
+    expect(r500._headers['cache-control']).toBeUndefined();
+    dbState.error = null;
+
+    dbState.rows = [];
+    const r200 = await dispatch('/directory', 'get');
+    expect(r200.statusCode).toBe(200);
+    expect(r200._headers['cache-control']).toContain('s-maxage=60');
+  });
+
+  it('POST /sponsor-leads menolak event draft atau sudah berlalu tanpa INSERT', async () => {
+    dbState.queries.length = 0;
+    dbState.rows = [];
+    const res = await dispatch('/sponsor-leads', 'post', {
+      eventId: 'evt_draft',
+      companyName: 'PT Sponsor Uji',
+      contactName: 'Andi',
+      phone: '081234567890',
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res._body.success).toBe(false);
+    expect(dbState.queries.some((q) => q.sql.includes("status <> 'draft'"))).toBe(true);
+    expect(dbState.queries.some((q) => q.sql.includes('INSERT INTO sponsor_leads'))).toBe(false);
   });
 });

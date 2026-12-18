@@ -18,9 +18,11 @@
 -- data lama yang sudah telanjur terjebak.
 --
 -- Lingkup sengaja SEMPIT: hanya draft yang belum dihapus, sudah ditandai
--- terbit, dan tidak punya padanan `events`. Draft yang memang punya baris
--- `events` tidak disentuh (itu hasil terbit yang sah, termasuk yang event-nya
--- sudah dihapus manual — memulihkannya di sini akan memunculkan event hantu).
+-- terbit, tidak punya padanan `events`, DAN belum pernah diterbitkan secara sah
+-- lewat `publishDraft` (tercatat `action = 'publish_draft'` di `activity_logs`).
+-- Guard `activity_logs` WAJIB: `deleteEvent` menghapus baris `events` tanpa
+-- mengubah `draft_events`, sehingga tanpa guard ini draft yang pernah terbit
+-- sah lalu event-nya sengaja dihapus manual akan ikut dibangkitkan lagi.
 --
 -- Cara kerja: `published=false` + `published_at=NULL` mengembalikan draft ke
 -- antrean "belum terbit"; `progress` TIDAK diubah karena status konfirmasi
@@ -39,6 +41,12 @@
 --  WHERE d.deleted = false
 --    AND d.published = true
 --    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.source_draft_id = d.id)
+--    AND NOT EXISTS (
+--      SELECT 1 FROM activity_logs al
+--       WHERE al.action = 'publish_draft'
+--         AND al.resource_type = 'draft'
+--         AND al.resource_id = d.id
+--    )
 --  ORDER BY d.date_str;
 
 -- ─── Perbaikan ──────────────────────────────────────────────────────────
@@ -49,6 +57,12 @@ UPDATE draft_events d
    AND d.published = true
    AND NOT EXISTS (
      SELECT 1 FROM events e WHERE e.source_draft_id = d.id
+   )
+   AND NOT EXISTS (
+     SELECT 1 FROM activity_logs al
+      WHERE al.action = 'publish_draft'
+        AND al.resource_type = 'draft'
+        AND al.resource_id = d.id
    );
 
 -- ─── SESUDAH: verifikasi (harus mengembalikan 0 baris) ──────────────────
@@ -56,7 +70,13 @@ UPDATE draft_events d
 --   FROM draft_events d
 --  WHERE d.deleted = false
 --    AND d.published = true
---    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.source_draft_id = d.id);
+--    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.source_draft_id = d.id)
+--    AND NOT EXISTS (
+--      SELECT 1 FROM activity_logs al
+--       WHERE al.action = 'publish_draft'
+--         AND al.resource_type = 'draft'
+--         AND al.resource_id = d.id
+--    );
 --
 -- Ringkasan kondisi data (dijalankan sebelum & sesudah, angka harus turun ke 0
 -- pada baris kedua sementara baris pertama tetap):

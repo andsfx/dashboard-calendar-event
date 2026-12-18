@@ -8,6 +8,7 @@ import { Button } from '../shadcn/button';
 import { thumbUrl } from '../../utils/imageOptim';
 import { createIntersectionObserver } from '../../utils/intersectionObserver';
 import { formatDateRange } from '../../utils/eventUtils';
+import { parseInstagramEmbedUrl, type InstagramEmbedTarget } from '../../utils/safeUrl';
 
 const focusRing = 'ui-focus-ring';
 
@@ -39,7 +40,7 @@ function SkeletonGalleryAlbums() {
   );
 }
 
-function LazyInstagramEmbed({ url }: { url: string }) {
+function LazyInstagramEmbed({ target }: { target: InstagramEmbedTarget }) {
   const [isVisible, setIsVisible] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
@@ -89,7 +90,7 @@ function LazyInstagramEmbed({ url }: { url: string }) {
         </div>
       ) : hasError || timedOut ? (
         <a
-          href={url}
+          href={target.safeHref}
           target="_blank"
           rel="noopener noreferrer"
           className={`flex h-[350px] flex-col items-center justify-center gap-3 text-sm text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)] ${focusRing}`}
@@ -100,7 +101,9 @@ function LazyInstagramEmbed({ url }: { url: string }) {
       ) : (
         <div className="relative">
           <iframe
-            src={`https://www.instagram.com/p/${url.split('/p/')[1]?.split('/')[0]}/embed/captioned`}
+            src={target.embedSrc}
+            sandbox="allow-scripts allow-same-origin allow-popups"
+            referrerPolicy="no-referrer"
             className="h-[480px] w-full md:h-[520px]"
             style={{ maxWidth: '100%' }}
             title="Instagram post"
@@ -190,17 +193,25 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
     setLightboxIndex(index => index !== null && index < lightboxPhotos.length - 1 ? index + 1 : index);
   }, [lightboxPhotos.length]);
 
+  if (isLoading) {
+    return (
+      <section id="gallery" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+        <SkeletonGalleryAlbums />
+      </section>
+    );
+  }
+
   return (
-    <RevealSection id="gallery" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6" skeleton={<SkeletonGalleryAlbums />} isLoading={isLoading}>
+    <section id="gallery" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="max-w-2xl">
+        <RevealSection as="div" className="max-w-2xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[var(--wf-ink)]">
             Intip serunya acara yang sudah jalan
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
             Dokumentasi kegiatan komunitas dan momen seru di Metropolitan Mall Bekasi.
           </p>
-        </div>
+        </RevealSection>
 
         {albums.length > 0 && (
           <div className="mt-10 sm:mt-14">
@@ -279,11 +290,11 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
           ) : instagramPosts && instagramPosts.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {instagramPosts.map((url, idx) => {
-                const trimmedUrl = (url || '').trim();
-                if (!trimmedUrl || !trimmedUrl.includes('instagram.com')) {
+                const target = parseInstagramEmbedUrl(url);
+                if (!target) {
                   return <InstagramFallbackCard key={`fallback-${idx}`} url="https://instagram.com/metmalbekasi" />;
                 }
-                return <LazyInstagramEmbed key={trimmedUrl} url={trimmedUrl} />;
+                return <LazyInstagramEmbed key={`${target.embedSrc}-${idx}`} target={target} />;
               })}
             </div>
           ) : (
@@ -315,6 +326,6 @@ export function CommunityGallery({ albums, instagramPosts, cachedIgPosts = [], i
           onNext={showNextPhoto}
         />
       )}
-    </RevealSection>
+    </section>
   );
 }

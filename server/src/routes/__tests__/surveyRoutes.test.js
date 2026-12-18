@@ -152,11 +152,13 @@ beforeEach(() => {
 });
 
 describe('survey — status publik & has_config config', () => {
-  it('mengembalikan is_active/has_config tanpa memeriksa role', async () => {
+  it('mengembalikan is_active/has_config tanpa memeriksa role dan menyaring event draft', async () => {
     dbState.config = { event_id: 'evt_1', is_active: true };
     const { status, body } = await callAs('viewer', 'GET', '/status', { queryParams: { event_id: 'evt_1' } });
     expect(status).toBe(200);
     expect(body.data).toEqual({ is_active: true, has_config: true });
+    const evQuery = dbState.queries.find((q) => q.sql.includes('FROM events'));
+    expect(evQuery?.sql).toContain("status <> 'draft'");
   });
 
   it('is_active false saat ajakan disembunyikan admin', async () => {
@@ -371,12 +373,14 @@ describe('POST /submit — event harus ada', () => {
     expect(dbState.queries.some((q) => q.sql.includes('INSERT INTO survey_responses'))).toBe(false);
   });
 
-  it('201 bila event ada — tidak mensyaratkan survey_config aktif', async () => {
+  it('201 bila event ada — tidak mensyaratkan survey_config aktif dan menyaring event draft', async () => {
     dbState.config = null;
     const { status, body } = await callAs('admin', 'POST', '/submit', { body: { ...VALID_SUBMISSION } });
 
     expect(status).toBe(201);
     expect(body.success).toBe(true);
+    const evQuery = dbState.queries.find((q) => q.sql.includes('FROM events'));
+    expect(evQuery?.sql).toContain("status <> 'draft'");
     expect(dbState.queries.some((q) => q.sql.includes('INSERT INTO survey_responses'))).toBe(true);
   });
 });

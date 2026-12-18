@@ -707,21 +707,11 @@ export async function fetchPublicTenantRoster(): Promise<TenantRosterItem[]> {
   }
 }
 
-/** Direktori tenant publik — MID proxy, tanpa PIC/telp. Error 429/limit atau 5xx tetap []
- *  (degradasi), 4xx lain diteruskan agar UI bisa menampilkan tombol Coba lagi. */
+/** Direktori tenant publik — MID proxy, tanpa PIC/telp. Error jaringan/HTTP
+ *  diteruskan agar UI bisa menampilkan error state + tombol Coba lagi. */
 export async function fetchPublicTenantDirectory(): Promise<TenantRosterItem[]> {
-  try {
-    const data = await apiGet<unknown>('/tenant/directory');
-    return Array.isArray(data) ? data as TenantRosterItem[] : [];
-  } catch (err) {
-    // 429/5xx → degradasi (tampilkan kosong); 4xx lain → rethrow agar UI
-    // menampilkan error state + tombol Coba lagi (ApiError.code = HTTP status).
-    if (err instanceof ApiError) {
-      const status = Number(err.code);
-      if (status === 429 || status >= 500) return [];
-    }
-    throw err;
-  }
+  const data = await apiGet<unknown>('/tenant/directory');
+  return Array.isArray(data) ? data as TenantRosterItem[] : [];
 }
 
 export async function checkPublicTenantSurveyDuplicate(eventId: string, deviceFingerprint: string): Promise<boolean> {

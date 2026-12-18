@@ -204,8 +204,8 @@ export function draftItemToDbRow(draft: Partial<DraftEventItem>): Record<string,
   const row: Record<string, unknown> = {};
   if (draft.dateStr !== undefined) row.date_str = draft.dateStr;
   if (draft.dateEnd !== undefined) row.date_end = draft.dateEnd || null;
-  if (draft.day !== undefined) row.day = normalized.day;
-  if (draft.tanggal !== undefined) row.tanggal = draft.tanggal;
+  if (draft.day !== undefined || draft.dateStr !== undefined) row.day = normalized.day;
+  if (draft.tanggal !== undefined || draft.dateStr !== undefined) row.tanggal = normalized.tanggal;
   if (draft.jam !== undefined) row.jam = normalized.jam ?? '';
   if (draft.acara !== undefined) row.acara = draft.acara;
   if (draft.lokasi !== undefined) row.lokasi = draft.lokasi;
@@ -215,7 +215,7 @@ export function draftItemToDbRow(draft: Partial<DraftEventItem>): Record<string,
   if (draft.phone !== undefined) row.phone = draft.phone;
   if (draft.keterangan !== undefined) row.keterangan = draft.keterangan;
   if (draft.internalNote !== undefined) row.internal_note = draft.internalNote;
-  if (draft.month !== undefined) row.month = draft.month;
+  if (draft.month !== undefined || draft.dateStr !== undefined) row.month = normalized.month;
   if (draft.category !== undefined) row.category = draft.category;
   if (draft.categories !== undefined) row.categories = draft.categories;
   if (draft.priority !== undefined) row.priority = draft.priority;

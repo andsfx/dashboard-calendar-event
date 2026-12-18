@@ -3,61 +3,16 @@
  * pre-emit critique: P4 H4 E4 S4 R4 V4
  */
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Baby,
-  Briefcase,
-  CalendarDays,
-  CalendarPlus,
-  Clapperboard,
-  Clock,
-  Clock3,
-  Cpu,
-  Download,
-  Dumbbell,
-  Frame,
-  Hammer,
-  HeartPulse,
-  MapPin,
-  Music,
-  Package,
-  Palette,
-  PartyPopper,
-  Presentation,
-  Radio,
-  RefreshCw,
-  Repeat,
-  Search,
-  Shirt,
-  Sparkles,
-  Store,
-  Timer,
-  Trophy,
-  Users,
-  UtensilsCrossed,
-  X,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
-import { countdownLabel, eventOverlapsWindow, getTodayIsoLocal, getTomorrowIsoLocal, getWeekendWindow, relativeDayLabel } from '../utils/eventDateTime';
-import { CATEGORY_COLORS, collapseRecurringSeries, isRecurringEvent, recurringScheduleLabel } from '../utils/eventUtils';
+import { useSearchParams } from 'react-router-dom';
+import { eventOverlapsWindow, getTodayIsoLocal, getTomorrowIsoLocal, getWeekendWindow } from '../utils/eventDateTime';
+import { collapseRecurringSeries } from '../utils/eventUtils';
 import { resolveEventPoster } from '../utils/eventPoster';
-import { EventPosterBanner } from '../components/events/EventPosterBanner';
-import { Button } from '../components/shadcn/button';
-import { ToggleGroup, ToggleGroupItem } from '../components/shadcn/toggle-group';
-import { Input } from '../components/shadcn/input';
 import { usePageMeta } from '../utils/pageMeta';
 import { EventItem, HolidayItem, PhotoAlbum, EventArea, AnnualTheme } from '../types';
 import { renderEventsSchedulePdfResult } from '../utils/eventsSchedulePdf';
 import { formatIsoId } from '../utils/exportDateRange';
 import type { SchedulePdfSection } from '../components/pdf/buildSchedulePdf';
 import type { ExportScopePicker as ExportScopePickerComponent } from '../components/pdf/ExportScopePicker';
-// Modal ekspor + pemilih cakupannya memakai ModalWrapper → md-dialog (Material
-// Web + Lit). Dimuat malas supaya MD3 tidak ikut initial load halaman PUBLIK ini.
-// `lazy()` menghapus tipe generik komponennya, jadi tipenya dipulihkan lewat
-// cast agar pemanggil tetap mendapat inferensi `T` penuh.
 const PdfExportOptionsModal = lazy(() =>
   import('../components/pdf/PdfExportOptionsModal').then(m => ({ default: m.PdfExportOptionsModal })),
 );
@@ -66,14 +21,10 @@ const ExportScopePicker = lazy(() =>
 ) as unknown as typeof ExportScopePickerComponent;
 import { useExportScope } from '../components/pdf/useExportScope';
 import { SCHEDULE_SECTION_OPTIONS } from '../components/pdf/pdfSectionOptions';
-import { CategoryBadges } from '../components/ui/CategoryBadges';
-import { HighlightEventCard } from './EventsLandingCards';
-import { EventsErrorState, EventsRailSection } from './EventsRailSection';
+import { EventsRailSection } from './EventsRailSection';
 import { EventsCalendarSection, EventsCtaSection } from './EventsPageSections';
 import { EventsHeroSection, EventsHeroSupport } from './EventsHeroSection';
 import { EventsFilterBar } from './EventsFilterBar';
-import { CalendarView } from '../components/views/CalendarView';
-import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { CalendarSyncDialog } from '../components/events/CalendarSyncDialog';
@@ -109,52 +60,6 @@ function sortHighlightCandidates(list: EventItem[]) {
     if (byPriority !== 0) return byPriority;
     return a.dateStr.localeCompare(b.dateStr);
   });
-}
-
-/**
- * Chip text on a `12`-alpha color wash (e.g. amber #f59e0b at 7% over white)
- * fails AA at small sizes (~2:1 for amber-500). Darkening 500→700 tone passes.
- * Map: tosca→dark, pink→700; unknown catColor gets `00` darkened ~45%.
- */
-function darkenChipText(hex: string): string {
-  const TOSCA = '#00918e';
-  const map: Record<string, string> = {
-    [TOSCA]: 'var(--brand-tosca-dark)',
-    '#e24378': '#a82150',
-    '#f59e0b': '#b45309',
-  };
-  const key = hex.toLowerCase();
-  if (map[key]) return map[key];
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const dark = (v: number) => Math.max(0, Math.round(v * 0.55));
-  return `#${[r, g, b].map(v => dark(v).toString(16).padStart(2, '0')).join('')}`;
-}
-
-/**
- * Dark-mode counterpart of `darkenChipText`. The darkened tone fixes LIGHT mode
- * because the tint sits over a light card — but on the dark theme that same
- * darkened tone is the failing color (measured: tosca 1.73:1, amber 2.76–2.92:1
- * on their own dark tints). Mirror the `CountdownCell` precedent: keep the hue,
- * flip the lightness.
- *
- * Returned as a custom property rather than a class because the light value is
- * an inline `style`, which outranks utility classes; the `.dark [data-chip-tone]`
- * rule in `utilities.css` performs the override. Light mode is untouched.
- */
-
-function CountdownCell({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-2xl border border-[color-mix(in_srgb,var(--brand-tosca)_28%,transparent)] bg-[color-mix(in_srgb,var(--brand-tosca)_9%,white)] px-3 py-2.5 text-center dark:border-[color-mix(in_srgb,var(--brand-tosca)_40%,black)] dark:bg-[color-mix(in_srgb,var(--brand-tosca)_18%,black)]">
-      <p className="font-mono text-xl font-bold tabular-nums text-[var(--brand-tosca-dark)] dark:text-[var(--brand-tosca-soft)] sm:text-2xl">
-        {String(value).padStart(2, '0')}
-      </p>
-      <p className="mt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]">
-        {label}
-      </p>
-    </div>
-  );
 }
 
 /**
@@ -268,6 +173,10 @@ export function EventsLandingPage({
 
 
   const [isExportOptionsOpen, setIsExportOptionsOpen] = useState(false);
+  const [hasOpenedExportOptions, setHasOpenedExportOptions] = useState(false);
+  useEffect(() => {
+    if (isExportOptionsOpen) setHasOpenedExportOptions(true);
+  }, [isExportOptionsOpen]);
   const [isCalendarSyncOpen, setIsCalendarSyncOpen] = useState(false);
 
   // ─── Filter URL (?waktu=) — deep-linkable, riset Skedda/Eventbrite pattern ───
@@ -554,7 +463,7 @@ export function EventsLandingPage({
         events={liveEvents}
       />
 
-      {isExportOptionsOpen && (
+      {hasOpenedExportOptions && (
         <Suspense fallback={null}>
           <PdfExportOptionsModal
             isOpen={isExportOptionsOpen}

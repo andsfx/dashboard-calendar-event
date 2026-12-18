@@ -1,7 +1,6 @@
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
-import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -94,10 +93,6 @@ export default defineConfig({
     target: 'es2022',
     rollupOptions: {
       output: {
-        // Merging chunk kecil berbahaya di sini: Material Web bisa "tenggelam"
-        // ke chunk gabungan yang lalu di-import statis oleh chunk LAZY milik
-        // rute PUBLIK (terukur: chunk SurveyQRCode menarik md). Tanpa merge,
-        // md tetap di chunk yang benar-benar memakainya.
         experimentalMinChunkSize: 0,
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
@@ -114,11 +109,6 @@ export default defineConfig({
           // dinamisnya (buildLetterPdf/buildSchedulePdf/…), dan entry hanya
           // memuat `vendor`.
           if (id.includes("jspdf") || id.includes("fflate") || id.includes("fast-png") || id.includes("@babel/runtime") || id.includes("gsap")) return;
-          // Material Web + Lit — jangan dipaksa ke `vendor` (vendor ada di jalur
-          // boot entry). Dibiarkan menempel ke chunk lazy pengimpor, dan
-          // `experimentalMinChunkSize: 0` mencegahnya tenggelam ke chunk
-          // gabungan yang di-import statis oleh chunk publik.
-          if (/[\\/]node_modules[\\/](@material|lit|lit-element|lit-html|@lit|@lit-labs)[\\/]/.test(id)) return;
           return "vendor";
         },
       },
@@ -135,7 +125,7 @@ export default defineConfig({
       // jadi nilai ini murni pengaturan jumlah worker.
       maxWorkers: 4,
       ecma: 2022,
-      compress: { pure_new: true, passes: 3, booleans_as_integers: false, pure_getters: true, keep_fargs: false, unsafe: true, unsafe_methods: true, unsafe_comps: true, unsafe_Function: true, unsafe_math: true, unsafe_symbols: true, unsafe_proto: true },
+      compress: { pure_new: true, passes: 2, booleans_as_integers: false, keep_fargs: false, drop_debugger: true },
       format: { comments: false, semicolons: false },
     },
   },

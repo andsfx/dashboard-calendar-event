@@ -7,9 +7,7 @@
  *
  * Kontrak yang dikunci:
  *   - presign hanya untuk PDF/DOC/DOCX/PNG/JPEG, folder dipaku `registrations/`
- *   - submit: objek harus di folder kita, ≤20MB, dan isi cocok tipe (magic bytes)
- *   - verifikasi gagal → 400 + objek dibuang; objek folder LAIN tidak dihapus
- *   - submit tanpa lampiran tetap 200 (backward compatible)
+ *   - submit memvalidasi folder, ukuran, MIME, dan magic bytes tanpa delete dari request anonim
  *
  * @vitest-environment node
  */
@@ -186,7 +184,7 @@ describe('POST /registrations — verifikasi lampiran', () => {
     expect(verifyMimeMagicBytes).toHaveBeenCalledWith(IN_FOLDER_URL, 'application/pdf');
   });
 
-  it('menolak lampiran >20MB dan membuang objeknya', async () => {
+  it('menolak lampiran >20MB tanpa menghapus objek R2 yang dikirim klien', async () => {
     const { deleteR2File } = await import('../../r2.js');
     r2State.head = { ok: true, contentLength: 21 * 1024 * 1024 };
 
@@ -199,11 +197,11 @@ describe('POST /registrations — verifikasi lampiran', () => {
 
     expect(status).toBe(400);
     expect(body.error).toMatch(/20MB/);
-    expect(deleteR2File).toHaveBeenCalledWith(IN_FOLDER_URL);
     expect(dbState.queries.some((q) => q.sql.includes('INSERT INTO community_registrations'))).toBe(false);
+    expect(deleteR2File).not.toHaveBeenCalled();
   });
 
-  it('menolak isi yang tidak cocok tipe (magic bytes) dan membuang objeknya', async () => {
+  it('menolak isi yang tidak cocok tipe tanpa menghapus objek R2 yang dikirim klien', async () => {
     const { deleteR2File } = await import('../../r2.js');
     r2State.magic = { ok: false, error: 'Isi file tidak sesuai dengan tipe yang dipilih.' };
 
@@ -215,7 +213,7 @@ describe('POST /registrations — verifikasi lampiran', () => {
     });
 
     expect(status).toBe(400);
-    expect(deleteR2File).toHaveBeenCalledWith(IN_FOLDER_URL);
+    expect(deleteR2File).not.toHaveBeenCalled();
   });
 
   it('menolak URL di luar folder registrations/ TANPA menghapus objeknya', async () => {

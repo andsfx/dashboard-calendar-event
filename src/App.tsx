@@ -66,6 +66,7 @@ function PublicEventDetailModal({
   );
 }
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
+const AdminLoginModal = lazy(() => import('./components/modals/AdminLoginModal').then(m => ({ default: m.AdminLoginModal })));
 
 const CommunityLandingPage = lazy(() => import('./pages/CommunityLandingPage').then(m => ({ default: m.CommunityLandingPage })));
 const EventSubmissionPage = lazy(() => import('./pages/EventSubmissionPage').then(m => ({ default: m.EventSubmissionPage })));
@@ -328,6 +329,11 @@ export default function App() {
   }, [auth.isLoading, allowedDashboardPaths, dashboardPath, defaultDashboardPath, isLoading, location.pathname, navigate, permissions]);
 
   // ─── Build sub-props for DashboardPage ───────────────────────
+  const [hasOpenedLoginModal, setHasOpenedLoginModal] = useState(showLoginModal);
+  useEffect(() => {
+    if (showLoginModal) setHasOpenedLoginModal(true);
+  }, [showLoginModal]);
+
   const dpAuth: DashboardPageAuth = { user: auth.user, isSuperadmin: auth.isSuperadmin, login: auth.login };
   const dpEvents: DashboardPageEvents = { events, publicEvents, visibleEvents, visibleStats, ongoingEvents, upcomingEvents, holidays, annualThemes, error };
   const dpDrafts: DashboardPageDrafts = { activeDrafts, draftHistory, draftEvents, isDraftLoading, draftError, onRetry: refreshDrafts };
@@ -611,7 +617,15 @@ export default function App() {
             onLoginClick={() => setShowLoginModal(true)}
             ongoingCount={visibleStats.ongoing}
             publicSectionItems={TENANT_SURVEY_SECTION_ITEMS}
-            modals={null}
+            modals={hasOpenedLoginModal ? (
+              <Suspense fallback={null}>
+                <AdminLoginModal
+                  isOpen={showLoginModal}
+                  onClose={() => setShowLoginModal(false)}
+                  onEmailLogin={auth.login}
+                />
+              </Suspense>
+            ) : null}
           >
             <TenantSurveyResultsPage events={events} canExport={permissions.canExportTenantSurveyAnalytics} publicMode />
           </DashboardShell>
@@ -629,7 +643,9 @@ export default function App() {
       {/* Dashboard routes */}
       <Route path="/dashboard/*" element={
         <Suspense fallback={<DashboardSkeleton isAdmin={isAdmin} />}>
-          {isAdmin ? (<>
+          {auth.isLoading ? (
+            <DashboardSkeleton isAdmin />
+          ) : isAdmin ? (<>
             <DashboardPage
               isAdmin={isAdmin}
               isLoading={isLoading}

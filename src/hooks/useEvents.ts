@@ -47,8 +47,9 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
   // menampilkan ajakan "muat ulang", bukan untuk rollback.
   const [needsRefresh, setNeedsRefresh] = useState(false);
   // Epoch request: respons lama (polling/visibility) tidak boleh menimpa data
-  // dari request yang lebih baru.
+  // dari request yang lebih baru atau mutasi optimistik yang sedang berjalan.
   const requestEpochRef = useRef(0);
+  const inFlightMutationsRef = useRef(0);
 
   /**
    * Permukaan error tunggal untuk kegagalan muat/mutasi. `lastError.message`
@@ -68,6 +69,7 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
 
   const refreshEvents = useCallback(async (opts?: { silent?: boolean }) => {
     if (!enabled) return;
+    if (opts?.silent && inFlightMutationsRef.current > 0) return;
     requestEpochRef.current += 1;
     const epoch = requestEpochRef.current;
     if (!opts?.silent) setIsLoading(true);
@@ -81,7 +83,7 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
             fetchAdminEvents(),
             fetchThemesAndHolidays(),
           ]);
-          if (epoch !== requestEpochRef.current) return;
+          if (epoch !== requestEpochRef.current || (opts?.silent && inFlightMutationsRef.current > 0)) return;
           setEvents(recalculateStatuses(adminEvents));
           setThemes(meta.themes);
           setHolidays(meta.holidays);
@@ -122,7 +124,7 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
         }
       }
       const publicData = await fetchEvents();
-      if (epoch !== requestEpochRef.current) return;
+      if (epoch !== requestEpochRef.current || (opts?.silent && inFlightMutationsRef.current > 0)) return;
       setEvents(recalculateStatuses(publicData.events));
       setThemes(publicData.themes);
       setHolidays(publicData.holidays);
@@ -224,6 +226,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
   const addEvent = useCallback(async (ev: EventItem, overrideConflicts?: boolean): Promise<boolean> => {
     const tempId = ev.id;
     const normalizedEvent = normalizeEvent(ev);
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setEvents(prev => [...prev, normalizedEvent]);
     try {
       const { id, rowIndex, ...apiData } = normalizedEvent;
@@ -234,6 +238,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       reportError(err, 'Error adding event:');
       setEvents(prev => prev.filter(e => e.id !== tempId));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, [reportError]);
 
@@ -241,6 +247,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
     if (evs.length === 0) return false;
     const tempIds = evs.map(e => e.id);
     const normalizedEvents = evs.map(normalizeEvent);
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setEvents(prev => [...prev, ...normalizedEvents]);
     try {
       const apiDataList = normalizedEvents.map(e => {
@@ -260,6 +268,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       reportError(err, 'Error adding recurring events:');
       setEvents(prev => prev.filter(e => !tempIds.includes(e.id)));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, [reportError]);
 
@@ -277,18 +287,21 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
             : getStatus(normalizedEvent.dateStr, normalizedEvent.jam || '', normalizedEvent.dateEnd, normalizedEvent.dayTimeSlots),
         }
       : normalizedEvent;
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setEvents(prev => prev.map(e => e.id === ev.id ? optimisticEvent : e));
-    if (ev.id) {
-      try {
+    try {
+      if (ev.id) {
         await apiUpdate(optimisticEvent as EventItem & { id: string }, lifecycle, overrideConflicts ? { overrideConflicts } : undefined);
-        return true;
-      } catch (err) {
-        reportError(err, 'Error updating event:');
-        if (prevEvent) setEvents(prev => prev.map(e => e.id === ev.id ? prevEvent : e));
-        return false;
       }
+      return true;
+    } catch (err) {
+      reportError(err, 'Error updating event:');
+      if (prevEvent) setEvents(prev => prev.map(e => e.id === ev.id ? prevEvent : e));
+      return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
-    return true;
   }, [events, reportError]);
 
   /**
@@ -301,22 +314,32 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
     const nextStatus: EventStatus = hidden
       ? 'draft'
       : getStatus(ev.dateStr, ev.jam || '', ev.dateEnd, ev.dayTimeSlots);
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, status: nextStatus } : e));
-    if (!ev.id) return true;
     try {
-      await apiSetVisibility(ev.id, hidden);
+      if (ev.id) {
+        await apiSetVisibility(ev.id, hidden);
+      }
       return true;
     } catch (err) {
       reportError(err, 'Error setting event visibility:');
       if (prevEvent) setEvents(prev => prev.map(e => e.id === ev.id ? prevEvent : e));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, [events, reportError]);
 
   const deleteEvent = useCallback(async (id: string): Promise<boolean> => {
     const target = events.find(e => e.id === id);
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setEvents(prev => prev.filter(e => e.id !== id));
-    if (!target?.id) return true;
+    if (!target?.id) {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
+      return true;
+    }
 
     // Tahap 1 — mutasi. Hanya kegagalan DI SINI yang boleh rollback.
     try {
@@ -325,6 +348,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       reportError(err, 'Error deleting event:');
       setEvents(prev => sortEvents([...prev, target]));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
 
     // Tahap 2 — sinkronisasi daftar. Baris sudah hilang di server (200); kalau
@@ -337,6 +362,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
 
   const deleteRecurringSeries = useCallback(async (groupId: string): Promise<boolean> => {
     const targets = events.filter(e => e.recurrenceGroupId === groupId);
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setEvents(prev => prev.filter(e => e.recurrenceGroupId !== groupId));
 
     // Sama seperti deleteEvent: rollback hanya untuk kegagalan mutasi.
@@ -346,6 +373,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       reportError(err, 'Error deleting recurring series:');
       setEvents(prev => sortEvents([...prev, ...targets]));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
 
     await refreshEvents({ silent: true });

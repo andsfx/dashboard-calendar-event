@@ -95,10 +95,13 @@ export function AdminLoginModal({ isOpen, onClose, onEmailLogin }: Props) {
               <Input
                 id="admin-login-email"
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setError(''); }}
                 placeholder="admin@example.com"
                 autoFocus
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'admin-login-error' : undefined}
                 className="w-full"
               />
             </div>
@@ -109,10 +112,12 @@ export function AdminLoginModal({ isOpen, onClose, onEmailLogin }: Props) {
                 <Input
                   id="admin-login-password"
                   type={showPw ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={pw}
                   onChange={(e) => { setPw(e.target.value); setError(''); }}
                   placeholder="Masukkan password…"
                   aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? 'admin-login-error' : undefined}
                   className="w-full pr-12"
                 />
                 <Button
@@ -122,7 +127,6 @@ export function AdminLoginModal({ isOpen, onClose, onEmailLogin }: Props) {
                   aria-label={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
                   title={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
                   onClick={() => setShowPw(v => !v)}
-                  aria-pressed={showPw}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--wf-ink-muted)] transition hover:text-[var(--wf-ink)]"
                 >
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

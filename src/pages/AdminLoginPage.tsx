@@ -116,10 +116,13 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
                 <Input
                   id="admin-login-email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={e => { setEmail(e.target.value); setError(''); }}
                   placeholder="admin@example.com"
                   autoFocus
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? 'admin-login-page-error' : undefined}
                   className="w-full rounded-xl border border-[var(--wf-rule-control)] h-auto bg-[var(--wf-board)] px-4 py-2.5 text-sm text-[var(--wf-ink)] outline-none transition focus:border-[var(--wf-accent)] focus:ring-2 focus:ring-[var(--wf-accent)]"
                 />
               </div>
@@ -131,9 +134,12 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
                   <Input
                     id="admin-login-pw"
                     type={showPw ? 'text' : 'password'}
+                    autoComplete="current-password"
                     value={pw}
                     onChange={e => { setPw(e.target.value); setError(''); }}
                     placeholder="Masukkan kata sandi…"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? 'admin-login-page-error' : undefined}
                     className={`w-full rounded-xl border h-auto bg-[var(--wf-board)] px-4 py-2.5 pr-10 text-sm text-[var(--wf-ink)] outline-none transition focus:ring-2   ${
                       error
                         ? 'border-red-400 focus:border-red-400 focus:ring-red-100 dark:focus:ring-red-900/30'
@@ -146,15 +152,14 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
                     size="icon-sm"
                     onClick={() => setShowPw(v => !v)}
                     aria-label={showPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    aria-pressed={showPw}
                     className="absolute right-2 top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center text-[var(--wf-ink-muted)] hover:bg-transparent"
                   >
                     {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </Button>
                 </div>
                 {error && (
-                  <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
-                    <span>⚠</span> {error}
+                  <p id="admin-login-page-error" role="alert" className="mt-1.5 flex items-center gap-1 text-xs text-red-600 dark:text-red-400">
+                    <span aria-hidden="true">⚠</span> {error}
                   </p>
                 )}
               </div>
@@ -162,7 +167,7 @@ export function AdminLoginPage({ onEmailLogin, sessionError }: Props) {
               <Button
                 type="submit"
                 disabled={!canSubmit}
-                className="w-full rounded-xl bg-[var(--wf-accent)] h-auto py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow transition hover:bg-[var(--wf-accent)] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full rounded-xl bg-[var(--wf-accent)] h-auto py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] shadow transition hover:bg-[var(--wf-accent-hover)] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">

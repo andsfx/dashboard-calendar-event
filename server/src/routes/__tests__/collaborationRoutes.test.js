@@ -53,12 +53,14 @@ vi.mock('../../db.js', () => ({
   },
 }));
 
+const logActivitySpy = vi.hoisted(() => vi.fn());
+
 vi.mock('../../auth.js', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
     requireRole: () => (_req, _res, next) => next(),
-    logActivity: () => undefined,
+    logActivity: (...args) => logActivitySpy(...args),
   };
 });
 
@@ -130,6 +132,7 @@ const VALID_SUBMISSION = {
 
 beforeEach(() => {
   dbState.queries = [];
+  logActivitySpy.mockClear();
   dbState.program = {
     id: 'exh_1', slug: 'sarapan-di-metmal', title: 'Sarapan di Metmal',
     publication: 'published', status: 'open', accepting_applications: true, date_end: '2026-12-27',
@@ -158,6 +161,8 @@ describe('GET /exhibitions publik', () => {
     const query = dbState.queries.find((q) => q.sql.includes('FROM exhibitions') && q.sql.includes('LIMIT 1'));
     expect(query.sql).toContain("status IN ('open', 'full', 'ongoing')");
     expect(query.sql).toContain("date_end >= (now() AT TIME ZONE 'Asia/Jakarta')::date");
+    const activationsQuery = dbState.queries.find((q) => q.sql.includes('FROM exhibition_activations'));
+    expect(activationsQuery?.sql).toContain("e.status <> 'draft'");
   });
 });
 
@@ -253,7 +258,46 @@ describe('admin kurasi kolaborasi', () => {
     const insert = dbState.queries.find((q) => q.sql.includes('INSERT INTO events'));
     expect(insert.params[0]).toBe('2026-11-29');
     expect(insert.params[3]).toBe('Senam Pagi Bersama');
+    expect(insert.sql).toContain('month');
+    expect(insert.params).toContain('Minggu');
+    expect(insert.params).toContain('29 November 2026');
+    expect(insert.params).toContain('November');
     const update = dbState.queries.find((q) => q.sql.includes('synced_event_id = $1'));
     expect(update.params).toEqual(['ev_new', 'lead_1']);
+  });
+
+  it.each(['submitted', 'in_review', 'rejected', 'cancelled'])('menolak 400 publishCollaborationToEvent untuk lead berstatus %s (P1-5)', async (badStatus) => {
+    dbState.lead = {
+      id: 'lead_bad', exhibition_id: 'exh_1', organization_name: 'Komunitas Uji',
+      contact_name: 'Rani', phone: '6281234567890',
+      public_activity_title: 'Acara Ditolak',
+      public_activity_summary: 'Ringkasan.',
+      proposal: 'Konsep.', synced_event_id: null, status: badStatus,
+      program_title: 'Sarapan di Metmal', program_location: 'Area Parkir Timur',
+      date_start: '2026-11-29', slot_date: '2026-11-29',
+      start_time: '06:30:00', end_time: '10:00:00', zone_name: 'Area Parkir Timur',
+    };
+    const { status, body } = await callRoute('../admin.js', 'post', '/:action', {
+      action: 'publishCollaborationToEvent', id: 'lead_bad', __param: 'publishCollaborationToEvent',
+    }, ADMIN);
+    expect(status).toBe(400);
+    expect(body.success).toBe(false);
+    expect(dbState.queries.some((q) => q.sql.includes('INSERT INTO events'))).toBe(false);
+    expect(logActivitySpy).not.toHaveBeenCalled();
+  });
+
+  it('tidak mencatat logActivity ganda saat lead sudah diterbitkan (alreadyPublished)', async () => {
+    dbState.lead = {
+      id: 'lead_done', exhibition_id: 'exh_1', organization_name: 'Komunitas Senam',
+      synced_event_id: 'ev_existing', status: 'scheduled',
+      program_title: 'Sarapan di Metmal', program_location: 'Area Parkir Timur',
+      date_start: '2026-11-29',
+    };
+    const { status, body } = await callRoute('../admin.js', 'post', '/:action', {
+      action: 'publishCollaborationToEvent', id: 'lead_done', __param: 'publishCollaborationToEvent',
+    }, ADMIN);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ success: true, id: 'ev_existing', alreadyPublished: true });
+    expect(logActivitySpy).not.toHaveBeenCalled();
   });
 });

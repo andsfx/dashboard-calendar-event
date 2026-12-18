@@ -140,7 +140,7 @@ export function getDashboardNavGroups(
       label: 'Ringkasan',
       items: [
         ...(!isTrOnly ? [{ id: 'overview', label: 'Pusat Komando', icon: <LayoutDashboard className={NAV} strokeWidth={sw} />, action: 'route' as const, route: '/dashboard' }] : []),
-        ...(!isTrOnly && !permissions.isDemo ? [{ id: 'insights', label: 'Insight Cerdas', icon: <Sparkles className={NAV} strokeWidth={sw} />, action: 'route' as const, route: '/dashboard/insights' }] : []),
+        ...(!isTrOnly && !permissions.isDemo && !permissions.isEoTenant ? [{ id: 'insights', label: 'Insight Cerdas', icon: <Sparkles className={NAV} strokeWidth={sw} />, action: 'route' as const, route: '/dashboard/insights' }] : []),
         ...(permissions.canViewSurvey ? [{ id: 'analytics', label: 'Analitik', icon: <BarChart3 className={NAV} strokeWidth={sw} />, action: 'route' as const, route: '/dashboard/analytics' }] : []),
       ],
     },
@@ -235,6 +235,7 @@ const WAYFINDING: WayfindingEntry[] = [
   { path: '/tenant-participations', label: 'Partisipasi tenant', description: 'Tinjau pengajuan open booth dan voucher tenant per event' },
   { path: '/survey', label: 'Survei kepuasan', description: 'Kelola survei kepuasan pengunjung dan organizer per event' },
   { path: '/tenant-surveys', label: 'Evaluasi tenant', description: 'Self-assessment tenant per event' },
+  { path: '/tenant-survey-results', label: 'Hasil evaluasi tenant', description: 'Hasil evaluasi tenant per event' },
   { path: '/analytics', label: 'Analitik', description: 'Analisis tren dan statistik event' },
   { path: '/users', label: 'Manajemen pengguna', description: 'Kelola pengguna dan hak akses' },
   { path: '/activity-log', label: 'Log aktivitas', description: 'Catatan semua aktivitas sistem' },
@@ -268,6 +269,7 @@ const WAYFINDING_GROUPS: Record<string, DashboardGroupLabel> = {
   '/tenant-participations': 'Interaksi',
   '/survey': 'Survei',
   '/tenant-surveys': 'Survei',
+  '/tenant-survey-results': 'Survei',
   '/users': 'Sistem',
   '/activity-log': 'Sistem',
 };
@@ -466,7 +468,7 @@ export function getCommandCenterCards({
       route: '/dashboard/analytics',
       group: 'Ringkasan' as const,
     }] : []),
-    ...(!isTrOnly && !permissions.isDemo ? [{
+    ...(!isTrOnly && !permissions.isDemo && !permissions.isEoTenant ? [{
       id: 'insights',
       title: 'Insight Cerdas',
       subtitle: MODULE_PURPOSE['/insights'] ?? 'Analisis otomatis dan rekomendasi tindakan',

@@ -1,7 +1,23 @@
 import { isIP } from 'node:net';
 
 
+export const MAX_RATE_LIMIT_BUCKETS = 10_000;
+const SWEEP_THRESHOLD = 5_000;
+const SWEEP_INTERVAL_MS = 30_000;
+
 const buckets = new Map();
+let lastSweepAt = 0;
+
+/** Hanya untuk isolasi unit test — jangan dipanggil di runtime produksi. */
+export function resetRateLimitBucketsForTests() {
+  buckets.clear();
+  lastSweepAt = 0;
+}
+
+/** Hanya untuk verifikasi kapasitas di unit test. */
+export function rateLimitBucketCountForTests() {
+  return buckets.size;
+}
 
 // ─── Client IP — hanya percaya X-Real-IP dari proxy tepercaya ─────
 //
@@ -104,16 +120,24 @@ export function enforceRateLimit(req, res, bucketKey, max, windowMs) {
   const now = Date.now();
   let entry = buckets.get(key);
   if (!entry || now >= entry.resetAt) {
+    // Sapu entri kedaluwarsa secara berkala (bukan setiap request), lalu
+    // terapkan batas keras + eviksi FIFO agar banjir >10.000 IP unik dalam satu
+    // jendela tidak memicu OOM maupun pemindaian O(N) berulang di event loop.
+    if (buckets.size >= MAX_RATE_LIMIT_BUCKETS || (buckets.size > SWEEP_THRESHOLD && now - lastSweepAt >= SWEEP_INTERVAL_MS)) {
+      lastSweepAt = now;
+      for (const [k, v] of buckets) {
+        if (now >= v.resetAt) buckets.delete(k);
+      }
+      while (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey === undefined) break;
+        buckets.delete(oldestKey);
+      }
+    }
     entry = { count: 0, resetAt: now + windowMs };
     buckets.set(key, entry);
   }
   entry.count += 1;
-
-  if (buckets.size > 5000) {
-    for (const [k, v] of buckets) {
-      if (now >= v.resetAt) buckets.delete(k);
-    }
-  }
 
   const remaining = Math.max(0, max - entry.count);
   const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));

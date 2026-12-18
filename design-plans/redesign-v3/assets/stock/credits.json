@@ -1,0 +1,122 @@
+[
+  {
+    "id": "hero-stage",
+    "query": "live band performing on stage with crowd",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/hero-stage.jpg",
+    "alt": "Lively concert scene with crowd, stage lights, and performing musicians at an indoor venue.",
+    "author": "Kaique Rocha",
+    "authorUrl": "https://www.pexels.com/@hikaique",
+    "sourceUrl": "https://www.pexels.com/photo/group-of-people-in-front-of-stage-518389/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "crowd-night",
+    "query": "audience enjoying concert stage lights",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/crowd-night.jpg",
+    "alt": "A vibrant concert scene with an enthusiastic audience enjoying live music under bright stage lights.",
+    "author": "Caleb Oquendo",
+    "authorUrl": "https://www.pexels.com/@caleboquendo",
+    "sourceUrl": "https://www.pexels.com/photo/vibrant-concert-audience-enjoying-live-music-39007455/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "dance-traditional",
+    "query": "traditional indonesian dance performance stage",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/dance-traditional.jpg",
+    "alt": "Traditional Indonesian dancer performing with cultural attire and drum on steps.",
+    "author": "Muhammad  Arisnico",
+    "authorUrl": "https://www.pexels.com/@muhammad-arisnico-2148724562",
+    "sourceUrl": "https://www.pexels.com/photo/traditional-indonesian-dance-in-cultural-attire-37795008/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "fashion-kids",
+    "query": "children fashion show runway catwalk",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/fashion-kids.jpg",
+    "alt": "Plus-size model in a glamorous dress walks the runway at an indoor fashion show.",
+    "author": "A  PHOTOGRAPHER एक यात्री",
+    "authorUrl": "https://www.pexels.com/@a-photographer-809270686",
+    "sourceUrl": "https://www.pexels.com/photo/elegant-plus-size-fashion-model-on-runway-38191151/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "talent-show",
+    "query": "young singer performing talent show microphone",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/talent-show.jpg",
+    "alt": "Energetic young singer performing with band, showcasing musical talent and passion.",
+    "author": "cottonbro studio",
+    "authorUrl": "https://www.pexels.com/@cottonbro",
+    "sourceUrl": "https://www.pexels.com/photo/a-blonde-haired-girl-singing-9644697/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "workshop",
+    "query": "cooking demonstration class audience mall event",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/workshop.jpg",
+    "alt": "Cooking instructor teaching diverse adult class in kitchen setting.",
+    "author": "Youn Seung Jin",
+    "authorUrl": "https://www.pexels.com/@youn-seung-jin-36101845",
+    "sourceUrl": "https://www.pexels.com/photo/culinary-class-with-diverse-adult-students-38939133/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "angklung",
+    "query": "angklung bamboo musical instrument performance",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/angklung.jpg",
+    "alt": "Two men playing traditional Angklung instruments in a serene bamboo forest.",
+    "author": "Andreas Suwardy",
+    "authorUrl": "https://www.pexels.com/@andreas-suwardy-2152085739",
+    "sourceUrl": "https://www.pexels.com/photo/traditional-angklung-players-in-bamboo-forest-40646582/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "mall-atrium",
+    "query": "shopping mall atrium event stage decoration",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/mall-atrium.jpg",
+    "alt": "Vibrant shopping mall interior featuring holiday decorations and shoppers enjoying the seasonal ambiance.",
+    "author": "Valent Lau",
+    "authorUrl": "https://www.pexels.com/@valent-lau-1438552412",
+    "sourceUrl": "https://www.pexels.com/photo/modern-shopping-mall-interior-with-holiday-decor-32102403/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "bazaar-outdoor",
+    "query": "outdoor community bazaar market stalls evening",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/bazaar-outdoor.jpg",
+    "alt": "A vibrant outdoor market scene in Vietnam with people shopping and browsing various stalls.",
+    "author": "Trung Đặng",
+    "authorUrl": "https://www.pexels.com/@trung-d-ng-259134773",
+    "sourceUrl": "https://www.pexels.com/photo/bazaar-in-city-in-vietnam-19295880/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  },
+  {
+    "id": "acoustic-set",
+    "query": "acoustic music duo performing small stage",
+    "status": "ok",
+    "provider": "pexels",
+    "path": "assets/stock/acoustic-set.jpg",
+    "alt": "Two musicians performing acoustic music outdoors at night, illuminated by soft ambient lighting.",
+    "author": "Helena Lopes",
+    "authorUrl": "https://www.pexels.com/@helenalopes",
+    "sourceUrl": "https://www.pexels.com/photo/man-playing-guitar-3947517/",
+    "license": "Pexels License (https://www.pexels.com/license/)"
+  }
+]

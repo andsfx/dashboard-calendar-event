@@ -27,10 +27,7 @@ export function parseIsoDateLocal(dateStr: string): Date | null {
 }
 
 export function getTodayIsoLocal(now = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return getTodayIsoWib(now);
 }
 
 /** `en-CA` menghasilkan `YYYY-MM-DD`; zona dikunci ke WIB, bukan zona browser. */
@@ -63,10 +60,9 @@ export function isPastParticipationCutoff(eventDateIso: string, now = new Date()
   if (Number.isNaN(cutoff)) return false;
   return now.getTime() >= cutoff;
 }
-/** ISO besok (lokal, bukan UTC) — untuk preset filter "Besok" di /events. */
+/** ISO besok di Asia/Jakarta (WIB) — untuk preset filter "Besok" di /events. */
 export function getTomorrowIsoLocal(now = new Date()): string {
-  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  return getTodayIsoWib(new Date(now.getTime() + 86_400_000));
 }
 
 function pad(n: number): string {

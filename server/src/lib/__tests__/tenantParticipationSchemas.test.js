@@ -88,3 +88,16 @@ describe('tanggal kalender', () => {
     expect(result.error.issues[0].path).toEqual(['boothStart']);
   });
 });
+
+describe('tenantParticipationSchema — normalisasi nomor HP (P1-16)', () => {
+  it.each(['0812-3456-7890', '0812 3456 7890', '+62 812-3456-7890'])(
+    'menerima dan menormalisasi format %s seperti validatePhone FE',
+    (phone) => {
+      const result = tenantParticipationSchema.safeParse({ ...BASE, phone });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.phone).toBe(phone.replace(/[\s-]/g, ''));
+      }
+    },
+  );
+});

@@ -1075,6 +1075,27 @@ CREATE TABLE IF NOT EXISTS tenant_participation_options (
 CREATE INDEX IF NOT EXISTS idx_tenant_participation_options_group
   ON tenant_participation_options ("group", sort_order);
 
+-- Seed 16 opsi bawaan form partisipasi (selaras migrasi 2026-10-15-tenant-participation-options.sql;
+-- idempoten agar bootstrap DB baru langsung bisa menerima POST /tenant-participations).
+INSERT INTO tenant_participation_options ("group", value, label, sort_order) VALUES
+  ('booth_scheme', 'solo', 'Booth sendiri', 10),
+  ('booth_scheme', 'joint', 'Gabungan beberapa tenant', 20),
+  ('booth_scheme', 'mall_support', 'Butuh dukungan mall (meja, listrik, dsb.)', 30),
+  ('voucher_type', 'discount_percent', 'Diskon persentase (mis. 20%)', 10),
+  ('voucher_type', 'discount_amount', 'Potongan harga tetap (mis. Rp20.000)', 20),
+  ('voucher_type', 'buy1get1', 'Beli 1 gratis 1', 30),
+  ('voucher_type', 'free_item', 'Gratis item atau tambahan', 40),
+  ('voucher_type', 'min_spend', 'Diskon minimum belanja', 50),
+  ('voucher_type', 'other', 'Lainnya', 60),
+  ('voucher_format', 'digital', 'Digital (kode atau QR dari tenant)', 10),
+  ('voucher_format', 'fisik', 'Fisik (kupon cetak)', 20),
+  ('voucher_format', 'both', 'Digital dan fisik', 30),
+  ('booth_size', '2x2', '2 × 2 m', 10),
+  ('booth_size', '3x3', '3 × 3 m', 20),
+  ('booth_size', '4x4', '4 × 4 m', 30),
+  ('booth_size', 'custom', 'Ukuran lain (ditulis di catatan)', 40)
+ON CONFLICT ("group", value) DO NOTHING;
+
 CREATE INDEX IF NOT EXISTS idx_tenant_participations_event ON tenant_participations (event_id, status);
 CREATE INDEX IF NOT EXISTS idx_tenant_participations_status ON tenant_participations (status);
 CREATE INDEX IF NOT EXISTS idx_tenant_participations_created_at ON tenant_participations (created_at DESC);

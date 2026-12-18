@@ -405,4 +405,41 @@ describe('useEvents', () => {
     // Silent: skeleton tidak berkedip.
     expect(result.current.isLoading).toBe(false);
   });
+
+  it('poll silent yang sedang berjalan tidak menimpa mutasi optimistik addEvent (P1-20)', async () => {
+    vi.mocked(fetchEvents).mockResolvedValueOnce({ events: [], themes: [], holidays: [] });
+    const { result } = renderHook(() => useEvents());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let resolvePoll!: (v: { events: EventItem[]; themes: AnnualTheme[]; holidays: HolidayItem[] }) => void;
+    vi.mocked(fetchEvents).mockImplementationOnce(() => new Promise((r) => { resolvePoll = r; }));
+
+    let resolveCreate!: (v: { row: number; id: string }) => void;
+    vi.mocked(createEvent).mockImplementationOnce(() => new Promise((r) => { resolveCreate = r; }));
+
+    // Mulai silent poll dulu
+    let pollPromise!: Promise<void>;
+    act(() => { pollPromise = result.current.refreshEvents({ silent: true }); });
+
+    // Saat poll masih terbang, mulai addEvent optimistik
+    let addPromise!: Promise<boolean>;
+    act(() => {
+      addPromise = result.current.addEvent({ ...mockEvents[0], id: 'temp-1', acara: 'Optimistic' });
+    });
+    expect(result.current.events.some(e => e.id === 'temp-1')).toBe(true);
+
+    // Poll lama selesai dengan array kosong — tidak boleh menghapus temp-1!
+    await act(async () => {
+      resolvePoll({ events: [], themes: [], holidays: [] });
+      await pollPromise;
+    });
+    expect(result.current.events.some(e => e.id === 'temp-1')).toBe(true);
+
+    // Selesaikan addEvent
+    await act(async () => {
+      resolveCreate({ row: 1, id: 'real-1' });
+      await addPromise;
+    });
+    expect(result.current.events.some(e => e.id === 'real-1')).toBe(true);
+  });
 });

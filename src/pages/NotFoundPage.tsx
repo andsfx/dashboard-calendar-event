@@ -14,6 +14,12 @@ export function NotFoundPage({ isDark, onToggleDark }: Props) {
   const navigate = useNavigate();
   return (
     <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
+      <a
+        href="#konten-utama"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
+      >
+        Langsung ke konten
+      </a>
       <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
       <main id="konten-utama" tabIndex={-1} className="public-main public-main--reading flex min-h-[60vh] items-center justify-center outline-none">
         <div className="w-full max-w-xl text-center">

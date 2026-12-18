@@ -279,4 +279,13 @@ describe('LetterWorkspace — hapus pasangan dengan konfirmasi', () => {
     await waitFor(() => expect(loadPairs()).toHaveLength(0));
     expect(screen.queryByText('Event A')).toBeNull();
   });
+
+  it('merender ToastContainer sehingga showToast dari aksi lokal tampak ke pengguna (P1-17)', async () => {
+    savePairs([pair({ id: 'pair_1', title: 'Event A' })]);
+    render(<LetterWorkspace events={[makeEvent()]} readOnly={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Buka riwayat surat' }));
+    const row = screen.getByText('Event A').closest('li')!;
+    fireEvent.click(within(row).getByRole('button', { name: 'Duplikat' }));
+    expect(await screen.findByText('Diduplikasi')).toBeInTheDocument();
+  });
 });

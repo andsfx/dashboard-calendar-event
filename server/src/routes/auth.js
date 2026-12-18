@@ -29,6 +29,10 @@ import {
 } from '../auth.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
 
+function safeErrMsg(err) {
+  return err?.code ? `${err.code}: ${err.message}` : (err?.message || String(err));
+}
+
 const router = Router();
 
 // ─── POST /auth/login ────────────────────────────────────────────
@@ -87,7 +91,7 @@ router.post('/login', async (req, res, next) => {
     return res.json({ success: true, user: publicUser(userRow) });
   } catch (err) {
     if (err?.code === 'DB_UNAVAILABLE') return next(err);
-    console.error('[auth/login]', err);
+    console.error('[auth/login]', safeErrMsg(err));
     return res.status(500).json({ success: false, error: 'Login terganggu karena server sedang bermasalah. Coba lagi nanti.' });
   }
 });
@@ -104,14 +108,16 @@ router.post('/login', async (req, res, next) => {
 // klien tidak terjebak memegang cookie basi, tetapi statusnya jujur: 5xx saat
 // pencabutan gagal, 200 hanya saat benar-benar tidak ada sesi atau berhasil.
 router.post('/logout', async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'auth-logout', 30, 15 * 60 * 1000)) return;
   let auth;
   try {
-    auth = await authenticate(req, res);
+    // Jangan menerbitkan Set-Cookie rotasi tepat sebelum clearAuthCookies.
+    auth = await authenticate(req, res, { rotateCookies: false });
   } catch (err) {
     // Gagal memverifikasi sesi (mis. DB tidak tersedia) — bukan "tanpa sesi".
     clearAuthCookies(res);
     if (err?.code === 'DB_UNAVAILABLE') return next(err);
-    console.error('[auth/logout] verifikasi sesi gagal:', err?.message);
+    console.error('[auth/logout] verifikasi sesi gagal:', safeErrMsg(err));
     return res.status(500).json({ success: false, error: 'Server belum bisa mengakhiri sesi. Coba lagi nanti.' });
   }
 
@@ -128,7 +134,7 @@ router.post('/logout', async (req, res, next) => {
     );
   } catch (err) {
     clearAuthCookies(res);
-    console.error('[auth/logout] gagal mencabut token:', err?.message);
+    console.error('[auth/logout] gagal mencabut token:', safeErrMsg(err));
     if (err?.code === 'DB_UNAVAILABLE') return next(err);
     return res.status(500).json({ success: false, error: 'Server gagal mengakhiri sesi. Coba lagi.' });
   }
@@ -140,12 +146,14 @@ router.post('/logout', async (req, res, next) => {
 
 // ─── GET /auth/me ────────────────────────────────────────────────
 router.get('/me', async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'auth-me', 180, 60_000)) return;
   try {
     const auth = await authenticate(req, res);
     if (!auth) return res.json({ success: true, user: null });
     return res.json({ success: true, user: publicUser(auth.user) });
   } catch (err) {
     if (err?.code === 'DB_UNAVAILABLE') return next(err);
+    console.error('[auth/me]', safeErrMsg(err));
     return res.status(500).json({ success: false, error: 'Server tidak bisa memeriksa sesi. Muat ulang halaman lalu coba lagi.' });
   }
 });

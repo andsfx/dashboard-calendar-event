@@ -14,7 +14,7 @@ import {
   TENANT_PARTICIPATION_FALLBACK_OPTIONS,
 } from '../utils/domainApi';
 import type { TenantDropdownOption } from '../utils/domainApi';
-import { validateEmail, validatePhone } from '../utils/validation';
+import { normalizePhone, validateEmail, validatePhone } from '../utils/validation';
 import { usePageMeta } from '../utils/pageMeta';
 import { ApiError } from '../lib/rest';
 import { isPastParticipationCutoff } from '../utils/eventDateTime';
@@ -295,7 +295,7 @@ export function TenantParticipationPage({ isDark, onToggleDark }: Props) {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      const code = await submitTenantParticipation(form);
+      const code = await submitTenantParticipation({ ...form, phone: normalizePhone(form.phone) });
       setSubmittedCode(code);
     } catch (err) {
       const code = err instanceof ApiError ? err.code : undefined;

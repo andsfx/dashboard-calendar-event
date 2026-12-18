@@ -45,6 +45,10 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
   const [fetchError, setFetchError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [hasOpenedExportModal, setHasOpenedExportModal] = useState(false);
+  useEffect(() => {
+    if (showExportModal) setHasOpenedExportModal(true);
+  }, [showExportModal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -292,7 +296,7 @@ export function GalleryIndexPage({ isDark, onToggleDark }: Props) {
       <PublicSiteFooter />
 
       {/* ─── Export PDF Modal ───────────────────────────────── */}
-      {showExportModal && (
+      {hasOpenedExportModal && (
         <Suspense fallback={null}>
           <ExportPdfModal
             isOpen={showExportModal}

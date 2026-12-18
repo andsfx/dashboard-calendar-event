@@ -140,7 +140,9 @@ export const tenantParticipationSchema = z.object({
   tenantLogo: z.string().trim().max(2048, 'URL logo terlalu panjang').optional().default(''),
   // PIC
   contactName: z.string().trim().min(3, 'Nama PIC minimal 3 karakter').max(100, 'Nama PIC maksimal 100 karakter'),
-  phone: z.string().trim().regex(PHONE_REGEX, 'Format nomor telepon tidak valid (08xxx / +628xxx)'),
+  phone: z.string().trim()
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(PHONE_REGEX, 'Format nomor telepon tidak valid (08xxx / +628xxx)')),
   email: z.string().trim().max(255, 'Email maksimal 255 karakter')
     .refine((v) => v === '' || EMAIL_REGEX.test(v), 'Format email tidak valid')
     .optional().default(''),

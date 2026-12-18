@@ -36,7 +36,6 @@ import { enforceRateLimit } from '../lib/rateLimit.js';
 import { jakartaToday, notStartedOn } from '../lib/eventWindow.js';
 import {
   createPresignedUpload,
-  deleteR2File,
   headR2File,
   MAX_PROPOSAL_BYTES,
   r2Ready,
@@ -208,40 +207,30 @@ function mimeFromFileName(name) {
   return MIME_BY_EXTENSION[ext] || '';
 }
 
-/**
- * Verifikasi lampiran yang diklaim sudah terunggah.
- *
- * `ownObject` menandai objek yang memang berada di folder `registrations/`;
- * hanya objek itu yang boleh dihapus saat verifikasi gagal. Tanpa penanda ini
- * pengaju bisa mengirim URL objek lain milik situs (mis. poster event) dan
- * memicu penghapusannya lewat request publik.
- *
- * @returns {Promise<{ok:true,contentLength:number} | {ok:false,error:string,ownObject:boolean}>}
- */
+/** Verifikasi lampiran terunggah: origin/folder, MIME, ukuran, lalu magic bytes. */
 async function verifyRegistrationAttachment(url, mimeType) {
   const prefix = `${R2_PUBLIC_URL}/`;
   const key = String(url || '').slice(prefix.length);
-  const ownObject = Boolean(R2_PUBLIC_URL) && String(url || '').startsWith(prefix);
-  if (!ownObject) {
-    return { ok: false, ownObject: false, error: 'Lampiran tidak terbaca dari storage. Unggah ulang berkasnya lalu kirim ulang.' };
+  if (!R2_PUBLIC_URL || !String(url || '').startsWith(prefix)) {
+    return { ok: false, error: 'Lampiran tidak terbaca dari storage. Unggah ulang berkasnya lalu kirim ulang.' };
   }
   if (!key.startsWith(REGISTRATION_ATTACHMENT_FOLDER)) {
-    return { ok: false, ownObject: false, error: 'Lampiran tidak terbaca dari storage. Unggah ulang berkasnya lalu kirim ulang.' };
+    return { ok: false, error: 'Lampiran tidak terbaca dari storage. Unggah ulang berkasnya lalu kirim ulang.' };
   }
 
   const ct = String(mimeType || '').toLowerCase();
   if (!REGISTRATION_ATTACHMENT_MIME.has(ct)) {
-    return { ok: false, ownObject: true, error: 'Lampiran harus berupa PDF, Word (DOC/DOCX), PNG, atau JPEG. Konversi berkasnya lalu unggah ulang.' };
+    return { ok: false, error: 'Lampiran harus berupa PDF, Word (DOC/DOCX), PNG, atau JPEG. Konversi berkasnya lalu unggah ulang.' };
   }
 
   const head = await headR2File(url);
-  if (!head.ok) return { ok: false, ownObject: true, error: head.error };
+  if (!head.ok) return { ok: false, error: head.error };
   if (head.contentLength > MAX_PROPOSAL_BYTES) {
-    return { ok: false, ownObject: true, error: 'Lampiran melebihi 20MB. Kompres berkasnya lalu unggah ulang.' };
+    return { ok: false, error: 'Lampiran melebihi 20MB. Kompres berkasnya lalu unggah ulang.' };
   }
 
   const magic = await verifyMimeMagicBytes(url, ct);
-  if (!magic.ok) return { ok: false, ownObject: true, error: magic.error };
+  if (!magic.ok) return { ok: false, error: magic.error };
 
   return { ok: true, contentLength: head.contentLength };
 }
@@ -389,9 +378,6 @@ router.post('/registrations', async (req, res) => {
       }
       const verification = await verifyRegistrationAttachment(proposalFileUrl, mimeType);
       if (!verification.ok) {
-        // Buang objek yang gagal verifikasi — hanya bila objek itu milik folder
-        // kita (jangan pernah menghapus aset lain yang URL-nya dipinjam).
-        if (verification.ownObject) await deleteR2File(proposalFileUrl);
         return res.status(400).json({
           success: false,
           error: verification.error,
@@ -493,19 +479,24 @@ function directoryInstagram(raw) {
   if (v.startsWith('http://') || v.startsWith('https://')) {
     try {
       const u = new URL(v);
+      const host = u.hostname.toLowerCase();
+      if (host !== 'instagram.com' && !host.endsWith('.instagram.com')) return undefined;
       const username = u.pathname.split('/').filter(Boolean)[0];
-      return username ? `https://instagram.com/${encodeURIComponent(username)}` : v;
+      return username && /^[A-Za-z0-9._]{1,30}$/.test(username)
+        ? `https://instagram.com/${encodeURIComponent(username)}`
+        : undefined;
     } catch {
-      return v;
+      return undefined;
     }
   }
   const bare = v.replace(/^@/, '');
-  return /^[A-Za-z0-9._]{1,30}$/.test(bare) ? `https://instagram.com/${encodeURIComponent(bare)}` : v;
+  return /^[A-Za-z0-9._]{1,30}$/.test(bare) ? `https://instagram.com/${encodeURIComponent(bare)}` : undefined;
 }
 
 router.get('/directory', async (req, res) => {
   // CORS via middleware cors() global — JANGAN set ACAO manual di sini.
-  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=240');
+  // Cache-Control publik hanya boleh dipasang pada respons 200 di bawah,
+  // supaya 429 / 500 tidak pernah ikut tersimpan di cache CDN.
   if (!enforceRateLimit(req, res, 'community-directory', 60, 60_000)) return;
   try {
     const [orgsRes, eventsRes] = await Promise.all([
@@ -589,6 +580,7 @@ router.get('/directory', async (req, res) => {
     }
 
     const categories = Array.from(new Set(orgs.map((o) => o.type)));
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=240');
     return res.status(200).json({ success: true, data: { organizations: orgs, categories } });
   } catch (err) {
     console.error('[directory]', err);
@@ -709,6 +701,23 @@ router.post('/sponsor-leads', async (req, res) => {
       email: v.email ? sanitizeString(v.email, 254) : '',
       message: v.message ? sanitizeString(v.message, 2000) : '',
     };
+
+    // Pastikan event benar-benar publik (bukan draft) dan belum mulai/lewat
+    // sebelum INSERT — selaras dengan GET /sponsor/events.
+    const { rows: evRows } = await db.query(
+      `SELECT id FROM events
+        WHERE id = $1
+          AND status <> 'draft'
+          AND ${notStartedOn('date_str', '$2')}
+        LIMIT 1`,
+      [insertData.event_id, jakartaToday()],
+    );
+    if (!evRows[0]) {
+      return res.status(400).json({
+        success: false,
+        error: 'Event yang dipilih tidak tersedia untuk pengajuan sponsor. Pilih ulang event dari daftar.',
+      });
+    }
 
     const { rows } = await db.query(
       `INSERT INTO sponsor_leads (event_id, company_name, contact_name, phone, email, message)
@@ -931,17 +940,19 @@ router.post('/users-update', requireRole(['superadmin']), async (req, res, next)
     const sets = keys.map((k, i) => `${k} = $${i + 1}`);
     const values = keys.map((k) => updates[k]);
     values.push(userId);
-    // Reset password WAJIB mencabut token lama: tanpa bump `token_version`,
-    // refresh token 30 hari milik penyerang (atau sesi di perangkat lain) tetap
-    // bisa menukar access token baru setelah password diganti — persis celah
-    // yang ditutup logout (lihat tokenRevocation.test.js). Ditulis sebagai SQL,
-    // bukan parameter, supaya nilainya selalu naik dari nilai di DB.
-    const bumpTokenVersion = 'password_hash' in updates ? ', token_version = token_version + 1' : '';
-    const { rowCount } = await db.query(
+    // Reset password, ubah role, atau penonaktifan akun WAJIB mencabut token lama:
+    // tanpa bump `token_version`, refresh token 30 hari milik sesi aktif masih bisa
+    // menukar access token baru atau bangkit kembali saat akun diaktifkan ulang.
+    const shouldRevokeTokens =
+      'password_hash' in updates ||
+      'role' in updates ||
+      updates.is_active === false;
+    const bumpTokenVersion = shouldRevokeTokens ? ', token_version = token_version + 1' : '';
+    const updateRes = await db.query(
       `UPDATE users SET ${sets.join(', ')}${bumpTokenVersion}, updated_at = NOW() WHERE id = $${values.length}`,
       values,
     );
-    if (rowCount === 0) return res.status(404).json({ success: false, error: 'Pengguna ini tidak ada atau sudah dihapus. Muat ulang daftar pengguna.' });
+    if (updateRes?.rowCount === 0) return res.status(404).json({ success: false, error: 'Pengguna ini tidak ada atau sudah dihapus. Muat ulang daftar pengguna.' });
 
     // Catat nama field saja — nilai password/email tidak pernah masuk log.
     logActivity(req.auth.user, 'update', 'user', userId, { changes: keys }, req);
@@ -981,10 +992,13 @@ router.post('/users-delete', requireRole(['superadmin']), async (req, res, next)
       }
     }
 
-    await db.query(
-      'UPDATE users SET is_active = false, updated_at = NOW() WHERE id = $1',
+    const delRes = await db.query(
+      'UPDATE users SET is_active = false, token_version = token_version + 1, updated_at = NOW() WHERE id = $1',
       [userId],
     );
+    if (delRes?.rowCount === 0) {
+      return res.status(404).json({ success: false, error: 'Pengguna ini tidak ada atau sudah dihapus. Muat ulang daftar pengguna.' });
+    }
     logActivity(req.auth.user, 'delete', 'user', userId, { deactivated: true }, req);
     return res.json({ success: true });
   } catch (err) {
@@ -1036,11 +1050,15 @@ router.get('/activity-log', requireRole(DEMO_READ_ROLES), async (req, res, next)
 
     // Demo = akun peragaan dengan akses baca penuh, jadi log mentah tidak boleh
     // keluar apa adanya: `user_email` adalah PII, `details` (JSONB) memuat blok
-    // PIC/kontak bersarang, dan `ip_address` tidak perlu sama sekali.
+    // PIC/kontak bersarang, `ip_address` tidak perlu, dan `resource_id` pada
+    // `generated_letter` (ID surat publik GET /letters/:id tanpa masking) serta
+    // `r2` (object key bucket) tidak boleh terbuka ke akun demo.
+    const SENSITIVE_DEMO_RESOURCE_TYPES = new Set(['generated_letter', 'r2']);
     const logs = req.auth?.user?.role === DEMO_ROLE
       ? rows.map((row) => ({
         ...row,
         user_email: maskEmail(row.user_email),
+        resource_id: SENSITIVE_DEMO_RESOURCE_TYPES.has(row.resource_type) ? null : row.resource_id,
         details: maskPiiDeep(row.details),
         ip_address: '',
       }))
@@ -1076,6 +1094,13 @@ router.get('/instagram', (req, res, next) => {
   }
 });
 
+const IG_ALLOWED_IMAGE_TYPES = new Map([
+  ['image/jpeg', 'jpg'],
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+]);
+const IG_MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
 // ─── POST /instagram-sync — staff: scrape Apify + simpan cache ─────
 // R2 client/bucket dipakai bersama dari ../r2.js (satu sumber kredensial;
 // sebelumnya S3Client dideklarasikan ulang di sini).
@@ -1096,7 +1121,7 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
   }
 
   try {
-    // 1. Scrape via Apify (run-sync).
+    // 1. Scrape via Apify (run-sync) — token di header Authorization, bukan query URL.
     const validUrls = urls.map((u) => String(u).trim()).filter(Boolean);
     const apifyInput = {
       directUrls: validUrls,
@@ -1104,15 +1129,19 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
       resultsLimit: validUrls.length,
     };
     const runResponse = await fetch(
-      `https://api.apify.com/v2/acts/apify~instagram-scraper/run-sync-get-dataset-items?token=${encodeURIComponent(APIFY_TOKEN)}`,
+      'https://api.apify.com/v2/acts/apify~instagram-scraper/run-sync-get-dataset-items',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${APIFY_TOKEN}`,
+        },
         body: JSON.stringify(apifyInput),
+        signal: AbortSignal.timeout(30_000),
       },
     );
     if (!runResponse.ok) {
-      const errText = await runResponse.text();
+      await runResponse.text().catch(() => '');
       return res.status(502).json({ success: false, error: `Layanan Apify gagal memproses permintaan (status ${runResponse.status}). Coba lagi beberapa saat.` });
     }
     const posts = await runResponse.json();
@@ -1127,8 +1156,7 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
         const imageUrl = post.displayUrl || (Array.isArray(post.images) && post.images[0]) || '';
         let cachedImageUrl = '';
         if (imageUrl && r2Ready) {
-          // URL berasal dari respons Apify; batasi ke HTTPS + timeout agar
-          // satu URL aneh tidak menggantung worker.
+          // URL berasal dari respons Apify; batasi ke HTTPS + timeout + tipe/ukuran gambar.
           let imageTarget;
           try {
             imageTarget = new URL(String(imageUrl));
@@ -1138,17 +1166,23 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
           if (!imageTarget || imageTarget.protocol !== 'https:') throw new Error('URL gambar bukan HTTPS');
           const imgResponse = await fetch(imageTarget.toString(), { signal: AbortSignal.timeout(15_000) });
           if (imgResponse.ok) {
-            const imgBuffer = Buffer.from(await imgResponse.arrayBuffer());
-            const contentType = imgResponse.headers.get('content-type') || 'image/jpeg';
-            const ext = contentType.includes('png') ? 'png' : 'jpg';
-            const fileName = `instagram/${post.shortCode || Date.now()}.${ext}`;
-            await r2.r2Client.send(new PutObjectCommand({
-              Bucket: r2.R2_BUCKET,
-              Key: fileName,
-              Body: imgBuffer,
-              ContentType: contentType,
-            }));
-            cachedImageUrl = `${R2_PUBLIC_URL}/${fileName}`;
+            const declaredLength = Number(imgResponse.headers?.get?.('content-length') || 0);
+            const rawCt = String(imgResponse.headers?.get?.('content-type') || 'image/jpeg').split(';')[0].trim().toLowerCase();
+            const ext = IG_ALLOWED_IMAGE_TYPES.get(rawCt);
+            if (ext && (!declaredLength || declaredLength <= IG_MAX_IMAGE_BYTES)) {
+              const imgBuffer = Buffer.from(await imgResponse.arrayBuffer());
+              if (imgBuffer.length > 0 && imgBuffer.length <= IG_MAX_IMAGE_BYTES) {
+                const safeCode = String(post.shortCode || Date.now()).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+                const fileName = `instagram/${safeCode}.${ext}`;
+                await r2.r2Client.send(new PutObjectCommand({
+                  Bucket: r2.R2_BUCKET,
+                  Key: fileName,
+                  Body: imgBuffer,
+                  ContentType: rawCt,
+                }));
+                cachedImageUrl = `${R2_PUBLIC_URL}/${fileName}`;
+              }
+            }
           }
         }
         cachedPosts.push({
@@ -1168,6 +1202,13 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
       }
     }
 
+    if (posts.length > 0 && cachedPosts.length === 0) {
+      return res.status(502).json({
+        success: false,
+        error: 'Semua postingan dari Apify gagal diproses. Cache Instagram sebelumnya dipertahankan.',
+      });
+    }
+
     // 3. Simpan cache ke site_settings.
     await db.query(
       `INSERT INTO site_settings (key, value, updated_at)
@@ -1180,7 +1221,7 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
 
     return res.json({ success: true, data: { synced: cachedPosts.length, posts: cachedPosts } });
   } catch (err) {
-    console.error('[instagram-sync]', err);
+    console.error('[instagram-sync]', err?.code ? `${err.code}: ${err.message}` : (err?.message || String(err)));
     return res.status(500).json({ success: false, error: 'Sinkronisasi Instagram terganggu. Coba lagi, atau cek log server untuk detailnya.' });
   }
 });
@@ -1213,7 +1254,8 @@ function escapeHtml(value) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 function buildMetaBlock({ title, description, pageUrl, ogImage, origin, event }) {
@@ -1254,7 +1296,7 @@ function buildMetaBlock({ title, description, pageUrl, ogImage, origin, event })
     `    <meta name="twitter:title" content="${t}" />`,
     `    <meta name="twitter:description" content="${d}" />`,
     `    <meta name="twitter:image" content="${img}" />`,
-    `    <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('</', '<\\/')}</script>`,
+    `    <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>`,
   ].join('\n');
 }
 
@@ -1303,9 +1345,20 @@ function sendHtml(res, html, { noIndex = false, notFound = false, noStore = fals
  *
  * path relatif terhadap `process.cwd()` (container api: /srv/app).
  */
+const localShellCache = { cwd: '', html: '', at: 0 };
+
 function readShellHtml() {
+  const now = Date.now();
+  const cwd = process.cwd();
+  if (localShellCache.html && localShellCache.cwd === cwd && now - localShellCache.at < SHELL_CACHE_TTL_MS) {
+    return localShellCache.html;
+  }
   try {
-    return readFileSync('./dist/index.html', 'utf8');
+    const html = readFileSync('./dist/index.html', 'utf8');
+    localShellCache.cwd = cwd;
+    localShellCache.html = html;
+    localShellCache.at = now;
+    return html;
   } catch (err) {
     console.error('[event-og] dist/index.html tidak terbaca:', err?.message);
     return '<!doctype html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Metropolitan Mall Bekasi: Jadwal event</title></head><body><div id="root"></div></body></html>';
@@ -1402,6 +1455,9 @@ export async function getShellHtml() {
 export function resetShellCacheForTests() {
   shellCache.html = '';
   shellCache.at = 0;
+  localShellCache.cwd = '';
+  localShellCache.html = '';
+  localShellCache.at = 0;
 }
 
 router.get('/event-og', async (req, res) => {
@@ -1457,7 +1513,9 @@ router.get('/event-og', async (req, res) => {
   // mengembalikan dist lokal (juga sudah diabsolutkan).
   const html = stripDefaultMeta(await getShellHtml());
   const injected = buildMetaBlock({ title, description, pageUrl, ogImage, origin, event });
-  const finalHtml = html.replace('</head>', `${injected}\n</head>`);
+  // Callback wajib agar `$&` / `$'` di judul/lokasi event tidak diekspansi
+  // oleh String.prototype.replace menjadi duplikasi `</head>` / `<body>`.
+  const finalHtml = html.replace('</head>', () => `${injected}\n</head>`);
 
   return sendHtml(res, finalHtml, { noIndex: false });
 });

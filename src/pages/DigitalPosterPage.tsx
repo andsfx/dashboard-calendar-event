@@ -25,6 +25,8 @@ export function DigitalPosterPage() {
         src={DISPLAY_URL}
         title="Poster Digital — Metropolitan Mall Bekasi"
         className="block h-full w-full border-0"
+        sandbox="allow-scripts allow-same-origin allow-presentation"
+        referrerPolicy="no-referrer"
         allow="autoplay; fullscreen; picture-in-picture"
         allowFullScreen
       />

@@ -516,4 +516,16 @@ describe('TenantProposalManager — kunci status terbaca', () => {
       unmount();
     }
   });
+
+  it('lampiran proposal yang disamarkan (***) tidak dirender sebagai tautan href="***" (P1-25c)', () => {
+    render(
+      <TenantProposalManager
+        {...props}
+        proposals={[makeProposal({ proposalFileUrl: '***', proposalFileName: 'proposal.pdf' })]}
+      />,
+    );
+
+    expect(document.querySelector('a[href="***"]')).toBeNull();
+    expect(screen.getByText(/Disamarkan/)).toBeInTheDocument();
+  });
 });

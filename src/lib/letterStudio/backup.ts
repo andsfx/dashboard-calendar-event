@@ -21,12 +21,21 @@ export function exportBackup(pairs: LetterPair[]): BackupShape {
   return payload;
 }
 
-function readDocuments(obj: unknown): unknown {
-  if (!obj || typeof obj !== 'object') return undefined;
-  if (!('documents' in obj)) return undefined;
-  // `in` narrows the property to unknown
+function extractDocumentsList(obj: unknown): unknown[] {
+  if (Array.isArray(obj)) {
+    return obj;
+  }
+  if (!obj || typeof obj !== 'object') {
+    throw new Error('Format berkas cadangan tidak valid: data harus berupa objek cadangan atau daftar dokumen.');
+  }
+  if (!('documents' in obj)) {
+    throw new Error('Format berkas cadangan tidak valid: properti "documents" tidak ditemukan.');
+  }
   const rec = obj as Record<string, unknown>;
-  return rec.documents;
+  if (!Array.isArray(rec['documents'])) {
+    throw new Error('Format berkas cadangan tidak valid: properti "documents" harus berupa daftar dokumen.');
+  }
+  return rec['documents'];
 }
 
 export function importBackup(jsonOrObject: unknown, currentPairs: LetterPair[]): { merged: LetterPair[]; added: number; skipped: number } {
@@ -35,12 +44,15 @@ export function importBackup(jsonOrObject: unknown, currentPairs: LetterPair[]):
     try {
       obj = JSON.parse(jsonOrObject);
     } catch {
-      return { merged: currentPairs, added: 0, skipped: 1 };
+      throw new Error('Format berkas cadangan JSON tidak valid atau rusak.');
     }
   }
-  const docsRaw = readDocuments(obj);
+  const docsRaw = extractDocumentsList(obj);
   const incoming = parsePairs(docsRaw);
-  const skipped = Array.isArray(docsRaw) ? docsRaw.length - incoming.length : (docsRaw !== undefined ? 1 : 0);
+  const skipped = docsRaw.length - incoming.length;
+  if (docsRaw.length > 0 && incoming.length === 0) {
+    throw new Error('Tidak ada dokumen surat yang valid di dalam berkas cadangan.');
+  }
   const byId = new Map(currentPairs.map((p) => [p.id, p]));
   let added = 0;
   for (const p of incoming) {

@@ -11,6 +11,7 @@ import { renderLetterPdfBase64, downloadLetterPdf } from '../../utils/letterPdfE
 import { renderSikPdfBase64, downloadSikPdf } from '../../utils/sikPdfExport';
 import { createGeneratedLetter, updateGeneratedLetter } from '../../utils/domainApi';
 import { useToast } from '../../hooks/useToast';
+import { ToastContainer } from '../ui/ToastContainer';
 import { Button } from '../shadcn/button';
 import { Tabs, TabsList, TabsTrigger } from '../shadcn/tabs';
 import { ArrowLeft, Download, Eye, EyeOff, History, RefreshCw, Save, Share2, Upload } from 'lucide-react';
@@ -70,7 +71,7 @@ function makeFreshPair(existing: LetterPair[]): { pair: LetterPair; ske: LetterR
   return { pair, ske, sik };
 }
 export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
-  const { showToast } = useToast();
+  const { toasts, showToast, removeToast } = useToast();
   const { confirm, dialog } = useConfirmDialog();
 
   const initial = useMemo(() => {
@@ -347,8 +348,12 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
         savePairs(merged);
         setPairs(merged);
         showToast('success', 'Cadangan diimpor', `+${added} dokumen, ${skipped} dilewati`);
-      } catch {
-        showToast('error', 'Gagal mengimpor cadangan', 'Isi berkas tidak sesuai format cadangan.');
+      } catch (err) {
+        showToast(
+          'error',
+          'Gagal mengimpor cadangan',
+          err instanceof Error && err.message ? err.message : 'Isi berkas tidak sesuai format cadangan.',
+        );
       }
     };
     reader.readAsText(file);
@@ -377,6 +382,7 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
           onDuplicate={handleDuplicate}
           onDeletePair={(p) => void handleDeletePair(p)}
         />
+        <ToastContainer toasts={toasts} onRemove={removeToast} />
       </div>
     );
   }
@@ -494,6 +500,7 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
       ) : (
         <SikPaper letter={sik} onChange={setSik} readOnly={readOnly || pratinjauBersih} errors={pratinjauBersih ? {} : errors.sik} />
       )}
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
     </div>
   );
 }

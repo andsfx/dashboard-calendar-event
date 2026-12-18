@@ -48,4 +48,13 @@ describe('suggestNumber', () => {
     const existing = ['099A/MMB/VI/2026'];
     expect(suggestNumber('sik', existing, new Date('2026-07-15'))).toBe('100A/MMB/MKT.SIKI/VII/2026');
   });
+
+  it('supports sequence numbers >= 1000 without truncating digits (P2-8a)', () => {
+    expect(suggestNumber('ske', ['999/MMB/MKT.MC/VII/2026'], new Date('2026-07-15')))
+      .toBe('1000/MMB/MKT.MC/VII/2026');
+    expect(suggestNumber('ske', ['1000/MMB/MKT.MC/VII/2026', '1249/MMB/MKT.MC/VII/2026'], new Date('2026-07-15')))
+      .toBe('1250/MMB/MKT.MC/VII/2026');
+    expect(suggestNumber('sik', ['1005A/MMB/MKT.SIKI/VII/2026'], new Date('2026-07-15')))
+      .toBe('1006A/MMB/MKT.SIKI/VII/2026');
+  });
 });

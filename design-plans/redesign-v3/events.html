@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jadwal Event - Metropolitan Mall Bekasi</title>
+  <meta name="description" content="Jadwal event komunitas di Metropolitan Mall Bekasi. Lihat event berlangsung dan mendatang, dari musik, tari, seni, sampai kompetisi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/playground.css">
+</head>
+<body>
+  <a class="skip-link" href="#event-list">Langsung ke daftar event</a>
+
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="index.html" aria-label="Beranda Metropolitan Mall Bekasi">
+        <span class="brand-chip" aria-hidden="true">M</span>
+        <span class="brand-name">Metmal<small>Community Space</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="events.html" aria-current="page">Jadwal Event</a>
+        <a href="index.html#gallery">Galeri</a>
+        <a href="index.html#news">Berita</a>
+        <a href="index.html#areas">Pameran</a>
+        <a href="index.html#benefits">Tenant</a>
+        <a href="index.html#faq">Jelajahi</a>
+      </nav>
+      <a class="btn btn-primary btn-sm nav-cta" href="index.html#register">Daftar event</a>
+      <details class="nav-mobile">
+        <summary aria-label="Buka menu">Menu</summary>
+        <nav class="nav-panel" aria-label="Navigasi mobile">
+          <a href="events.html" aria-current="page">Jadwal Event</a>
+          <a href="index.html#gallery">Galeri</a>
+          <a href="index.html#news">Berita</a>
+          <a href="index.html#areas">Pameran</a>
+          <a href="index.html#benefits">Tenant</a>
+          <a href="index.html#faq">Jelajahi</a>
+          <a href="index.html#register"><strong>Daftar event →</strong></a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO EVENTS -->
+    <section class="events-hero">
+      <span class="hero-deco" style="top:10%; right:6%; color:var(--yellow); font-size:3rem; transform:rotate(18deg); -webkit-text-stroke:2px var(--ink);" aria-hidden="true">✳</span>
+      <div class="container">
+        <span class="stamp stamp-tosca tilt-l2">Jadwal Event</span>
+        <h1 class="display" style="font-size:clamp(2.4rem,5.5vw,4.2rem);">Panggung yang <span class="hl">selalu ramai.</span></h1>
+        <p class="sub" style="max-width:560px;">Dari panggung musik sampai kompetisi anak sekolah. Semua acara di bawah ini terbuka untuk umum.</p>
+      </div>
+    </section>
+
+    <!-- FILTER + SEARCH -->
+    <section class="section-tight" aria-label="Filter event">
+      <div class="container">
+        <div class="filter-bar">
+          <div class="filter-chips" role="tablist" aria-label="Filter kategori event">
+            <button class="chip is-active" type="button" data-filter="all">Semua</button>
+            <button class="chip" type="button" data-filter="musik">Musik</button>
+            <button class="chip" type="button" data-filter="seni">Seni &amp; Budaya</button>
+            <button class="chip" type="button" data-filter="kompetisi">Kompetisi</button>
+            <button class="chip" type="button" data-filter="bazar">Bazar</button>
+          </div>
+          <label class="search">
+            <span class="sr-only">Cari event</span>
+            <input type="search" id="event-search" placeholder="Cari event…" aria-label="Cari event">
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- DAFTAR EVENT -->
+    <section class="section-tight" id="event-list" aria-labelledby="list-title">
+      <div class="container">
+        <p class="sched-sub" id="list-title" style="margin-bottom:1.2rem;">Menampilkan 6 dari 24 event bulan ini</p>
+        <div class="event-rows">
+
+          <article class="card event-row tilt-l" data-cat="seni">
+            <div class="thumb"><img src="assets/stock/dance-traditional.jpg" alt="Penari tradisional Indonesia tampil dengan pakaian adat" width="1200" height="900"></div>
+            <div class="body">
+              <div class="row" style="align-items:center; gap:.6rem;">
+                <span class="badge badge-live">Berlangsung</span>
+                <span class="chip-mini">Seni &amp; Budaya</span>
+              </div>
+              <h3>KONITASI - Kompetisi Seni Tari Kreasi</h3>
+              <p class="event-meta"><span>Sabtu, 21 November 2026</span><span>10.00 – 17.00 WIB</span><span>Panggung Funworld Lt. 3</span></p>
+            </div>
+            <a class="btn btn-sm" href="#event-list" aria-label="Lihat detail KONITASI - Kompetisi Seni Tari Kreasi">Detail</a>
+          </article>
+
+          <article class="card event-row tilt-r" data-cat="bazar">
+            <div class="thumb"><img src="assets/stock/bazaar-outdoor.jpg" alt="Suasana bazar pagi dengan pengunjung menjelajah lapak" width="1200" height="900"></div>
+            <div class="body">
+              <div class="row" style="align-items:center; gap:.6rem;">
+                <span class="badge badge-upcoming">Mendatang</span>
+                <span class="chip-mini">Bazar</span>
+              </div>
+              <h3>Sarapan di Metropolitan Mall Bekasi</h3>
+              <p class="event-meta"><span>Minggu, 22 November 2026</span><span>06.00 – 10.00 WIB</span><span>Parkir Timur</span></p>
+            </div>
+            <a class="btn btn-sm" href="#event-list" aria-label="Lihat detail Sarapan di Metropolitan Mall Bekasi">Detail</a>
+          </article>
+
+          <article class="card event-row tilt-l" data-cat="seni">
+            <div class="thumb"><img src="assets/stock/angklung.jpg" alt="Penampil angklung bambu yang sedang bermain alat musik tradisional" width="1200" height="800"></div>
+            <div class="body">
+              <div class="row" style="align-items:center; gap:.6rem;">
+                <span class="badge badge-upcoming">Mendatang</span>
+                <span class="chip-mini">Seni &amp; Budaya</span>
+              </div>
+              <h3>Angklung Perempuan Indonesia</h3>
+              <p class="event-meta"><span>Minggu, 22 November 2026</span><span>16.00 – 17.00 WIB</span><span>Lt. 3 Fun World</span></p>
+            </div>
+            <a class="btn btn-sm" href="#event-list" aria-label="Lihat detail Angklung Perempuan Indonesia">Detail</a>
+          </article>
+          <article class="card event-row tilt-r" data-cat="kompetisi">
+            <div class="thumb"><img src="assets/stock/talent-show.jpg" alt="Penyanyi muda tampil enerjik bersama band di panggung" width="1200" height="800"></div>
+            <div class="body">
+              <div class="row" style="align-items:center; gap:.6rem;">
+                <span class="badge badge-upcoming">Mendatang</span>
+                <span class="chip-mini">Kompetisi</span>
+              </div>
+              <h3>Royal Wells Primary School Got Talent</h3>
+              <p class="event-meta"><span>Sabtu, 28 November 2026</span><span>13.00 – 17.00 WIB</span><span>Panggung Lt. 3</span></p>
+            </div>
+            <a class="btn btn-sm" href="#event-list" aria-label="Lihat detail Royal Wells Primary School Got Talent">Detail</a>
+          </article>
+
+          <article class="card event-row tilt-l" data-cat="musik">
+            <div class="thumb"><img src="assets/stock/acoustic-set.jpg" alt="Duo musisi tampil akustik dengan pencahayaan malam yang hangat" width="1200" height="809"></div>
+            <div class="body">
+              <div class="row" style="align-items:center; gap:.6rem;">
+                <span class="badge badge-upcoming">Mendatang</span>
+                <span class="chip-mini">Musik</span>
+              </div>
+              <h3>Acoustic Tuesday - Panggung Terbuka</h3>
+              <p class="event-meta"><span>Selasa, 1 Desember 2026</span><span>19.00 – 21.00 WIB</span><span>Panggung Lt. Dasar</span></p>
+            </div>
+            <a class="btn btn-sm" href="#event-list" aria-label="Lihat detail Acoustic Tuesday - Panggung Terbuka">Detail</a>
+          </article>
+
+          <article class="card event-row tilt-r" data-cat="seni">
+            <div class="thumb"><img src="assets/stock/workshop.jpg" alt="Peserta workshop melipat kertas origami bersama di meja kerja" width="1200" height="800"></div>
+            <div class="body">
+              <div class="row" style="align-items:center; gap:.6rem;">
+                <span class="badge badge-upcoming">Mendatang</span>
+                <span class="chip-mini">Seni &amp; Budaya</span>
+              </div>
+              <h3>Workshop Origami - Seni Lipat untuk Pemula</h3>
+              <p class="event-meta"><span>Minggu, 7 Desember 2026</span><span>14.00 – 16.00 WIB</span><span>Lorong Bekasi Lt. 2</span></p>
+            </div>
+            <a class="btn btn-sm" href="#event-list" aria-label="Lihat detail Workshop Origami - Seni Lipat untuk Pemula">Detail</a>
+          </article>
+        </div>
+
+        <div class="center-cta" style="margin-top:1.6rem;">
+          <a class="btn" href="#event-list">Muat lebih banyak</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="section-tight" aria-label="Ajakan mendaftar">
+      <div class="container">
+        <div class="banner">
+          <h3 class="display">Mau tampil di panggung ini?</h3>
+          <p class="lede">Ajukan acara kamu. Venue dan peralatan tanpa biaya sewa sesuai review tim.</p>
+          <a class="btn btn-primary" href="index.html#register">Daftar event</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand brand-light" href="index.html" aria-label="Beranda Metropolitan Mall Bekasi">
+              <span class="brand-chip" aria-hidden="true">M</span>
+              <span class="brand-name">Metmal<small>Community Space</small></span>
+            </a>
+            <p>Ruang event tanpa biaya sewa untuk komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi di Metropolitan Mall Bekasi.</p>
+            <p class="footer-legal">© 2026 Metropolitan Mall Bekasi. Seluruh hak cipta dilindungi.</p>
+          </div>
+          <div class="footer-col">
+            <span class="label">Jelajahi</span>
+            <a href="events.html">Jadwal Event</a>
+            <a href="index.html#gallery">Galeri</a>
+            <a href="index.html#news">Berita</a>
+            <a href="index.html#areas">Pameran</a>
+          </div>
+          <div class="footer-col">
+            <span class="label">Tautan</span>
+            <a href="index.html#register">Daftar event</a>
+            <a href="index.html#benefits">Untuk tenant</a>
+            <a href="index.html#sponsor">Lead Sponsor</a>
+            <a href="index.html#faq">FAQ</a>
+          </div>
+          <div class="footer-col">
+            <span class="label">Kontak</span>
+            <a href="tel:0218855555">021-8855555 ext. 214</a>
+            <a href="mailto:marketing@malmetropolitan.com">marketing@malmetropolitan.com</a>
+            <p style="color:var(--ink-soft); font-size:.85rem; margin-top:.4rem;">Metropolitan Mall Bekasi, Jl. Muharto No. 1, Bekasi</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <div class="sticky-cta">
+    <a class="btn btn-primary btn-block" href="index.html#register">Daftar event</a>
+  </div>
+
+  <script>
+    (function () {
+      var chips = document.querySelectorAll('.chip');
+      var search = document.getElementById('event-search');
+      var rows = document.querySelectorAll('.event-row');
+      var count = document.getElementById('list-title');
+      var activeCat = 'all';
+
+      function apply() {
+        var q = (search.value || '').toLowerCase().trim();
+        var shown = 0;
+        rows.forEach(function (row) {
+          var okCat = activeCat === 'all' || row.dataset.cat === activeCat;
+          var okQ = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+          var show = okCat && okQ;
+          row.style.display = show ? '' : 'none';
+          if (show) shown++;
+        });
+        count.textContent = 'Menampilkan ' + shown + ' dari 24 event bulan ini';
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chips.forEach(function (c) { c.classList.remove('is-active'); });
+          chip.classList.add('is-active');
+          activeCat = chip.dataset.filter;
+          apply();
+        });
+      });
+      search.addEventListener('input', apply);
+    })();
+  </script>
+</body>
+</html>

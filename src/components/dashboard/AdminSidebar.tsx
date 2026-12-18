@@ -10,7 +10,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { Sheet, SheetTrigger, SheetContent } from '../shadcn/sheet';
+import { Sheet, SheetTrigger, SheetContent, SheetTitle } from '../shadcn/sheet';
 import { Button } from '../shadcn/button';
 import type { AuthUser } from '../../types/auth';
 import type { Permissions } from '../../hooks/usePermission';
@@ -276,17 +276,19 @@ export const AdminSidebar = memo(function AdminSidebar({
             className={`ui-focus-ring flex! fixed ${hamburgerBox} z-50 items-center justify-center rounded-lg border-0! p-0! text-[var(--wf-ink-muted)] transition-colors! hover:bg-[var(--wf-board-2)]! hover:text-[var(--wf-ink-muted)]! aria-expanded:bg-transparent! aria-expanded:text-[var(--wf-ink-muted)]! focus-visible:ring-0 active:translate-y-0! lg:hidden`}
             aria-label="Buka menu"
             aria-expanded={isMobileOpen}
-            aria-controls="admin-sidebar"
+            aria-controls="admin-sidebar-drawer"
           >
             <Menu className="size-5 text-[var(--wf-ink-muted)]" strokeWidth={1.5} aria-hidden />
           </Button>
         </SheetTrigger>
         <SheetContent
+          id="admin-sidebar-drawer"
           side="left"
           showCloseButton={false}
           aria-label="Menu admin"
           className="wf-rail wf-rail--side w-64! max-w-none! p-0 shadow-none [&>button]:hidden"
         >
+          <SheetTitle className="sr-only">Menu admin</SheetTitle>
           {sidebarContent}
         </SheetContent>
       </Sheet>

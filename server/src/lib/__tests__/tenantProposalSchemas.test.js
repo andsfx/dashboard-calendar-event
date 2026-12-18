@@ -79,3 +79,16 @@ describe('exhibitionDataSchema — dateStart/dateEnd harus tanggal nyata', () =>
     expect(result.error.issues.some(i => i.path.join('.') === 'dateEnd')).toBe(true);
   });
 });
+
+describe('tenantEventProposalSchema — normalisasi nomor HP (P1-16)', () => {
+  it.each(['0812-3456-7890', '0812 3456 7890', '+62 812-3456-7890'])(
+    'menerima dan menormalisasi format %s seperti validatePhone FE',
+    (phone) => {
+      const result = tenantEventProposalSchema.safeParse({ ...PROPOSAL, phone });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.phone).toBe(phone.replace(/[\s-]/g, ''));
+      }
+    },
+  );
+});

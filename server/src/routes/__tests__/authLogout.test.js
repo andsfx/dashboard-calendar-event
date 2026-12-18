@@ -65,9 +65,10 @@ async function callRoute(method, path, { cookies = {} } = {}) {
     statusCode: 200,
     _body: null,
     _cleared: [],
+    _setCookies: [],
     status(code) { this.statusCode = code; return this; },
     json(payload) { this._body = payload; settle.resolve(); return this; },
-    cookie() { return this; },
+    cookie(name, val) { this._setCookies.push([name, val]); return this; },
     clearCookie(name) { this._cleared.push(name); return this; },
     setHeader() { return this; },
     getHeader() { return undefined; },
@@ -171,5 +172,19 @@ describe('POST /auth/logout mencabut token', () => {
     expect(res._cleared).toContain('sb-refresh-token');
     // Versi TIDAK berubah → refresh token lama tetap valid (konsekuensi jujur).
     expect(dbState.user.token_version).toBe(0);
+  });
+
+  it('TIDAK menerbitkan Set-Cookie baru saat logout hanya membawa refresh token / access kedaluwarsa (P2-2b)', async () => {
+    const { signRefresh } = await import('../../auth.js');
+    const refresh = await signRefresh(USER_ID, 0);
+
+    const { status, res } = await callRoute('POST', '/logout', {
+      cookies: { 'sb-refresh-token': refresh },
+    });
+
+    expect(status).toBe(200);
+    expect(res._setCookies).toHaveLength(0);
+    expect(res._cleared).toContain('sb-access-token');
+    expect(res._cleared).toContain('sb-refresh-token');
   });
 });
