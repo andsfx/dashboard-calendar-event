@@ -27,6 +27,11 @@
  *   --ssh <target>     target ssh, mis. root@100.69.24.32
  *   --remote-dist <p>  path dist di VPS (default /opt/metmal/dist)
  *   --jobs <n>         unduhan paralel (default 6)
+ *   --ignore <glob>    abaikan referensi yang cocok (boleh diulang). Hanya untuk
+ *                      nama berkas yang memang bukan aset jaringan, mis.
+ *                      `--ignore assets/letter-studio-backup.json` (nama unduhan
+ *                      klien dari backup.ts, tidak pernah di-fetch browser).
+ *                      Referensi lain yang 404 tetap menggagalkan gerbang.
  *
  * Keluar dengan kode != 0 bila ada referensi yang tidak bisa diunduh (200) atau
  * tidak konsisten — jadi skrip ini bisa dipakai sebagai gerbang, bukan sekadar
@@ -48,6 +53,18 @@ const APPLY = ARGS.includes('--apply');
 const SSH = arg('--ssh', '');
 const REMOTE_DIST = arg('--remote-dist', '/opt/metmal/dist');
 const JOBS = Number(arg('--jobs', '6'));
+
+/** Semua nilai `--ignore` (boleh berulang). */
+const IGNORES = ARGS.flatMap((a, i) => (a === '--ignore' && ARGS[i + 1] ? [ARGS[i + 1]] : []));
+
+/** Glob sederhana `*` (satu segmen) + `**` (lintas segmen) ke regex path. */
+function globToRegExp(glob) {
+  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  const source = escaped.replace(/\*\*|\*/g, (m) => (m === '**' ? '.*' : '[^/]*'));
+  return new RegExp(`^${source}$`);
+}
+const IGNORE_RES = IGNORES.map(globToRegExp);
+const isIgnored = (p) => IGNORE_RES.some((re) => re.test(p));
 
 const ASSET_EXT = /\.(?:js|css|woff2?|ttf|otf|eot|png|jpe?g|svg|webp|gif|ico|mp4|webm|json)$/i;
 
@@ -109,7 +126,7 @@ async function crawl() {
       contents.set(r.p, text);
       for (const ref of extractRefs(text)) {
         const rp = resolveRef(ref, r.p);
-        if (!rp || seen.has(rp) || queue.includes(rp)) continue;
+        if (!rp || isIgnored(rp) || seen.has(rp) || queue.includes(rp)) continue;
         queue.push(rp);
       }
     }
@@ -124,7 +141,7 @@ function verify(seen, contents, entry) {
   for (const [p, text] of contents) {
     for (const ref of extractRefs(text)) {
       const rp = resolveRef(ref, p);
-      if (!rp) continue;
+      if (!rp || isIgnored(rp)) continue;
       if (!have.has(rp)) problems.push(`MISSING ref  ${p} -> ${rp}`);
     }
   }

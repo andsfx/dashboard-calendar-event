@@ -62,20 +62,6 @@ function LazyInstagramEmbed({ target }: { target: InstagramEmbedTarget }) {
     return () => observer.disconnect();
   }, []);
 
-  // Load Instagram embed script when visible
-  useEffect(() => {
-    if (!isVisible) return;
-    const existing = document.querySelector('script[src*="instagram.com/embed"]');
-    if (!existing) {
-      const script = document.createElement('script');
-      script.src = 'https://www.instagram.com/embed.js';
-      script.async = true;
-      document.body.appendChild(script);
-    } else if (window.instgrm) {
-      window.instgrm.Embeds.process();
-    }
-  }, [isVisible]);
-
   useEffect(() => {
     if (!isVisible || hasError) return;
     const timer = setTimeout(() => setTimedOut(true), 10000);
