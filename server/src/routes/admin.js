@@ -396,12 +396,19 @@ async function switchAction(action, req) {
       // Baris DB dulu, objek R2 sesudah sukses: kalau DELETE gagal, file tidak
       // boleh sudah hilang dari storage. event_photos.event_id tidak ber-FK,
       // jadi baris foto milik event ini harus dihapus eksplisit agar tidak yatim.
+      // Satu baris bisa milik event DAN album (createEventPhoto menerima
+      // album_id): foto ber-album hanya dilepas dari event, tidak dihapus,
+      // karena masih tampil di GET /albums/:slug.
       const outcome = await db.withTransaction(async (client) => {
-        const { rows: photos } = await client.query(
-          'SELECT url FROM event_photos WHERE event_id = $1',
+        await client.query(
+          `UPDATE event_photos SET event_id = ''
+            WHERE event_id = $1 AND album_id IS NOT NULL AND album_id <> ''`,
           [body.id],
         );
-        await client.query('DELETE FROM event_photos WHERE event_id = $1', [body.id]);
+        const { rows: photos } = await client.query(
+          'DELETE FROM event_photos WHERE event_id = $1 RETURNING url',
+          [body.id],
+        );
         const deleted = await client.query('DELETE FROM events WHERE id = $1', [body.id]);
         return { photos, deleted: deleted?.rowCount };
       });
@@ -2159,12 +2166,14 @@ async function switchAction(action, req) {
 
       // Kuota harian per user: API AI berbayar per panggilan. Dihitung dari
       // activity_logs (sudah dicatat di bawah), bukan state di memori, supaya
-      // tetap berlaku setelah container restart.
+      // tetap berlaku setelah container restart. Batas hari memakai WIB
+      // (konvensi repo), bukan tengah malam UTC: created_at TIMESTAMPTZ
+      // dibandingkan dengan awal hari Jakarta yang dikonversi balik ke timestamptz.
       const DAILY_AI_LIMIT = 50;
       const { rows: quotaRows } = await db.query(
         `SELECT COUNT(*)::int AS used FROM activity_logs
           WHERE user_id = $1 AND action = 'insight_narrative'
-            AND created_at >= date_trunc('day', NOW())`,
+            AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta'`,
         [auth.user?.id || null],
       );
       if ((quotaRows[0]?.used || 0) >= DAILY_AI_LIMIT) {

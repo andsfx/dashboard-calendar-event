@@ -59,14 +59,33 @@ function midConfigured() {
  * Cache memori singkat daftar tenant MID: setiap permintaan survei publik
  * (validasi tenant, picker, roster) akan memukul upstream yang sama, dan
  * upstream itu lambat/berkuota. TTL pendek supaya data tenant baru tetap
- * muncul cepat; kegagalan TIDAK di-cache agar bisa dicoba ulang.
+ * muncul cepat.
+ *
+ * TTL dari env supaya tes bisa mematikan cache (MID_CACHE_TTL_MS=0) dan tidak
+ * saling bocor antar kasus. Yang disimpan adalah PROMISE, bukan hasil: request
+ * paralel bergabung ke satu panggilan upstream, dan kegagalan tidak di-cache
+ * (promise yang ditolak langsung dibuang agar bisa dicoba ulang).
  */
-const MID_CACHE_TTL_MS = 60_000;
-let midCache = { at: 0, list: null };
+const MID_CACHE_TTL_MS = Number(process.env.MID_CACHE_TTL_MS ?? 60_000);
+let midCache = { at: 0, promise: null };
+
+/** Reset cache MID (dipakai tes antar-kasus). */
+export function resetMidCacheForTests() {
+  midCache = { at: 0, promise: null };
+}
 
 /** Fetch tenant aktif dari API loyalitas MID — tanpa PIC. */
 async function fetchMidActiveTenants() {
-  if (midCache.list && Date.now() - midCache.at < MID_CACHE_TTL_MS) return midCache.list;
+  if (midCache.promise && Date.now() - midCache.at < MID_CACHE_TTL_MS) return midCache.promise;
+  const entry = { at: Date.now(), promise: loadMidActiveTenants() };
+  entry.promise.catch(() => {
+    if (midCache.promise === entry.promise) midCache = { at: 0, promise: null };
+  });
+  midCache = entry;
+  return entry.promise;
+}
+
+async function loadMidActiveTenants() {
   const resp = await fetch(MID_API_URL, {
     headers: { 'mid-api-key': MID_API_KEY },
     signal: AbortSignal.timeout(12000),
@@ -89,7 +108,6 @@ async function fetchMidActiveTenants() {
       logo: String(t.TENANT_LOGO ?? '').trim(),
     }))
     .filter((t) => t.id && t.name);
-  midCache = { at: Date.now(), list: tenants };
   return tenants;
 }
 
