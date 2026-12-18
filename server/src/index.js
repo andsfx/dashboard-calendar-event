@@ -84,7 +84,17 @@ app.use(cors({
 // terkompresi (SPA mengirim JSON polos tanpa Content-Encoding), jadi jalur itu
 // ditutup tanpa mengubah parsing JSON biasa. Advisory terkait:
 // https://github.com/advisories/GHSA-27r3-jxmh-p828
-app.use(express.json({ limit: '5mb', inflate: false }));
+//
+// Batas ukuran dibedakan per jalur: hanya jalur admin yang butuh 5 MB (PDF
+// surat dikirim sebagai base64 di createLetter/updateLetter); endpoint publik
+// dan survei anonim cukup 256 KB, jadi body besar tidak bisa dipakai untuk
+// membebani server lewat rute yang terbuka tanpa login.
+const jsonAdmin = express.json({ limit: '5mb', inflate: false });
+const jsonPublic = express.json({ limit: '256kb', inflate: false });
+app.use((req, res, next) => {
+  const isAdminPath = req.path === '/api/v1/admin' || req.path.startsWith('/api/v1/admin/');
+  return (isAdminPath ? jsonAdmin : jsonPublic)(req, res, next);
+});
 app.use(cookieParser());
 
 // Middleware: semua request yang menyentuh DB mendapat status DB terkini.

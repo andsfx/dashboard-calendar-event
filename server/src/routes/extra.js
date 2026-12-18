@@ -294,7 +294,7 @@ router.post('/registrations/attachment', async (req, res, next) => {
 // credentials) — JANGAN set ACAO '*' manual: fetch SPA memakai
 // credentials:'include', dan ACAO '*' + Allow-Credentials ditolak browser.
 
-router.post('/registrations', async (req, res) => {
+router.post('/registrations', async (req, res, next) => {
 
 
   // 10 submit / 15 mnt per IP.
@@ -336,9 +336,33 @@ router.post('/registrations', async (req, res) => {
     });
   }
 
-  const typeSpecificData = (body.type_specific_data && typeof body.type_specific_data === 'object')
+  // `type_specific_data` adalah objek bebas dari form komunitas (JSONB). Batasi
+  // ukuran & kedalamannya supaya rute anonim ini tidak bisa dipakai menyimpan
+  // struktur raksasa: maks 50 kunci, nilai string ≤ 1000 karakter, objek/array
+  // bersarang ≤ 3 level, total ≤ 32 KB.
+  const rawTypeSpecificData = (body.type_specific_data && typeof body.type_specific_data === 'object')
     ? body.type_specific_data
     : {};
+  function trimTypeSpecificData(value, depth) {
+    if (depth > 3) return null;
+    if (typeof value === 'string') return value.slice(0, 1000);
+    if (typeof value === 'number' || typeof value === 'boolean' || value === null) return value;
+    if (Array.isArray(value)) return value.slice(0, 50).map((v) => trimTypeSpecificData(v, depth + 1));
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(
+        Object.entries(value).slice(0, 50).map(([k, v]) => [String(k).slice(0, 100), trimTypeSpecificData(v, depth + 1)]),
+      );
+    }
+    return null;
+  }
+  const typeSpecificData = trimTypeSpecificData(rawTypeSpecificData, 1) || {};
+  if (JSON.stringify(typeSpecificData).length > 32 * 1024) {
+    return res.status(400).json({
+      success: false,
+      error: 'Isian tambahan terlalu besar. Ringkas isian lalu kirim ulang.',
+      details: { type_specific_data: 'Maksimal 32 KB.' },
+    });
+  }
   const proposalFileUrl = sanitizeString(body.proposal_file_url || '', 2048);
   const proposalFileName = sanitizeString(body.proposal_file_name || '', 255);
   const proposalMimeType = sanitizeString(body.proposal_mime_type || '', 150).toLowerCase();
@@ -434,10 +458,7 @@ router.post('/registrations', async (req, res) => {
         error: 'Isian form belum sesuai ketentuan data. Perbaiki kolom yang ditandai lalu kirim ulang.',
       });
     }
-    return res.status(500).json({
-      success: false,
-      error: 'Server belum bisa menyimpan pendaftaran. Coba lagi, atau hubungi tim kami bila tetap gagal.',
-    });
+    return next(err);
   }
 });
 
@@ -493,7 +514,7 @@ function directoryInstagram(raw) {
   return /^[A-Za-z0-9._]{1,30}$/.test(bare) ? `https://instagram.com/${encodeURIComponent(bare)}` : undefined;
 }
 
-router.get('/directory', async (req, res) => {
+router.get('/directory', async (req, res, next) => {
   // CORS via middleware cors() global — JANGAN set ACAO manual di sini.
   // Cache-Control publik hanya boleh dipasang pada respons 200 di bawah,
   // supaya 429 / 500 tidak pernah ikut tersimpan di cache CDN.
@@ -583,8 +604,7 @@ router.get('/directory', async (req, res) => {
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=240');
     return res.status(200).json({ success: true, data: { organizations: orgs, categories } });
   } catch (err) {
-    console.error('[directory]', err);
-    return res.status(500).json({ success: false, error: 'Server belum bisa memuat direktori organisasi. Muat ulang halaman sebentar lagi.' });
+    return next(err);
   }
 });
 
@@ -595,7 +615,7 @@ router.get('/directory', async (req, res) => {
 // src/utils/api/sponsorshipApi.ts (row.event_proposals: {id, file_url,
 // file_name, mime_type} | null). Server mengembalikan row mentah
 // snake_case; tanpa PII pic/phone.
-router.get('/sponsor/events', async (req, res) => {
+router.get('/sponsor/events', async (req, res, next) => {
   // 60 req / mnt per IP (baca publik — longgar).
   if (!enforceRateLimit(req, res, 'sponsor-events', 60, 60_000)) return;
 
@@ -621,8 +641,7 @@ router.get('/sponsor/events', async (req, res) => {
     );
     return res.status(200).json({ success: true, data: rows });
   } catch (err) {
-    console.error('[sponsor/events]', err);
-    return res.status(500).json({ success: false, error: 'Server belum bisa memuat daftar event. Muat ulang halaman sebentar lagi.' });
+    return next(err);
   }
 });
 
@@ -672,7 +691,7 @@ const sponsorLeadSchema = z.object({
 // ACAO '*' manual + credentials:'include' ditolak browser (bug fix sama
 // dengan /registrations di atas).
 
-router.post('/sponsor-leads', async (req, res) => {
+router.post('/sponsor-leads', async (req, res, next) => {
   // 10 submit / 15 mnt per IP.
   if (!enforceRateLimit(req, res, 'sponsor-lead', 10, 15 * 60 * 1000)) return;
 
@@ -731,7 +750,7 @@ router.post('/sponsor-leads', async (req, res) => {
       // FK event_id tidak ada.
       return res.status(400).json({ success: false, error: 'Event yang dipilih tidak ada atau sudah dihapus. Pilih ulang event dari daftar.' });
     }
-    return res.status(500).json({ success: false, error: 'Server belum bisa menyimpan pengajuan sponsor. Coba lagi, atau hubungi tim kami bila tetap gagal.' });
+    return next(err);
   }
 });
 
@@ -1110,7 +1129,7 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
   // tanpa henti — 10 sync per 15 menit cukup untuk pembaruan rutin.
   if (!enforceRateLimit(req, res, 'instagram-sync', 10, 15 * 60 * 1000)) return;
   next();
-}, async (req, res) => {
+}, async (req, res, next) => {
   const { urls } = req.body || {};
   if (!urls || !Array.isArray(urls) || urls.length === 0) {
     return res.status(400).json({ success: false, error: 'Daftar tautan Instagram belum diisi. Masukkan minimal satu tautan lalu sinkronkan.' });
@@ -1221,8 +1240,7 @@ router.post('/instagram-sync', requireRole(['superadmin', 'admin']), (req, res, 
 
     return res.json({ success: true, data: { synced: cachedPosts.length, posts: cachedPosts } });
   } catch (err) {
-    console.error('[instagram-sync]', err?.code ? `${err.code}: ${err.message}` : (err?.message || String(err)));
-    return res.status(500).json({ success: false, error: 'Sinkronisasi Instagram terganggu. Coba lagi, atau cek log server untuk detailnya.' });
+    return next(err);
   }
 });
 

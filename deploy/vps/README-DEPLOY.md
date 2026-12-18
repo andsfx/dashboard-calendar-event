@@ -135,8 +135,17 @@ npm run build   # menghasilkan dist/ yang di-mount nginx
 > # unduh + verifikasi ke .deploy/dist-sync (dry run; exit != 0 bila ada aset hilang)
 > node deploy/vps/sync-dist-from-live.mjs
 > # kirim & tulis in-place di VPS (jangan ganti inode direktori — nginx menahan mount lama)
-> node deploy/vps/sync-dist-from-live.mjs --apply --ssh root@100.69.24.32 --remote-dist /opt/metmal/dist
+> node deploy/vps/sync-dist-from-live.mjs --apply --ssh root@100.69.24.32 --remote-dist /opt/metmal/dist --ignore assets/letter-studio-backup.json
 > ```
+>
+> `--ignore <glob>` (boleh diulang) hanya untuk referensi yang **bukan aset
+> jaringan** tetapi terdeteksi crawler dari string di bundle.
+> `assets/letter-studio-backup.json` adalah kasus yang ada: itu nama unduhan
+> yang dibuat klien (`src/lib/letterStudio/backup.ts`, `downloadBlob(...)`),
+> tidak pernah di-fetch browser, jadi selalu 404 di www. Tanpa flag itu gerbang
+> skrip gagal dengan `HTTP 404 assets/letter-studio-backup.json` — jangan
+> melonggarkan `ASSET_EXT` untuk itu; aset sungguhan yang hilang harus tetap
+> memblokir deploy.
 >
 > Cara paling aman: biarkan Git auto-deploy Vercel selesai lebih dulu, baru
 > sinkronkan VPS dari `www` yang sudah live. (Commit yang hanya menyentuh

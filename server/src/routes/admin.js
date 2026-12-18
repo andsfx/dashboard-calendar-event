@@ -393,8 +393,22 @@ async function switchAction(action, req) {
 
     case 'deleteEvent': {
       if (!body.id) return { success: false, error: 'Event belum terpilih. Pilih dulu eventnya lalu ulangi aksinya.' };
-      const { rowCount } = await db.query('DELETE FROM events WHERE id = $1', [body.id]);
-      if (!rowCount) return { success: false, error: 'Event ini tidak ada atau sudah dihapus. Muat ulang daftar event.' };
+      // Baris DB dulu, objek R2 sesudah sukses: kalau DELETE gagal, file tidak
+      // boleh sudah hilang dari storage. event_photos.event_id tidak ber-FK,
+      // jadi baris foto milik event ini harus dihapus eksplisit agar tidak yatim.
+      const outcome = await db.withTransaction(async (client) => {
+        const { rows: photos } = await client.query(
+          'SELECT url FROM event_photos WHERE event_id = $1',
+          [body.id],
+        );
+        await client.query('DELETE FROM event_photos WHERE event_id = $1', [body.id]);
+        const deleted = await client.query('DELETE FROM events WHERE id = $1', [body.id]);
+        return { photos, deleted: deleted?.rowCount };
+      });
+      if (!outcome.deleted) return { success: false, error: 'Event ini tidak ada atau sudah dihapus. Muat ulang daftar event.' };
+      if (outcome.photos.length > 0) {
+        await Promise.all(outcome.photos.map((p) => deleteR2File(p.url)));
+      }
       logActivity(auth.user, 'delete_event', 'event', body.id, null, req);
       return { success: true };
     }
@@ -1657,8 +1671,15 @@ async function switchAction(action, req) {
       if ((linked[0]?.total || 0) > 0) {
         return { success: false, error: 'Pameran ini masih menautkan event aktivasi. Lepas tautannya dulu, baru hapus pameran.' };
       }
+      // Simpan cover dulu untuk dibersihkan dari R2 setelah baris terhapus.
+      const { rows: coverRows } = await db.query(
+        'SELECT cover_image_url FROM exhibitions WHERE id = $1',
+        [body.id],
+      );
       const { rowCount } = await db.query('DELETE FROM exhibitions WHERE id = $1', [body.id]);
       if (!rowCount) return { success: false, error: 'Pameran ini tidak ada atau sudah dihapus. Muat ulang daftar pameran.' };
+      const coverUrl = coverRows[0]?.cover_image_url;
+      if (coverUrl) await deleteR2File(coverUrl);
       logActivity(auth.user, 'delete_exhibition', 'exhibition', body.id, null, req);
       return { success: true };
     }
@@ -2109,6 +2130,20 @@ async function switchAction(action, req) {
       if (!isAiEnabled()) {
         // Tidak dikonfigurasi = bukan error; klien menyembunyikan blok ringkasan.
         return { success: true, enabled: false, summary: null };
+      }
+
+      // Kuota harian per user: API AI berbayar per panggilan. Dihitung dari
+      // activity_logs (sudah dicatat di bawah), bukan state di memori, supaya
+      // tetap berlaku setelah container restart.
+      const DAILY_AI_LIMIT = 50;
+      const { rows: quotaRows } = await db.query(
+        `SELECT COUNT(*)::int AS used FROM activity_logs
+          WHERE user_id = $1 AND action = 'insight_narrative'
+            AND created_at >= date_trunc('day', NOW())`,
+        [auth.user?.id || null],
+      );
+      if ((quotaRows[0]?.used || 0) >= DAILY_AI_LIMIT) {
+        return { success: false, error: `Kuota ringkasan AI hari ini sudah habis (${DAILY_AI_LIMIT} panggilan). Coba lagi besok.` };
       }
 
       const result = await generateInsightNarrative(body.insights);

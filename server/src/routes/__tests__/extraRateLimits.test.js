@@ -87,7 +87,13 @@ async function dispatch(path, method, body) {
   const chain = layer.route.stack.map((s) => s.handle);
   let i = 0;
   const step = (err) => {
-    if (err) return settle.reject(err);
+    if (err) {
+      // Emulasi error handler pusat (server/src/index.js): route kini menyerahkan
+      // kegagalan DB ke `next(err)`, jadi harness harus meneruskannya seperti Express.
+      const status = err?.code === 'DB_UNAVAILABLE' ? 503 : 500;
+      res.status(status).json({ success: false, error: 'Terjadi kesalahan server. Coba lagi.' });
+      return settle.resolve();
+    }
     const fn = chain[i++];
     if (!fn) return settle.resolve();
     const out = fn(req, res, step);
