@@ -336,15 +336,22 @@ export function CommunityRegistrationDetailModal({ isOpen, onClose, registration
               <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--wf-ink-muted)]">
                 <FileText className="h-3 w-3" /> Lampiran Proposal
               </p>
-              <a
-                href={registration.proposalFileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex max-w-full items-center gap-2 text-sm font-semibold text-[var(--wf-accent)] hover:underline"
-              >
-                <ExternalLink className="h-4 w-4 shrink-0" />
-                <span className="truncate">{registration.proposalFileName || 'Buka file proposal'}</span>
-              </a>
+              {/^https?:\/\//i.test(registration.proposalFileUrl.trim()) || registration.proposalFileUrl.trim().startsWith('/') ? (
+                <a
+                  href={registration.proposalFileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex max-w-full items-center gap-2 text-sm font-semibold text-[var(--wf-accent)] hover:underline"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{registration.proposalFileName || 'Buka file proposal'}</span>
+                </a>
+              ) : (
+                <span className="inline-flex max-w-full items-center gap-2 text-sm text-[var(--wf-ink-muted)]">
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{registration.proposalFileName || 'Lampiran proposal'} (Disamarkan)</span>
+                </span>
+              )}
             </div>
           )}
 

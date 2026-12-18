@@ -55,21 +55,25 @@ export function CommunityNews() {
 
   useEffect(() => loadArticles(), [loadArticles]);
 
+  if (isLoading) {
+    return (
+      <section id="news" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
+        <SkeletonNews />
+      </section>
+    );
+  }
+
   return (
-    <RevealSection id="news" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6"
-      skeleton={<SkeletonNews />}
-      isLoading={isLoading}
-      refreshKey={`${articles.length}:${loadError}`}
-    >
+    <section id="news" className="scroll-mt-28 border-b border-[var(--wf-rule)] bg-[var(--wf-board)] px-4 py-[clamp(64px,7.5vw,112px)] sm:px-6">
       <div className="mx-auto max-w-7xl">
-        <div className="max-w-2xl">
+        <RevealSection as="div" className="max-w-2xl" refreshKey={`${articles.length}:${loadError}`}>
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[var(--wf-ink)]">
             Kabar terbaru dari Metmal Bekasi
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
             Info kegiatan mall, komunitas, hingga program tenant Metmal Bekasi.
           </p>
-        </div>
+        </RevealSection>
 
         {articles.length > 0 && (
           <div className="mt-10 sm:mt-14">
@@ -151,6 +155,6 @@ export function CommunityNews() {
           </div>
         )}
       </div>
-    </RevealSection>
+    </section>
   );
 }

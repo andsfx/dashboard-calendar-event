@@ -52,4 +52,19 @@ describe('useSiteSettingsHandlers — kegagalan muat', () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(showToast).not.toHaveBeenCalled();
   });
+
+  it('kegagalan fetchEventAreas mengekspos loadError dan memanggil toast sekali (P1-19)', async () => {
+    const domainApi = await import('../../utils/domainApi');
+    vi.mocked(domainApi.fetchSiteSettings).mockResolvedValueOnce([] as never);
+    vi.mocked(domainApi.fetchSiteSettings).mockResolvedValueOnce('' as never);
+    vi.mocked(domainApi.fetchAlbums).mockResolvedValueOnce([]);
+    vi.mocked(domainApi.fetchEventAreas).mockRejectedValueOnce(new Error('areas gagal'));
+
+    const showToast = vi.fn();
+    const { result } = renderHook(() =>
+      useSiteSettingsHandlers({ showToast, logout: vi.fn(), showLoadErrors: true }),
+    );
+    await waitFor(() => expect(result.current.loadError).not.toBeNull());
+    expect(showToast).toHaveBeenCalledTimes(1);
+  });
 });

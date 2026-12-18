@@ -213,7 +213,7 @@ export function GalleryAlbumPage({ isDark, onToggleDark }: Props) {
                     data-reveal-item
                     className="public-card ui-focus-ring group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-3xl! border-[var(--wf-rule)]! text-left flex! h-auto gap-0! p-0! whitespace-normal! items-stretch hover:bg-[var(--wf-board)]! active:translate-y-0!"
                   >
-                    <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[var(--wf-rule)]">
+                    <span className="relative block aspect-[4/3] shrink-0 overflow-hidden bg-[var(--wf-rule)]">
                       <img
                         src={gridUrl(photo.url)}
                         alt={photo.caption}
@@ -224,12 +224,12 @@ export function GalleryAlbumPage({ isDark, onToggleDark }: Props) {
                         onError={(e) => { const img = e.currentTarget; img.onerror = null; img.src = photo.url; }}
                       />
                       {/* Scrim on hover only; caption sits below the image (9.F) */}
-                      <div className="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover:bg-black/25" aria-hidden="true" />
-                    </div>
-                    <div className="p-4 sm:p-5">
-                      <p className="break-words text-sm font-semibold leading-relaxed text-[var(--wf-ink)] line-clamp-3">{photo.caption}</p>
-                      {photo.eventDate && <p className="mt-2 text-xs text-[var(--wf-ink-muted)]">{photo.eventDate}</p>}
-                    </div>
+                      <span className="absolute inset-0 block bg-black/0 transition-colors duration-300 group-hover:bg-black/25" aria-hidden="true" />
+                    </span>
+                    <span className="block p-4 sm:p-5">
+                      <span className="block break-words text-sm font-semibold leading-relaxed text-[var(--wf-ink)] line-clamp-3">{photo.caption}</span>
+                      {photo.eventDate && <span className="mt-2 block text-xs text-[var(--wf-ink-muted)]">{photo.eventDate}</span>}
+                    </span>
                   </Button>
                 ))}
               </div>

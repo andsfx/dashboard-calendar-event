@@ -138,7 +138,9 @@ function createPool() {
         try {
           await client.query('ROLLBACK');
         } catch (rollbackErr) {
-          // Transaksi sudah rusak — jangan menutupi error asli.
+          // Transaksi sudah rusak — tandai client agar dibuang dari pool, jangan
+          // dikembalikan dalam state broken = null, tanpa menutupi error asli.
+          broken = broken || rollbackErr;
           console.error('[db] ROLLBACK gagal:', rollbackErr.message);
         }
         if (String(err?.code || '').startsWith('08')) {

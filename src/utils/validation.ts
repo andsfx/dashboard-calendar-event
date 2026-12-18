@@ -78,6 +78,11 @@ export function validateEmail(email: string): ValidationResult {
  * @param phone - Phone number to validate
  * @returns ValidationResult with valid flag and optional error message
  */
+/** Normalisasi nomor telepon: trim + hapus spasi & tanda hubung. */
+export function normalizePhone(phone: string): string {
+  return phone.trim().replace(/[\s-]/g, '');
+}
+
 export function validatePhone(phone: string): ValidationResult {
   // Handle empty/null/undefined
   if (!phone || phone.trim() === '') {
@@ -85,7 +90,7 @@ export function validatePhone(phone: string): ValidationResult {
   }
 
   // Normalize: remove spaces and dashes
-  const normalized = phone.trim().replace(/[\s-]/g, '');
+  const normalized = normalizePhone(phone);
 
   // Check if contains only valid characters
   if (!/^[\+0-9]+$/.test(normalized)) {

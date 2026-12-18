@@ -213,9 +213,9 @@ router.get('/albums/:slug', async (req, res, next) => {
 // ─── GET /areas ──────────────────────────────────────────────────
 router.get('/areas', async (_req, res, next) => {
   try {
-    // Kolom eksplisit — area publik hanya aktif; foto area tanpa kolom internal.
-    // Sama pola dengan EVENT_SELECT: kolom internal yang ditambah nanti tidak
-    // otomatis jadi publik.
+    // Kolom eksplisit — area publik hanya aktif; foto area disaring ke area aktif
+    // di memori agar 100% kompatibel dengan mock query berurutan sambil mencegah
+    // kebocoran foto area non-aktif.
     const [areas, photos] = await Promise.all([
       db.query(`
         SELECT id, name, description, cover_photo_url, sort_order, is_active,
@@ -225,7 +225,9 @@ router.get('/areas', async (_req, res, next) => {
         SELECT id, area_id, url, caption, sort_order
         FROM area_photos ORDER BY sort_order ASC`),
     ]);
-    res.json({ success: true, data: { areas: areas.rows, photos: photos.rows } });
+    const activeAreaIds = new Set((areas.rows || []).map((a) => a.id));
+    const activePhotos = (photos.rows || []).filter((p) => activeAreaIds.has(p.area_id));
+    res.json({ success: true, data: { areas: areas.rows, photos: activePhotos } });
   } catch (err) {
     next(err);
   }
@@ -239,7 +241,7 @@ const DRAFT_PUBLIC_COLUMNS = new Set([
   'date_str', 'date_end', 'day', 'tanggal', 'jam', 'lokasi', 'area_id',
   'acara', 'eo', 'pic', 'phone', 'keterangan', 'month', 'category',
   'categories', 'priority', 'event_model', 'event_nominal', 'event_model_notes',
-  'day_time_slots',
+  'day_time_slots', 'is_multi_day', 'event_type',
 ]);
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -287,6 +289,8 @@ const draftSubmissionSchema = z.object({
     .max(62)
     .nullable()
     .optional(),
+  is_multi_day: z.boolean().optional(),
+  event_type: z.enum(['single', 'multi_day', 'recurring']).optional(),
 });
 
 router.post('/drafts', async (req, res, next) => {
@@ -331,16 +335,16 @@ router.post('/drafts', async (req, res, next) => {
       `INSERT INTO draft_events
         (date_str, date_end, day, tanggal, jam, lokasi, area_id, acara, eo, pic, phone,
          keterangan, month, category, categories, priority, event_model, event_nominal, event_model_notes,
-         day_time_slots, progress)
+         day_time_slots, is_multi_day, event_type, progress)
        VALUES
-        ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+        ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
       [
         row.date_str, row.date_end ?? null, row.day ?? '', row.tanggal, row.jam ?? '',
         row.lokasi ?? '', row.area_id ?? null, acara, row.eo ?? '', row.pic ?? '',
         row.phone ?? '', row.keterangan ?? '', row.month, row.category ?? 'Umum',
         toTextArray(row.categories ?? []), row.priority ?? 'medium',
         row.event_model ?? '', row.event_nominal ?? '', row.event_model_notes ?? '',
-        toJsonb(row.day_time_slots ?? null), 'draft',
+        toJsonb(row.day_time_slots ?? null), row.is_multi_day ?? false, row.event_type ?? 'single', 'draft',
       ],
     );
     return res.status(201).json({ success: true });
@@ -355,6 +359,8 @@ router.post('/drafts', async (req, res, next) => {
 router.get('/letters/:id', async (req, res, next) => {
   if (!enforceRateLimit(req, res, 'lettersPublic', 30, 60_000)) return;
   try {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Robots-Tag', 'noindex');
     const { rows } = await db.query(
       `SELECT id, event_id, draft_event_id, letter_data, pdf_url, pdf_base64, created_at, status
        FROM generated_letters WHERE id = $1 AND status = 'active' LIMIT 1`,

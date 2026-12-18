@@ -28,6 +28,22 @@ vi.mock('../../db.js', () => ({
   },
 }));
 
+const r2Mocks = vi.hoisted(() => ({
+  deleteR2File: vi.fn(async () => {}),
+  headR2File: vi.fn(async () => ({ ok: true, contentLength: 1024 })),
+  verifyMimeMagicBytes: vi.fn(async () => ({ ok: true })),
+}));
+
+vi.mock('../../r2.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    deleteR2File: (...args) => r2Mocks.deleteR2File(...args),
+    headR2File: (...args) => r2Mocks.headR2File(...args),
+    verifyMimeMagicBytes: (...args) => r2Mocks.verifyMimeMagicBytes(...args),
+  };
+});
+
 const ROLE = { current: 'admin' };
 vi.mock('../../auth.js', async (importOriginal) => {
   const actual = await importOriginal();
@@ -78,6 +94,9 @@ async function callAction(paramsAction, bodyAction, extra = {}) {
 beforeEach(() => {
   dbState.rows = [];
   dbState.queries = [];
+  r2Mocks.deleteR2File.mockClear();
+  r2Mocks.headR2File.mockClear();
+  r2Mocks.verifyMimeMagicBytes.mockClear();
 });
 
 describe('F-02 — listLetters untuk demo', () => {
@@ -128,5 +147,40 @@ describe('F-12 — guard published pada aksi draft', () => {
     await callAction('deleteDraft', 'deleteDraft', { id: 'drf_1' });
     const q = dbState.queries.find((x) => /UPDATE draft_events SET progress = 'cancel'/i.test(x.sql));
     expect(q?.sql).toContain('published IS NOT TRUE');
+  });
+});
+
+describe('P0-2 — nama aksi prototype tidak menjatuhkan proses Express', () => {
+  it.each(['toString', 'constructor', 'valueOf', 'hasOwnProperty'])('menolak aksi %s secara bersih tanpa melempar TypeError', async (action) => {
+    const { status, body } = await callAction(action, action);
+    expect(status).toBe(200);
+    expect(body.success).toBe(false);
+    expect(String(body.error || '')).toMatch(/Aksi tidak dikenal/i);
+  });
+});
+
+describe('P0-4 — penghapusan & verifikasi media R2 di admin tidak menerima URL arbitrer', () => {
+  it('deleteEventPhoto menolak ID tak ada tanpa menghapus body.url dari R2', async () => {
+    dbState.rows = [];
+    const { body } = await callAction('deleteEventPhoto', 'deleteEventPhoto', {
+      id: 'foto-hantu',
+      url: 'events/rahasia.jpg',
+    });
+    expect(body.success).toBe(false);
+    expect(r2Mocks.deleteR2File).not.toHaveBeenCalled();
+  });
+
+  it('setEventProposal menolak fileUrl di luar proposals/ tanpa menyentuh atau menghapus R2', async () => {
+    const { status, body } = await callAction('setEventProposal', 'setEventProposal', {
+      eventId: 'evt_1',
+      fileUrl: 'https://cdn.example/events/poster-orang-lain.jpg',
+      fileName: 'x.pdf',
+      mimeType: 'application/pdf',
+    });
+    expect(status).toBe(400);
+    expect(body.success).toBe(false);
+    expect(r2Mocks.headR2File).not.toHaveBeenCalled();
+    expect(r2Mocks.verifyMimeMagicBytes).not.toHaveBeenCalled();
+    expect(r2Mocks.deleteR2File).not.toHaveBeenCalled();
   });
 });

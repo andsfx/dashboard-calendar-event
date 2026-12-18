@@ -116,4 +116,9 @@ describe('EventSubmissionPage', () => {
       expect(screen.getByText(/Gagal mengirim pengajuan/i)).toBeInTheDocument();
     });
   });
+
+  it('batas maxLength EO = 100 selaras dengan server (P1-14)', () => {
+    renderPage();
+    expect(screen.getByLabelText(/Nama organisasi \/ EO/)).toHaveAttribute('maxlength', '100');
+  });
 });

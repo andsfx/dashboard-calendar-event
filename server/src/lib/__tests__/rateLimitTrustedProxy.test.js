@@ -11,7 +11,13 @@
  * @vitest-environment node
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { clientIp } from '../rateLimit.js';
+import {
+  clientIp,
+  enforceRateLimit,
+  MAX_RATE_LIMIT_BUCKETS,
+  rateLimitBucketCountForTests,
+  resetRateLimitBucketsForTests,
+} from '../rateLimit.js';
 
 const COMPOSE_PROXY = '172.19.0.5';
 
@@ -68,5 +74,34 @@ describe('clientIp — X-Real-IP hanya dari proxy tepercaya', () => {
   it('null-safe: req kosong tetap "unknown"', () => {
     expect(clientIp(null)).toBe('unknown');
     expect(clientIp({})).toBe('unknown');
+  });
+});
+
+describe('enforceRateLimit — hard cap memori & eviksi FIFO (P1-1)', () => {
+  afterEach(() => {
+    resetRateLimitBucketsForTests?.();
+  });
+
+  it('tidak melebihi MAX_RATE_LIMIT_BUCKETS saat dibanjiri IP unik aktif dalam 1 jendela', () => {
+    resetRateLimitBucketsForTests();
+    const res = {
+      statusCode: 200,
+      setHeader() { return this; },
+      status(c) { this.statusCode = c; return this; },
+      json() { return this; },
+    };
+    const total = MAX_RATE_LIMIT_BUCKETS + 250;
+    for (let i = 0; i < total; i++) {
+      const a = (i >> 8) & 255;
+      const b = i & 255;
+      enforceRateLimit(
+        { headers: {}, ip: `10.1.${a}.${b}`, socket: { remoteAddress: `10.1.${a}.${b}` } },
+        res,
+        'flood-test',
+        60,
+        15 * 60 * 1000,
+      );
+    }
+    expect(rateLimitBucketCountForTests()).toBeLessThanOrEqual(MAX_RATE_LIMIT_BUCKETS);
   });
 });

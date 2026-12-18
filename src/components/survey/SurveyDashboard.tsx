@@ -95,14 +95,21 @@ export function SurveyDashboard({ events, readOnly = false, canExport = false }:
 
   useEffect(() => { fetchStats(); }, [fetchStats]);
 
+  const surveyableIdsKey = useMemo(
+    () => events
+      .filter(e => e.status === 'past' || e.status === 'ongoing')
+      .map(e => e.id)
+      .sort()
+      .join(','),
+    [events],
+  );
+
   // ─── Hidrasi status discoverability per event (GET /survey/config) ──
   // `has_config=false` berarti event belum pernah diatur admin → CTA tetap
   // tampil seperti perilaku lama. Kegagalan fetch tidak menulis status palsu:
   // baris dibiarkan undefined supaya tetap dianggap "tampil".
   useEffect(() => {
-    const surveyableIds = events
-      .filter(e => e.status === 'past' || e.status === 'ongoing')
-      .map(e => e.id);
+    const surveyableIds = surveyableIdsKey ? surveyableIdsKey.split(',') : [];
     if (surveyableIds.length === 0) return;
 
     let cancelled = false;
@@ -141,7 +148,7 @@ export function SurveyDashboard({ events, readOnly = false, canExport = false }:
       });
     })();
     return () => { cancelled = true; };
-  }, [events]);
+  }, [surveyableIdsKey]);
 
   const handleExport = useCallback(async (eventId: string) => {
     setActionError('');

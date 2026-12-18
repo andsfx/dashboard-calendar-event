@@ -199,20 +199,20 @@ export function EventTable({ events, isAdmin, areas, onEdit, onDelete, onToggleV
                   aria-label={`Lihat detail ${ev.acara}`}
                   className="flex! flex-col! items-stretch! justify-start! h-auto! w-full! gap-0! rounded-lg border-0! p-0! cursor-pointer text-left! whitespace-normal! font-normal! hover:bg-transparent! dark:hover:bg-transparent! ui-focus-ring focus-visible:ring-0 active:translate-y-0!"
                 >
-                  <div className="mb-2 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold ui-text-strong">{ev.acara}</p>
+                  <span className="mb-2 flex items-start justify-between gap-3">
+                    <span className="block min-w-0">
+                      <span className="block font-semibold ui-text-strong">{ev.acara}</span>
                       {ev.keterangan && (
-                        <p className="mt-0.5 line-clamp-2 text-xs text-[var(--wf-ink-muted)]">{ev.keterangan}</p>
+                        <span className="mt-0.5 block line-clamp-2 text-xs text-[var(--wf-ink-muted)]">{ev.keterangan}</span>
                       )}
-                    </div>
-                    <div className="flex items-center gap-1.5">
+                    </span>
+                    <span className="flex items-center gap-1.5">
                       <StatusBadge status={ev.status} />
                       {isRecurringEvent(ev) && <span className="inline-flex items-center rounded-full bg-[var(--wf-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--wf-accent)]">Reguler</span>}
-                    </div>
-                  </div>
+                    </span>
+                  </span>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex flex-wrap items-center gap-2">
                     <CategoryBadges categories={ev.categories} maxVisible={2} />
                     {isAdmin && <PriorityBadge priority={ev.priority} />}
                     {isAdmin && (() => {
@@ -223,20 +223,20 @@ export function EventTable({ events, isAdmin, areas, onEdit, onDelete, onToggleV
                         </span>
                       ) : null;
                     })()}
-                  </div>
+                  </span>
 
-                   <div className="mt-3 space-y-1.5 text-xs text-[var(--wf-ink-muted)]">
-                     <div className="flex items-center gap-1.5">
+                   <span className="mt-3 block space-y-1.5 text-xs text-[var(--wf-ink-muted)]">
+                     <span className="flex items-center gap-1.5">
                        <Clock className="size-3.5 shrink-0 text-[var(--wf-ink-muted)]" />
                        <span>{isMultiDayEvent(ev) ? formatDateRange(ev.dateStr, ev.dateEnd) : `${ev.day}, ${ev.tanggal}`}</span>
                        {(isMultiDayEvent(ev) ? getMultiDayJamDisplay(ev) : ev.jam) && <span className="text-[var(--wf-ink-muted)]">· {isMultiDayEvent(ev) ? getMultiDayJamDisplay(ev) : ev.jam}</span>}
-                     </div>
-                    <div className="flex items-center gap-1.5">
+                     </span>
+                    <span className="flex items-center gap-1.5">
                       <MapPin className="size-3.5 shrink-0 text-[var(--wf-ink-muted)]" />
                       <span className="line-clamp-2">{ev.lokasi || '-'}</span>
-                    </div>
-                    {ev.eo && <p className="text-[var(--wf-ink-muted)]">{isAdmin ? 'EO' : 'Penyelenggara'}: {ev.eo}</p>}
-                  </div>
+                    </span>
+                    {ev.eo && <span className="block text-[var(--wf-ink-muted)]">{isAdmin ? 'EO' : 'Penyelenggara'}: {ev.eo}</span>}
+                  </span>
                    </Button>
 
                 {/* `grid-cols-2`: empat tombol (Detail/Sembunyikan/Ubah/Hapus)

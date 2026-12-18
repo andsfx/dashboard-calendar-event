@@ -9,6 +9,7 @@ import { downloadLetterPdf } from '../utils/letterPdfExport';
 import { downloadSikPdf } from '../utils/sikPdfExport';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { Button } from '../components/shadcn/button';
+import { toSafeHttpUrl } from '../utils/safeUrl';
 
 interface Props {
   isDark: boolean;
@@ -98,6 +99,12 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
   if (error || !letter) {
     return (
       <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
+        <a
+          href="#konten-utama"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
+        >
+          Langsung ke konten
+        </a>
         <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} />
         <main id="konten-utama" tabIndex={-1} className="public-main public-main--document flex justify-center outline-none">
           <div role="alert" className="public-card mt-12 max-w-md p-6 text-center">
@@ -112,7 +119,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
               type="button"
               variant="ghost"
               onClick={() => navigate('/')}
-              className="ui-btn-primary ui-focus-ring mx-auto flex h-auto items-center gap-2 rounded-full border-0 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--wf-accent-hover)] active:translate-y-0!"
+              className="ui-btn-primary ui-focus-ring mx-auto flex h-auto items-center gap-2 rounded-full border-0 px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)] active:translate-y-0!"
             >
               <ArrowLeft size={16} aria-hidden />
               Kembali ke beranda
@@ -123,12 +130,19 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
     );
   }
 
-  const pdfSrc = letter.pdfBase64 
+  const safePdfUrl = toSafeHttpUrl(letter.pdfUrl);
+  const pdfSrc = letter.pdfBase64
     ? `data:application/pdf;base64,${letter.pdfBase64}`
-    : letter.pdfUrl;
+    : safePdfUrl;
 
   return (
     <div className="public-page min-h-screen bg-[var(--wf-page)] text-[var(--wf-ink)]">
+      <a
+        href="#konten-utama"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--wf-accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--wf-accent-ink)]"
+      >
+        Langsung ke konten
+      </a>
       <PublicSiteHeader
         isDark={isDark}
         onToggleDark={onToggleDark}
@@ -186,7 +200,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
               type="button"
               variant="ghost"
               onClick={handleDownload}
-              className="ui-btn-primary ui-focus-ring mx-auto mt-4 flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--wf-page)] flex! h-auto border-0 rounded-full! active:translate-y-0!"
+              className="ui-btn-primary ui-focus-ring mx-auto mt-4 flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition hover:bg-[var(--wf-accent-hover)] flex! h-auto border-0 rounded-full! active:translate-y-0!"
             >
               <Download size={16} aria-hidden />
               Buat dan unduh PDF

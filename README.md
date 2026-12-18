@@ -27,49 +27,49 @@ Aplikasi dashboard untuk mengelola, memantau, dan mempublikasikan jadwal event d
 
 | Hero | Jadwal Terdekat |
 |---|---|
-| ![Community Hub Hero](./public/screenshots/landing-hero.png) | ![Upcoming Events](./public/screenshots/landing-upcoming-events.png) |
+| ![Community Hub Hero](./docs/screenshots/landing-hero.png) | ![Upcoming Events](./docs/screenshots/landing-upcoming-events.png) |
 
 #### Foto Area Event — Lightbox Galeri
 
 Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, tutup dengan `Esc`).
 
-![Foto Area Lightbox](./public/screenshots/landing-foto-area-lightbox.png)
+![Foto Area Lightbox](./docs/screenshots/landing-foto-area-lightbox.png)
 
 ### Halaman Publik
 
 | Jadwal Event (`/events`) | Detail Event (`/events/:id`) |
 |---|---|
-| ![Jadwal Event](./public/screenshots/public-events.png) | ![Detail Event](./public/screenshots/public-event-detail.png) |
+| ![Jadwal Event](./docs/screenshots/public-events.png) | ![Detail Event](./docs/screenshots/public-event-detail.png) |
 
 | Galeri (`/gallery`) | Direktori Komunitas (`/community`) |
 |---|---|
-| ![Galeri](./public/screenshots/public-gallery.png) | ![Komunitas](./public/screenshots/public-community.png) |
+| ![Galeri](./docs/screenshots/public-gallery.png) | ![Komunitas](./docs/screenshots/public-community.png) |
 
 | Direktori Tenant (`/tenants`) | Pameran & Aktivasi (`/pameran`) |
 |---|---|
-| ![Tenant](./public/screenshots/public-tenants.png) | ![Pameran](./public/screenshots/public-pameran.png) |
+| ![Tenant](./docs/screenshots/public-tenants.png) | ![Pameran](./docs/screenshots/public-pameran.png) |
 
 | Berita (`/news`) | Sponsorship (`/sponsor`) |
 |---|---|
-| ![Berita](./public/screenshots/public-news.png) | ![Sponsor](./public/screenshots/public-sponsor.png) |
+| ![Berita](./docs/screenshots/public-news.png) | ![Sponsor](./docs/screenshots/public-sponsor.png) |
 
 | Pendaftaran Komunitas (`/daftar`) | Pengajuan Event (`/ajukan-event`) |
 |---|---|
-| ![Daftar](./public/screenshots/public-register.png) | ![Ajukan Event](./public/screenshots/public-ajukan-event.png) |
+| ![Daftar](./docs/screenshots/public-register.png) | ![Ajukan Event](./docs/screenshots/public-ajukan-event.png) |
 
 | Dokumentasi (`/docs`) | |
 |---|---|
-| ![Dokumentasi](./public/screenshots/public-docs.png) | |
+| ![Dokumentasi](./docs/screenshots/public-docs.png) | |
 
 ### Survey & Evaluasi (Publik)
 
 | Survey Kepuasan (`/survey/:eventId`) | Evaluasi Tenant — Pilih Event (`/tenant-survey`) |
 |---|---|
-| ![Survey Kepuasan](./public/screenshots/public-survey-form.png) | ![Evaluasi Tenant Picker](./public/screenshots/public-tenant-survey-picker.png) |
+| ![Survey Kepuasan](./docs/screenshots/public-survey-form.png) | ![Evaluasi Tenant Picker](./docs/screenshots/public-tenant-survey-picker.png) |
 
 | Form Evaluasi Tenant (`/tenant-survey/:eventId`) | |
 |---|---|
-| ![Form Evaluasi Tenant](./public/screenshots/public-tenant-survey-form.png) | |
+| ![Form Evaluasi Tenant](./docs/screenshots/public-tenant-survey-form.png) | |
 
 ### Dashboard Admin
 
@@ -77,57 +77,57 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 
 | Pusat Komando | Analitik |
 |---|---|
-| ![Pusat Komando](./public/screenshots/dashboard-command-center.png) | ![Analitik](./public/screenshots/dashboard-analytics.png) |
+| ![Pusat Komando](./docs/screenshots/dashboard-command-center.png) | ![Analitik](./docs/screenshots/dashboard-analytics.png) |
 
 #### Jadwal Event — 4 Mode Tampilan
 
 | Tabel + Pencarian/Filter | Kalender Bulanan |
 |---|---|
-| ![Tabel & Filter](./public/screenshots/dashboard-search-filter.png) | ![Kalender](./public/screenshots/dashboard-calendar.png) |
+| ![Tabel & Filter](./docs/screenshots/dashboard-search-filter.png) | ![Kalender](./docs/screenshots/dashboard-calendar.png) |
 
 | Kanban (Berlangsung / Mendatang / Selesai) | Timeline |
 |---|---|
-| ![Kanban](./public/screenshots/dashboard-kanban.png) | ![Timeline](./public/screenshots/dashboard-timeline-content.png) |
+| ![Kanban](./docs/screenshots/dashboard-kanban.png) | ![Timeline](./docs/screenshots/dashboard-timeline-content.png) |
 
 #### Kelola Event
 
 | Antrian Draft | Tema Tahunan |
 |---|---|
-| ![Draft](./public/screenshots/dashboard-drafts.png) | ![Tema Tahunan](./public/screenshots/dashboard-themes.png) |
+| ![Draft](./docs/screenshots/dashboard-drafts.png) | ![Tema Tahunan](./docs/screenshots/dashboard-themes.png) |
 
 | Pameran & Aktivasi | |
 |---|---|
-| ![Pameran Admin](./public/screenshots/dashboard-exhibitions.png) | |
+| ![Pameran Admin](./docs/screenshots/dashboard-exhibitions.png) | |
 
 #### Interaksi
 
 | Pendaftaran Community | Survey Kepuasan |
 |---|---|
-| ![Pendaftaran](./public/screenshots/dashboard-registrations.png) | ![Survey](./public/screenshots/dashboard-survey.png) |
+| ![Pendaftaran](./docs/screenshots/dashboard-registrations.png) | ![Survey](./docs/screenshots/dashboard-survey.png) |
 
 | Evaluasi Tenant | Hasil Evaluasi Tenant |
 |---|---|
-| ![Evaluasi Tenant](./public/screenshots/dashboard-tenant-surveys.png) | ![Hasil Evaluasi Tenant](./public/screenshots/dashboard-tenant-survey-results.png) |
+| ![Evaluasi Tenant](./docs/screenshots/dashboard-tenant-surveys.png) | ![Hasil Evaluasi Tenant](./docs/screenshots/dashboard-tenant-survey-results.png) |
 
 #### Sistem
 
 | Manajemen Pengguna | Log Aktivitas |
 |---|---|
-| ![Pengguna](./public/screenshots/dashboard-users.png) | ![Log Aktivitas](./public/screenshots/dashboard-activity-log.png) |
+| ![Pengguna](./docs/screenshots/dashboard-users.png) | ![Log Aktivitas](./docs/screenshots/dashboard-activity-log.png) |
 
 #### Konten
 
 | Halaman Landing | Galeri Album |
 |---|---|
-| ![Halaman Landing](./public/screenshots/dashboard-content-landing.png) | ![Galeri Admin](./public/screenshots/dashboard-gallery-admin.png) |
+| ![Halaman Landing](./docs/screenshots/dashboard-content-landing.png) | ![Galeri Admin](./docs/screenshots/dashboard-gallery-admin.png) |
 
 | Foto Area Event | Buat Surat |
 |---|---|
-| ![Foto Area](./public/screenshots/dashboard-foto-area.png) | ![Buat Surat](./public/screenshots/dashboard-letters.png) |
+| ![Foto Area](./docs/screenshots/dashboard-foto-area.png) | ![Buat Surat](./docs/screenshots/dashboard-letters.png) |
 
 | Berita | Sponsorship |
 |---|---|
-| ![Berita Admin](./public/screenshots/dashboard-news-admin.png) | ![Sponsorship Admin](./public/screenshots/dashboard-sponsorship.png) |
+| ![Berita Admin](./docs/screenshots/dashboard-news-admin.png) | ![Sponsorship Admin](./docs/screenshots/dashboard-sponsorship.png) |
 
 ---
 
@@ -370,8 +370,8 @@ docs/
 ├── prd/            # PRD + domain docs (PRD, SPEC, CONTEXT, PRODUCT, adr/, features/, tickets/)
 ├── research/       # Riset platform/venue
 ├── reports/        # Laporan audit (lokal, tidak di-commit)
-└── agents/         # Panduan alur agent (triage, issue tracker, akses DB VPS)
-public/screenshots/ # Tangkapan layar fitur (README)
+├── agents/         # Panduan alur agent (triage, issue tracker, akses DB VPS)
+└── screenshots/    # Tangkapan layar fitur (README)
 ```
 
 Test colocated di `__tests__/` milik folder masing-masing (`src/components/ui/__tests__/`, dst.).

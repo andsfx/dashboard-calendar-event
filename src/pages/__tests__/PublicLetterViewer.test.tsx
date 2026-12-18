@@ -119,4 +119,21 @@ describe('PublicLetterViewer — dokumen SKE vs SIK', () => {
     await vi.waitFor(() => expect(downloadLetterPdf).toHaveBeenCalled());
     expect(downloadSikPdf).not.toHaveBeenCalled();
   });
+
+  it('menolak pdf_url dengan skema non-http(s) seperti javascript: dan menampilkan fallback', async () => {
+    respondWith({ ...SKE }, { pdf_url: 'javascript:alert(1)' });
+    renderViewer();
+    expect(await screen.findByText('PDF tidak tersedia untuk surat ini.')).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('CTA fallback memakai token kontras --wf-accent-ink dan hover --wf-accent-hover, serta halaman memiliki skip link', async () => {
+    respondWith({ ...SKE });
+    renderViewer();
+    const btn = await screen.findByRole('button', { name: /Buat dan unduh PDF/ });
+    expect(btn.className).not.toContain('hover:bg-[var(--wf-page)]');
+    expect(btn.className).toContain('hover:bg-[var(--wf-accent-hover)]');
+    const skip = screen.getByRole('link', { name: /Langsung ke konten/i });
+    expect(skip).toHaveAttribute('href', '#konten-utama');
+  });
 });

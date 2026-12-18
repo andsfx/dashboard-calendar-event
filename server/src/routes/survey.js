@@ -134,7 +134,7 @@ router.post('/submit', async (req, res, next) => {
     // "hantu" yang tidak bisa dibuka dari dashboard mana pun).
     // Sengaja TIDAK mensyaratkan survey_config aktif: tautan lama yang sudah
     // dibagikan harus tetap bisa diisi.
-    const { rows: eventRows } = await db.query('SELECT id FROM events WHERE id = $1 LIMIT 1', [eventId]);
+    const { rows: eventRows } = await db.query("SELECT id FROM events WHERE id = $1 AND status <> 'draft' LIMIT 1", [eventId]);
     if (!eventRows[0]) {
       return res.status(404).json({ success: false, error: 'Event ini tidak ada atau sudah dihapus. Buka ulang tautan survey dari EO.' });
     }
@@ -227,7 +227,7 @@ router.get('/status', async (req, res, next) => {
   if (!eventId) return res.status(400).json({ success: false, error: 'Event survey belum terpilih.' });
 
   try {
-    const { rows: eventRows } = await db.query('SELECT id FROM events WHERE id = $1 LIMIT 1', [eventId]);
+    const { rows: eventRows } = await db.query("SELECT id FROM events WHERE id = $1 AND status <> 'draft' LIMIT 1", [eventId]);
     if (!eventRows[0]) return res.status(404).json({ success: false, error: 'Event tidak ditemukan.' });
 
     const { rows } = await db.query('SELECT is_active FROM survey_config WHERE event_id = $1 LIMIT 1', [eventId]);
@@ -540,6 +540,7 @@ router.get('/stats', requireRole(SURVEY_READ_ROLES), async (req, res, next) => {
 // Demo TIDAK termasuk (PII mentah tidak bisa disamarkan setelah diunduh) dan
 // `eo_tenant` juga tidak: CSV memuat satu event penuh tanpa batas cakupan.
 router.get('/export', requireRole(SURVEY_EXPORT_ROLES), async (req, res, next) => {
+  if (!enforceRateLimit(req, res, 'survey-export', 30, 15 * 60 * 1000)) return;
   const eventId = String(req.query?.event_id || '').trim();
   if (!eventId) return res.status(400).json({ success: false, error: 'Event survey belum terpilih. Buka ulang halaman dari dashboard.' });
   // Penjaga kedua: kalau daftar role ekspor melebar lagi, EO tetap terkurung
@@ -577,7 +578,8 @@ router.get('/export', requireRole(SURVEY_EXPORT_ROLES), async (req, res, next) =
     }
 
     const csv = csvRows.join('\n');
-    const filename = `survey-${eventId}-${new Date().toISOString().slice(0, 10)}.csv`;
+    const safeEventSlug = String(eventId || 'all').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+    const filename = `survey-${safeEventSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     return res.status(200).send(`\uFEFF${csv}`);

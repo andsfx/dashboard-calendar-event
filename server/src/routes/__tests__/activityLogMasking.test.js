@@ -127,6 +127,24 @@ describe('GET /activity-log — masking PII untuk role demo', () => {
     expect(body.data.total).toBe(1);
   });
 
+  it('menghapus resource_id untuk generated_letter dan r2 pada role demo (cegah pivot ke GET /letters/:id dan bucket R2)', async () => {
+    dbState.rows = [
+      { ...structuredClone(LOG_ROW), id: 'log_ltr', action: 'create_letter', resource_type: 'generated_letter', resource_id: 'ltr_rahasia_123456' },
+      { ...structuredClone(LOG_ROW), id: 'log_r2', action: 'upload_r2_file', resource_type: 'r2', resource_id: 'proposals/1700000000-rahasia.pdf' },
+      { ...structuredClone(LOG_ROW), id: 'log_evt', action: 'update_event', resource_type: 'event', resource_id: 'evt_1' },
+    ];
+
+    const demoRes = await callActivityLog('demo');
+    expect(demoRes.status).toBe(200);
+    expect(demoRes.body.data.logs[0].resource_id).toBeNull();
+    expect(demoRes.body.data.logs[1].resource_id).toBeNull();
+    expect(demoRes.body.data.logs[2].resource_id).toBe('evt_1');
+
+    const staffRes = await callActivityLog('admin');
+    expect(staffRes.body.data.logs[0].resource_id).toBe('ltr_rahasia_123456');
+    expect(staffRes.body.data.logs[1].resource_id).toBe('proposals/1700000000-rahasia.pdf');
+  });
+
   it('staff tetap menerima log utuh (jejak audit lengkap)', async () => {
     const { body } = await callActivityLog('admin');
 

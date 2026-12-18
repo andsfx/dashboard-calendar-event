@@ -17,19 +17,33 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const sdk = vi.hoisted(() => ({ putInputs: [], signedOptions: [] }));
+const sdk = vi.hoisted(() => ({ putInputs: [], signedOptions: [], sentCommands: [], getObjectError: null }));
 
 vi.mock('@aws-sdk/client-s3', () => ({
-  S3Client: class { async send() { return {}; } },
+  S3Client: class {
+    async send(cmd) {
+      sdk.sentCommands.push(cmd);
+      if (cmd?.constructor?.name === 'GetObjectCommand' && sdk.getObjectError) {
+        throw sdk.getObjectError;
+      }
+      return {};
+    }
+  },
   PutObjectCommand: class {
     constructor(input) {
       this.input = input;
       sdk.putInputs.push(input);
     }
   },
-  DeleteObjectCommand: class {},
-  HeadObjectCommand: class {},
-  GetObjectCommand: class {},
+  DeleteObjectCommand: class {
+    constructor(input) { this.input = input; }
+  },
+  HeadObjectCommand: class {
+    constructor(input) { this.input = input; }
+  },
+  GetObjectCommand: class {
+    constructor(input) { this.input = input; }
+  },
 }));
 
 vi.mock('@aws-sdk/s3-request-presigner', () => ({
@@ -44,13 +58,15 @@ process.env.R2_ACCESS_KEY_ID = 'key';
 process.env.R2_SECRET_ACCESS_KEY = 'secret';
 process.env.R2_PUBLIC_URL = 'https://cdn.example';
 
-const { createPresignedUpload } = await import('../r2.js');
+const { createPresignedUpload, deleteR2File, verifyMimeMagicBytes, publicUrlToKey } = await import('../r2.js');
 
 const MAX = 20 * 1024 * 1024;
 
 beforeEach(() => {
   sdk.putInputs.length = 0;
   sdk.signedOptions.length = 0;
+  sdk.sentCommands.length = 0;
+  sdk.getObjectError = null;
 });
 
 describe('createPresignedUpload — batas ukuran ikut ditandatangani', () => {
@@ -112,5 +128,40 @@ describe('createPresignedUpload — batas ukuran ikut ditandatangani', () => {
     expect(sdk.putInputs[0].ContentLength).toBeUndefined();
     expect(sdk.signedOptions[0].signableHeaders.has('content-length')).toBe(false);
     expect(sdk.signedOptions[0].signableHeaders.has('content-type')).toBe(true);
+  });
+});
+
+describe('P0-4 — publicUrlToKey fail-closed & verifyMimeMagicBytes prototype/empty guard', () => {
+  it.each([
+    'https://evil.example/proposals/a.pdf',
+    'https://cdn.example.evil.com/proposals/a.pdf',
+    'proposals/a.pdf',
+    'https://cdn.example/backups/db.sql',
+    'https://cdn.example/proposals/../secret.pdf',
+    'https://cdn.example/proposals/a.pdf?v=1',
+  ])('menolak URL luar/kunci mentah (%s) tanpa memanggil DeleteObjectCommand', async (badUrl) => {
+    expect(publicUrlToKey(badUrl)).toBe('');
+    await deleteR2File(badUrl);
+    expect(sdk.sentCommands).toHaveLength(0);
+  });
+
+  it('menerima URL R2 sah di prefix yang diizinkan', () => {
+    expect(publicUrlToKey('https://cdn.example/proposals/123-file.pdf')).toBe('proposals/123-file.pdf');
+  });
+
+  it('menolak mimeType prototype key ("constructor") tanpa memanggil S3 GetObject', async () => {
+    const res = await verifyMimeMagicBytes('https://cdn.example/proposals/a.pdf', 'constructor');
+    expect(res.ok).toBe(false);
+    expect(sdk.sentCommands).toHaveLength(0);
+  });
+
+  it('menangani file 0-byte (416 InvalidRange) secara bersih tanpa melempar 500', async () => {
+    sdk.getObjectError = Object.assign(new Error('InvalidRange'), {
+      name: 'InvalidRange',
+      $metadata: { httpStatusCode: 416 },
+    });
+    const res = await verifyMimeMagicBytes('https://cdn.example/proposals/empty.pdf', 'application/pdf');
+    expect(res.ok).toBe(false);
+    expect(res.error).toContain('kosong');
   });
 });

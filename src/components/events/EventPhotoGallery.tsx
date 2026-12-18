@@ -164,7 +164,7 @@ export function EventPhotoGallery({ eventId, canUpload = false }: EventPhotoGall
         </div>
         {!!canUpload && (
           <div className="flex gap-1.5">
-            <Label className="flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--wf-accent)] px-2.5 py-1.5 text-[10px] leading-normal font-semibold text-[var(--wf-accent-ink)] hover:bg-[var(--wf-accent)]">
+            <Label className="flex cursor-pointer items-center gap-1 rounded-lg bg-[var(--wf-accent)] px-2.5 py-1.5 text-[10px] leading-normal font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)]">
               <Upload className="h-3 w-3" aria-hidden="true" />
               Upload
               <input

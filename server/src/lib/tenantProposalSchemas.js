@@ -32,7 +32,9 @@ export const tenantEventProposalSchema = z.object({
   unitNumber: z.string().trim().max(50, 'Nomor unit maksimal 50 karakter').optional().default(''),
   tenantCategory: z.string().trim().max(100, 'Kategori tenant maksimal 100 karakter').optional().default(''),
   contactName: z.string().trim().min(3, 'Nama PIC minimal 3 karakter').max(100, 'Nama PIC maksimal 100 karakter'),
-  phone: z.string().trim().regex(PHONE_REGEX, 'Format nomor telepon tidak valid (08xxx / +628xxx)'),
+  phone: z.string().trim()
+    .transform((v) => v.replace(/[\s-]/g, ''))
+    .pipe(z.string().regex(PHONE_REGEX, 'Format nomor telepon tidak valid (08xxx / +628xxx)')),
   email: z.string().trim().max(255, 'Email maksimal 255 karakter')
     .refine((v) => v === '' || EMAIL_REGEX.test(v), 'Format email tidak valid')
     .optional().default(''),

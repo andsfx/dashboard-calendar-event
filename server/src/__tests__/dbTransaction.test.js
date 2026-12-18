@@ -96,4 +96,24 @@ describe('db.withTransaction', () => {
 
     expect(released[0]).toBe(connErr);
   });
+
+  it('menandai client rusak (release dengan rollbackErr) saat ROLLBACK gagal sesudah error non-08xxx (P2-1)', async () => {
+    const appErr = Object.assign(new Error('check violation'), { code: '23514' });
+    const rollbackErr = new Error('rollback socket broken');
+    fakeClient.query.mockImplementationOnce(async (sql) => {
+      clientCalls.push(sql); // BEGIN
+      return { rows: [], rowCount: 0 };
+    }).mockImplementationOnce(async (sql) => {
+      clientCalls.push(sql); // ROLLBACK
+      throw rollbackErr;
+    });
+
+    await expect(db.withTransaction(async () => {
+      throw appErr;
+    })).rejects.toBe(appErr);
+
+    expect(clientCalls).toEqual(['BEGIN', 'ROLLBACK']);
+    expect(fakeClient.release).toHaveBeenCalledTimes(1);
+    expect(released[0]).toBe(rollbackErr);
+  });
 });

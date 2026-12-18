@@ -30,6 +30,7 @@ import {
   deleteR2File,
   headR2File,
   MAX_PROPOSAL_BYTES,
+  publicUrlToKey,
   verifyMimeMagicBytes,
 } from '../r2.js';
 
@@ -39,39 +40,39 @@ const router = Router();
 router.post('/:action', requireRole(ADMIN_READ_ROLES), async (req, res, next) => {
   const action = req.params.action;
 
-  // Role baca-saja (demo, viewer): hanya aksi baca (allowlist di auth.js). Ini
-  // penegakan sesungguhnya — menyembunyikan tombol di UI saja tidak cukup karena
-  // request bisa dikirim langsung ke API.
-  if (!canPerformAdminAction(req.auth?.user?.role, action)) {
-    return res.status(403).json({
-      success: false,
-      error: 'Akun kamu hanya bisa melihat data, tidak bisa mengubah. Minta admin untuk membuka akses tulis.',
-    });
-  }
-
-  // 120 req / menit per IP utk seluruh aksi admin (anti-burst; longgar).
-  if (!enforceRateLimit(req, res, 'admin', 120, 60 * 1000)) return;
-
-  // Narasi AI berbiaya per-panggilan → batas jauh lebih ketat, di scope router
-  // karena helper ini menulis langsung ke `res` (switchAction tidak punya res).
-  if (action === 'getInsightNarrative' && !enforceRateLimit(req, res, 'insight-narrative', 10, 60 * 1000)) return;
-
-  // Aksi dispatch berasal dari URL. Validasi WAJIB memakai aksi yang sama —
-  // `validateAction(req.body)` membaca `body.action`, sehingga klien yang
-  // mengirim aksi lain (atau 'unknown') dulu meloloskan payload mentah.
-  const validated = validateAction({ ...req.body, action });
-  if (!validated.ok) {
-    return res.status(400).json({ success: false, error: validated.error });
-  }
-  req.body = validated.data;
-
   try {
+    // Role baca-saja (demo, viewer): hanya aksi baca (allowlist di auth.js). Ini
+    // penegakan sesungguhnya — menyembunyikan tombol di UI saja tidak cukup karena
+    // request bisa dikirim langsung ke API.
+    if (!canPerformAdminAction(req.auth?.user?.role, action)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Akun kamu hanya bisa melihat data, tidak bisa mengubah. Minta admin untuk membuka akses tulis.',
+      });
+    }
+
+    // 120 req / menit per IP utk seluruh aksi admin (anti-burst; longgar).
+    if (!enforceRateLimit(req, res, 'admin', 120, 60 * 1000)) return;
+
+    // Narasi AI berbiaya per-panggilan → batas jauh lebih ketat, di scope router
+    // karena helper ini menulis langsung ke `res` (switchAction tidak punya res).
+    if (action === 'getInsightNarrative' && !enforceRateLimit(req, res, 'insight-narrative', 10, 60 * 1000)) return;
+
+    // Aksi dispatch berasal dari URL. Validasi WAJIB memakai aksi yang sama —
+    // `validateAction(req.body)` membaca `body.action`, sehingga klien yang
+    // mengirim aksi lain (atau 'unknown') dulu meloloskan payload mentah.
+    const validated = validateAction({ ...req.body, action });
+    if (!validated.ok) {
+      return res.status(400).json({ success: false, error: validated.error });
+    }
+    req.body = validated.data;
+
     const result = await switchAction(action, req);
     if (result === undefined) return; // handler sudah kirim respons
-    // Handler boleh menandai kode HTTP eksplisit (mis. validasi 400). Tanpa
+    // Handler boleh menandai kode HTTP eksplisit (mis. validasi 400 atau 404). Tanpa
     // penanda ini respons tetap 200 + { success: false } seperti biasa.
-    if (result?.status === 400) {
-      return res.status(400).json({ success: false, error: result.error });
+    if (typeof result?.status === 'number' && result.status >= 400) {
+      return res.status(result.status).json({ success: false, error: result.error });
     }
     res.json(result);
   } catch (err) {
@@ -104,7 +105,7 @@ router.post('/:action', requireRole(ADMIN_READ_ROLES), async (req, res, next) =>
     if (inputError) {
       return res.status(inputError.status).json({ success: false, error: inputError.error });
     }
-    console.error(`[admin/${action}]`, err);
+    console.error(`[admin/${action}]`, err?.code ? `${err.code}: ${err.message}` : (err?.message || String(err)));
     // Pesan internal (termasuk teks Postgres) tidak dikirim ke klien.
     res.status(500).json({ success: false, error: 'Server sedang bermasalah saat memproses permintaan. Coba lagi, atau hubungi admin bila berlanjut.' });
   }
@@ -315,7 +316,7 @@ async function switchAction(action, req) {
           return { success: false, error: 'Event ini tidak ada atau sudah dihapus. Muat ulang daftar event.' };
         }
         const effectiveDateStr = 'date_str' in data ? data.date_str : current.date_str;
-        const effectiveDateEnd = 'date_end' in data ? (data.date_end ?? null) : current.date_end;
+        const effectiveDateEnd = 'date_end' in data ? (data.date_end || null) : current.date_end;
         const effectiveAreaId = 'area_id' in data ? (data.area_id ?? null) : current.area_id;
         const conflict = areaConflictPredicate(effectiveAreaId, effectiveDateStr, effectiveDateEnd, body.id);
         if (conflict) {
@@ -500,14 +501,16 @@ async function switchAction(action, req) {
       }
       if (sets.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
       values.push(body.id);
-      await db.query(`UPDATE annual_themes SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      const updRes = await db.query(`UPDATE annual_themes SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      if (updRes?.rowCount === 0) return { status: 404, error: 'Tema ini tidak ada atau sudah dihapus. Muat ulang daftar tema.' };
       logActivity(auth.user, 'update_theme', 'theme', body.id, null, req);
       return { success: true };
     }
 
     case 'deleteTheme': {
       if (!body.id) return { success: false, error: 'Tema belum terpilih. Pilih dulu temanya lalu ulangi aksinya.' };
-      await db.query('DELETE FROM annual_themes WHERE id = $1', [body.id]);
+      const delRes = await db.query('DELETE FROM annual_themes WHERE id = $1', [body.id]);
+      if (delRes?.rowCount === 0) return { status: 404, error: 'Tema ini tidak ada atau sudah dihapus. Muat ulang daftar tema.' };
       logActivity(auth.user, 'delete_theme', 'theme', body.id, null, req);
       return { success: true };
     }
@@ -546,16 +549,17 @@ async function switchAction(action, req) {
       // live sudah tampil sementara draft masih "belum terbit" → klik terbit
       // kedua membuat event duplikat.
       const didPublish = await db.withTransaction(async (client) => {
-        // Kunci baris draft: tidak ada unique index pada events.source_draft_id,
-        // jadi dua permintaan bersamaan harus diserialkan di sini.
+        // Kunci baris draft dan baca kolom terbaru di dalam transaksi agar
+        // edit paralel sebelum FOR UPDATE tidak hilang dari event terbit.
         const { rows: locked } = await client.query(
-          'SELECT published, deleted, progress FROM draft_events WHERE id = $1 FOR UPDATE',
+          'SELECT * FROM draft_events WHERE id = $1 FOR UPDATE',
           [draftId],
         );
         const current = locked[0];
         if (!current || current.published || current.deleted || current.progress !== 'confirm') {
           return false;
         }
+        const liveDraft = { ...draft, ...current };
 
         // Idempotency: event mungkin sudah ada dari percobaan sebelumnya.
         const { rows: existing } = await client.query('SELECT id FROM events WHERE source_draft_id = $1 LIMIT 1', [draftId]);
@@ -563,10 +567,10 @@ async function switchAction(action, req) {
           // Percobaan sebelumnya (atau API lama) bisa membuat event tanpa
           // tautan organisasi. Isi hanya bila masih kosong — jangan menimpa
           // tautan yang sengaja dipindahkan admin.
-          if (draft.organization_id) {
+          if (liveDraft.organization_id) {
             await client.query(
               'UPDATE events SET organization_id = COALESCE(organization_id, $1) WHERE id = $2',
-              [draft.organization_id, existing[0].id],
+              [liveDraft.organization_id, existing[0].id],
             );
           }
         } else {
@@ -583,13 +587,13 @@ async function switchAction(action, req) {
              -- (tanpa langkah "Tautkan ke event" manual).
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'published',$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)`,
             [
-              draft.date_str, draft.date_end, draft.day, draft.tanggal, draft.jam, draft.lokasi,
-              draft.area_id, draft.acara, draft.eo, draft.pic, draft.phone, draft.keterangan,
-              draft.month, draft.category, toTextArray(draft.categories || []), draft.priority,
-              draft.event_model, draft.event_nominal, draft.event_model_notes, draftId,
-              draft.organization_id || null,
-              draft.is_multi_day, toJsonb(draft.day_time_slots),
-              draft.event_type, draft.recurrence_group_id, draft.is_recurring,
+              liveDraft.date_str, liveDraft.date_end, liveDraft.day, liveDraft.tanggal, liveDraft.jam, liveDraft.lokasi,
+              liveDraft.area_id, liveDraft.acara, liveDraft.eo, liveDraft.pic, liveDraft.phone, liveDraft.keterangan,
+              liveDraft.month, liveDraft.category, toTextArray(liveDraft.categories || []), liveDraft.priority,
+              liveDraft.event_model, liveDraft.event_nominal, liveDraft.event_model_notes, draftId,
+              liveDraft.organization_id || null,
+              liveDraft.is_multi_day, toJsonb(liveDraft.day_time_slots),
+              liveDraft.event_type, liveDraft.recurrence_group_id, liveDraft.is_recurring,
             ],
           );
         }
@@ -776,17 +780,18 @@ async function switchAction(action, req) {
       // meninggalkan file yatim setiap kali DELETE gagal, dan di sini
       // sebelumnya R2 dihapus di antara dua DELETE — album yang gagal dihapus
       // jadi rusak permanen (fotonya hilang dari storage, barisnya tetap ada).
-      const photos = await db.withTransaction(async (client) => {
+      const outcome = await db.withTransaction(async (client) => {
         const { rows } = await client.query(
           'SELECT url FROM event_photos WHERE album_id = $1',
           [body.id],
         );
         await client.query('DELETE FROM event_photos WHERE album_id = $1', [body.id]);
-        await client.query('DELETE FROM photo_albums WHERE id = $1', [body.id]);
-        return rows;
+        const delAlbum = await client.query('DELETE FROM photo_albums WHERE id = $1', [body.id]);
+        return { photos: rows, deleted: delAlbum?.rowCount };
       });
-      if (photos.length > 0) {
-        await Promise.all(photos.map((p) => deleteR2File(p.url)));
+      if (outcome.deleted === 0) return { status: 404, error: 'Album ini tidak ada atau sudah dihapus. Muat ulang daftar album.' };
+      if (outcome.photos.length > 0) {
+        await Promise.all(outcome.photos.map((p) => deleteR2File(p.url)));
       }
       logActivity(auth.user, 'delete_album', 'album', body.id, null, req);
       return { success: true };
@@ -794,10 +799,11 @@ async function switchAction(action, req) {
 
     case 'setAlbumCover': {
       if (!body.id) return { success: false, error: 'Album belum terpilih. Pilih dulu albumnya lalu ulangi aksinya.' };
-      await db.query(
+      const coverRes = await db.query(
         'UPDATE photo_albums SET cover_photo_url = $1 WHERE id = $2',
         [body.coverPhotoUrl || '', body.id],
       );
+      if (coverRes?.rowCount === 0) return { status: 404, error: 'Album ini tidak ada atau sudah dihapus. Muat ulang daftar album.' };
       logActivity(auth.user, 'set_album_cover', 'album', body.id, { coverPhotoUrl: body.coverPhotoUrl }, req);
       return { success: true };
     }
@@ -833,7 +839,8 @@ async function switchAction(action, req) {
     case 'deleteAlbumPhoto': {
       if (!body.id) return { success: false, error: 'Foto belum terpilih. Pilih dulu fotonya lalu ulangi aksinya.' };
       const { rows } = await db.query('SELECT url FROM event_photos WHERE id = $1', [body.id]);
-      await db.query('DELETE FROM event_photos WHERE id = $1', [body.id]);
+      const delRes = await db.query('DELETE FROM event_photos WHERE id = $1', [body.id]);
+      if (delRes?.rowCount === 0) return { status: 404, error: 'Foto ini tidak ada atau sudah dihapus. Muat ulang galeri foto.' };
       if (rows[0]?.url) await deleteR2File(rows[0].url);
       logActivity(auth.user, 'delete_album_photo', 'photo', body.id, null, req);
       return { success: true };
@@ -843,7 +850,8 @@ async function switchAction(action, req) {
       const albumId = body.id;
       const eventId = body.eventId;
       if (!albumId || !eventId) return { success: false, error: 'Album atau event belum terpilih. Pilih keduanya lalu ulangi penautannya.' };
-      await db.query('UPDATE photo_albums SET event_id = $1 WHERE id = $2', [eventId, albumId]);
+      const linkRes = await db.query('UPDATE photo_albums SET event_id = $1 WHERE id = $2', [eventId, albumId]);
+      if (linkRes?.rowCount === 0) return { status: 404, error: 'Album ini tidak ada atau sudah dihapus. Muat ulang daftar album.' };
       logActivity(auth.user, 'link_album_event', 'album', albumId, { event_id: eventId }, req);
       return { success: true };
     }
@@ -878,10 +886,11 @@ async function switchAction(action, req) {
 
     case 'deleteEventPhoto': {
       if (!body.id) return { success: false, error: 'Foto belum terpilih. Pilih dulu fotonya lalu ulangi aksinya.' };
-      const { rows } = await db.query('SELECT url FROM event_photos WHERE id = $1', [body.id]);
-      await db.query('DELETE FROM event_photos WHERE id = $1', [body.id]);
-      const url = rows[0]?.url || body.url || '';
-      if (url) await deleteR2File(url);
+      // Hapus baris DB dulu dengan RETURNING agar tidak pernah menghapus objek
+      // R2 dari `body.url` arbitrer saat baris tidak ada atau ID palsu.
+      const { rows } = await db.query('DELETE FROM event_photos WHERE id = $1 RETURNING url', [body.id]);
+      if (!rows[0]) return { success: false, error: 'Foto ini tidak ada atau sudah dihapus. Muat ulang galeri foto.' };
+      if (rows[0].url) await deleteR2File(rows[0].url);
       logActivity(auth.user, 'delete_event_photo', 'photo', body.id, null, req);
       return { success: true };
     }
@@ -959,17 +968,18 @@ async function switchAction(action, req) {
       // Sama seperti deleteAlbum: hapus baris (foto + area) dalam satu
       // transaksi, file R2 hanya setelah commit. area_photos punya FK CASCADE,
       // tapi URL-nya harus dibaca SEBELUM barisnya hilang.
-      const photos = await db.withTransaction(async (client) => {
+      const outcome = await db.withTransaction(async (client) => {
         const { rows } = await client.query(
           'SELECT url FROM area_photos WHERE area_id = $1',
           [body.id],
         );
         await client.query('DELETE FROM area_photos WHERE area_id = $1', [body.id]);
-        await client.query('DELETE FROM event_areas WHERE id = $1', [body.id]);
-        return rows;
+        const delArea = await client.query('DELETE FROM event_areas WHERE id = $1', [body.id]);
+        return { photos: rows, deleted: delArea?.rowCount };
       });
-      if (photos.length > 0) {
-        await Promise.all(photos.map((p) => deleteR2File(p.url)));
+      if (outcome.deleted === 0) return { status: 404, error: 'Area ini tidak ada atau sudah dihapus. Muat ulang daftar area.' };
+      if (outcome.photos.length > 0) {
+        await Promise.all(outcome.photos.map((p) => deleteR2File(p.url)));
       }
       logActivity(auth.user, 'delete_event_area', 'event_area', body.id, null, req);
       return { success: true };
@@ -999,7 +1009,8 @@ async function switchAction(action, req) {
     case 'deleteAreaPhoto': {
       if (!body.id) return { success: false, error: 'Foto belum terpilih. Pilih dulu fotonya lalu ulangi aksinya.' };
       const { rows } = await db.query('SELECT url FROM area_photos WHERE id = $1', [body.id]);
-      await db.query('DELETE FROM area_photos WHERE id = $1', [body.id]);
+      const delRes = await db.query('DELETE FROM area_photos WHERE id = $1', [body.id]);
+      if (delRes?.rowCount === 0) return { status: 404, error: 'Foto area ini tidak ada atau sudah dihapus. Muat ulang foto area.' };
       if (rows[0]?.url) await deleteR2File(rows[0].url);
       logActivity(auth.user, 'delete_area_photo', 'photo', body.id, null, req);
       return { success: true };
@@ -1263,7 +1274,8 @@ async function switchAction(action, req) {
       }
       if (sets.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
       values.push(body.id);
-      await db.query(`UPDATE news_articles SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      const updRes = await db.query(`UPDATE news_articles SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      if (updRes?.rowCount === 0) return { status: 404, error: 'Artikel ini tidak ada atau sudah dihapus. Muat ulang daftar berita.' };
       logActivity(auth.user, 'update_news', 'news', body.id, { fields: Object.keys(data) }, req);
       return { success: true };
     }
@@ -1274,7 +1286,8 @@ async function switchAction(action, req) {
         'SELECT cover_image_url FROM news_articles WHERE id = $1',
         [body.id],
       );
-      await db.query('DELETE FROM news_articles WHERE id = $1', [body.id]);
+      const delRes = await db.query('DELETE FROM news_articles WHERE id = $1', [body.id]);
+      if (delRes?.rowCount === 0) return { status: 404, error: 'Artikel ini tidak ada atau sudah dihapus. Muat ulang daftar berita.' };
       if (rows[0]?.cover_image_url) await deleteR2File(rows[0].cover_image_url);
       logActivity(auth.user, 'delete_news', 'news', body.id, null, req);
       return { success: true };
@@ -1284,6 +1297,13 @@ async function switchAction(action, req) {
     case 'setEventProposal': {
       const { eventId, fileUrl, fileName, mimeType } = body;
       if (!eventId || !fileUrl) return { success: false, error: 'Event atau berkas proposal belum terpilih. Pilih event dan unggah berkasnya dulu.' };
+      // Hanya objek yang benar-benar berada di `${R2_PUBLIC_URL}/proposals/`
+      // yang boleh diverifikasi/dibersihkan di sini — mencegah penyalahgunaan
+      // delete-on-mismatch terhadap kunci bucket atau folder lain.
+      const proposalKey = publicUrlToKey(fileUrl);
+      if (!proposalKey || !proposalKey.startsWith('proposals/')) {
+        return { status: 400, error: 'Berkas proposal harus diunggah ke folder proposals/.' };
+      }
       // m-1 (audit): baca file lama sebelum upsert agar bisa dihapus dari R2.
       const { rows: existingRows } = await db.query(
         'SELECT file_url FROM event_proposals WHERE event_id = $1 LIMIT 1',
@@ -1297,6 +1317,10 @@ async function switchAction(action, req) {
       if (!head.ok) {
         if (head.notFound) return { success: false, error: head.error };
         return { success: false, error: head.error };
+      }
+      if (head.contentLength <= 0) {
+        await deleteR2File(fileUrl);
+        return { success: false, error: 'Berkas proposal kosong. Unggah ulang berkas yang valid.' };
       }
       if (head.contentLength > MAX_PROPOSAL_BYTES) {
         // Bersihkan object yang terlalu besar, tolak referensinya.
@@ -1345,7 +1369,8 @@ async function switchAction(action, req) {
       // m-2/F-24 (audit): hapus baris DB DULU; kegagalan DB tidak boleh
       // menghilangkan file R2 lebih awal. File hanya dihapus best-effort
       // setelah baris benar-benar hilang (pola deleteAlbumPhoto).
-      await db.query('DELETE FROM event_proposals WHERE event_id = $1', [body.eventId]);
+      const delRes = await db.query('DELETE FROM event_proposals WHERE event_id = $1', [body.eventId]);
+      if (delRes?.rowCount === 0) return { status: 404, error: 'Proposal untuk event ini tidak ada atau sudah dihapus.' };
       if (existing?.file_url) {
         try {
           await deleteR2File(existing.file_url);
@@ -1359,21 +1384,24 @@ async function switchAction(action, req) {
 
     case 'updateSponsorLeadStatus': {
       if (!body.id) return { success: false, error: 'Data lead belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' };
+      let updRes;
       if (body.internalNotes !== undefined) {
-        await db.query(
+        updRes = await db.query(
           'UPDATE sponsor_leads SET status = $1, internal_notes = $2 WHERE id = $3',
           [body.status, body.internalNotes === null ? '' : String(body.internalNotes).slice(0, 2000), body.id],
         );
       } else {
-        await db.query('UPDATE sponsor_leads SET status = $1 WHERE id = $2', [body.status, body.id]);
+        updRes = await db.query('UPDATE sponsor_leads SET status = $1 WHERE id = $2', [body.status, body.id]);
       }
+      if (updRes?.rowCount === 0) return { status: 404, error: 'Data lead sponsor ini tidak ada atau sudah dihapus. Muat ulang daftar sponsor.' };
       logActivity(auth.user, 'update_sponsor_lead', 'sponsor_lead', body.id, { status: body.status }, req);
       return { success: true };
     }
 
     case 'deleteSponsorLead': {
       if (!body.id) return { success: false, error: 'Data lead belum terpilih. Pilih dulu datanya lalu ulangi aksinya.' };
-      await db.query('DELETE FROM sponsor_leads WHERE id = $1', [body.id]);
+      const delRes = await db.query('DELETE FROM sponsor_leads WHERE id = $1', [body.id]);
+      if (delRes?.rowCount === 0) return { status: 404, error: 'Data lead sponsor ini tidak ada atau sudah dihapus. Muat ulang daftar sponsor.' };
       logActivity(auth.user, 'delete_sponsor_lead', 'sponsor_lead', body.id, null, req);
       return { success: true };
     }
@@ -1852,16 +1880,29 @@ async function switchAction(action, req) {
         const lead = rows[0];
         if (!lead) return { success: false, error: 'Pengajuan tidak ditemukan. Muat ulang daftar pengajuan.' };
         if (lead.synced_event_id) return { success: true, id: lead.synced_event_id, alreadyPublished: true };
+        if (!['approved', 'scheduled'].includes(lead.status)) {
+          return {
+            status: 400,
+            error: 'Hanya pengajuan berstatus Disetujui atau Terjadwal yang dapat diterbitkan ke jadwal event.',
+          };
+        }
 
         const dateStr = String(lead.slot_date || lead.date_start);
+        const [dy, dm, dd] = dateStr.split('-').map(Number);
+        const dtUtc = (dy && dm && dd) ? new Date(Date.UTC(dy, dm - 1, dd)) : null;
+        const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const derivedDay = dtUtc ? (HARI_ID[dtUtc.getUTCDay()] ?? '') : '';
+        const derivedMonth = dtUtc ? (BULAN_ID[dtUtc.getUTCMonth()] ?? '') : '';
+        const derivedTanggal = dtUtc ? `${dtUtc.getUTCDate()} ${derivedMonth} ${dtUtc.getUTCFullYear()}` : dateStr;
         const title = lead.public_activity_title || `${lead.organization_name} di ${lead.program_title}`;
         const timeLabel = lead.start_time
           ? `${String(lead.start_time).slice(0, 5)} - ${String(lead.end_time || '').slice(0, 5)} WIB`
           : '';
         const { rows: created } = await client.query(
-          `INSERT INTO events (date_str, date_end, day, tanggal, jam, lokasi, acara, eo, keterangan,
-                               status, category, poster_url)
-           VALUES ($1,$1,'',$1,$2,$3,$4,$5,$6,'published','Kolaborasi',NULL)
+          `INSERT INTO events (date_str, date_end, jam, lokasi, acara, eo, keterangan,
+                               status, category, poster_url, day, tanggal, month)
+           VALUES ($1,$1,$2,$3,$4,$5,$6,'published','Kolaborasi',NULL,$7,$8,$9)
            RETURNING id`,
           [
             dateStr,
@@ -1870,6 +1911,9 @@ async function switchAction(action, req) {
             title,
             lead.organization_name,
             lead.public_activity_summary || lead.proposal || '',
+            derivedDay,
+            derivedTanggal,
+            derivedMonth,
           ],
         );
         const eventId = created[0]?.id || '';
@@ -1888,7 +1932,9 @@ async function switchAction(action, req) {
       });
 
       if (!outcome.success) return outcome;
-      logActivity(auth.user, 'publish_collaboration_event', 'exhibition_lead', body.id, { eventId: outcome.id }, req);
+      if (!outcome.alreadyPublished) {
+        logActivity(auth.user, 'publish_collaboration_event', 'exhibition_lead', body.id, { eventId: outcome.id }, req);
+      }
       return outcome.alreadyPublished
         ? { success: true, id: outcome.id, alreadyPublished: true }
         : { success: true, id: outcome.id };

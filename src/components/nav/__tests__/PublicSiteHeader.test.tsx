@@ -264,6 +264,15 @@ describe('isPublicNavActive', () => {
     expect(isPublicNavActive('/gallery/album-x', '/gallery')).toBe(true);
     expect(isPublicNavActive('/news/judul-berita', '/news')).toBe(true);
     expect(isPublicNavActive('/pameran/p-1', '/pameran')).toBe(true);
+    expect(isPublicNavActive('/pameran/p-1', '/kolaborasi')).toBe(true);
+  });
+
+  it('memberikan tepat satu aria-current="page" pada /pameran/:id untuk Pameran (P1-25b)', () => {
+    renderHeader({ path: '/pameran/p-1' });
+    const desktopNav = screen.getByRole('navigation', { name: 'Navigasi utama' });
+    const activeLinks = desktopNav.querySelectorAll('[aria-current="page"]');
+    expect(activeLinks).toHaveLength(1);
+    expect(activeLinks[0]).toHaveTextContent('Pameran');
   });
 
   it('tidak mencocokkan tujuan yang hanya mirip', () => {

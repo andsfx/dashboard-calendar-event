@@ -53,5 +53,6 @@ export const COMMUNITY_SECTION_LINKS = [
  */
 export function isPublicNavActive(pathname: string, to: string): boolean {
   if (to === '/') return pathname === '/';
+  if (to === '/kolaborasi' && (pathname === '/pameran' || pathname.startsWith('/pameran/'))) return true;
   return pathname === to || pathname.startsWith(to + '/');
 }

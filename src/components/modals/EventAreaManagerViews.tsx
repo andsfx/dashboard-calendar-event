@@ -150,22 +150,22 @@ export function AreaListView({
                 className="min-w-0! flex-1 shrink! cursor-pointer ui-focus-ring h-auto! flex! flex-col! items-stretch! justify-start! gap-0! p-0! rounded-none! border-0! font-normal! whitespace-normal! text-left! text-[1em]! active:translate-y-0!"
                 onClick={() => onOpenDetail(area)}
               >
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-semibold text-[var(--wf-ink)]">{area.name}</p>
+                <span className="flex items-center gap-2">
+                  <span className="block truncate text-sm font-semibold text-[var(--wf-ink)]">{area.name}</span>
                   {!area.isActive && (
                     <span className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-2 py-0.5 text-[10px] font-semibold text-[var(--wf-ink-muted)]">
                       <EyeOff className="h-3 w-3" aria-hidden="true" />
                       Disembunyikan
                     </span>
                   )}
-                </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--wf-ink-muted)]">
+                </span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--wf-ink-muted)]">
                   <span>{area.photoCount ?? 0} foto</span>
                   <span aria-hidden="true">·</span>
                   <span>{area.capacity != null ? `${area.capacity} orang` : 'Kapasitas belum diisi'}</span>
                   <span aria-hidden="true">·</span>
                   <span>{area.spaceType === 'indoor' ? 'Indoor' : area.spaceType === 'outdoor' ? 'Outdoor' : 'Tipe ruang belum diisi'}</span>
-                </div>
+                </span>
               </Button>
               {!readOnly && (
                 <div className="flex flex-col opacity-100 transition-[opacity] sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">

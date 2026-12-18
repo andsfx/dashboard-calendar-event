@@ -256,6 +256,33 @@ const ACTION_SCHEMAS = {
   ...TENANT_PARTICIPATION_OPTION_ACTION_SCHEMAS,
 };
 
+function translateZodIssueMessage(message) {
+  const m = String(message || '').trim();
+  if (/^Required$/i.test(m) || /received undefined$/i.test(m)) return 'wajib diisi';
+  const expectedMatch = m.match(/(?:Invalid input:\s*)?expected\s+([^,]+),\s*received\s+(.+)$/i);
+  if (expectedMatch) return `tipe data tidak sesuai (diharapkan ${expectedMatch[1]}, diterima ${expectedMatch[2]})`;
+  if (/^(?:Too small:\s*expected\s+string\s+to\s+have\s+>=(\d+)|String must contain at least (\d+))/i.test(m)) {
+    const n = m.match(/\d+/)?.[0] || '1';
+    return `minimal ${n} karakter`;
+  }
+  if (/^(?:Too big:\s*expected\s+string\s+to\s+have\s+<=(\d+)|String must contain at most (\d+))/i.test(m)) {
+    const n = m.match(/\d+/)?.[0] || '';
+    return `maksimal ${n} karakter`;
+  }
+  if (/^(?:Too small:\s*expected\s+array\s+to\s+have\s+>=(\d+)|Array must contain at least (\d+))/i.test(m)) {
+    const n = m.match(/\d+/)?.[0] || '1';
+    return `minimal ${n} item`;
+  }
+  if (/^(?:Too big:\s*expected\s+array\s+to\s+have\s+<=(\d+)|Array must contain at most (\d+))/i.test(m)) {
+    const n = m.match(/\d+/)?.[0] || '';
+    return `maksimal ${n} item`;
+  }
+  if (/^Invalid (?:enum|literal|option)/i.test(m)) {
+    return 'pilihan tidak tersedia di daftar yang diizinkan';
+  }
+  return m || 'isian tidak valid';
+}
+
 /**
  * Validate req.body against the action schema.
  * @returns {{ ok: true, data: object } | { ok: false, error: string }}
@@ -264,7 +291,7 @@ export function validateAction(body) {
   const action = String(body?.action || '').trim();
   if (!action) return { ok: false, error: 'Nama aksi belum terkirim. Muat ulang halaman lalu ulangi.' };
 
-  const schema = ACTION_SCHEMAS[action];
+  const schema = Object.hasOwn(ACTION_SCHEMAS, action) ? ACTION_SCHEMAS[action] : undefined;
   if (!schema) {
     // Unknown action — let switch handle with "Unknown action" error
     return { ok: true, data: body };
@@ -272,7 +299,13 @@ export function validateAction(body) {
 
   const result = schema.safeParse(body);
   if (!result.success) {
-    const msg = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    const msg = result.error.issues
+      .map((i) => {
+        const field = i.path.join('.');
+        const detail = translateZodIssueMessage(i.message);
+        return field ? `${field}: ${detail}` : detail;
+      })
+      .join('; ');
     return { ok: false, error: `Isian belum lengkap — ${msg}` };
   }
   return { ok: true, data: result.data };

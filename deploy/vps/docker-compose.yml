@@ -53,8 +53,10 @@ services:
     restart: unless-stopped
     working_dir: /srv/app
     command: >
-      sh -c 'if [ ! -d node_modules/pg ]; then
-        npm ci --omit=dev --no-audit --no-fund;
+      sh -c 'LOCK_HASH=$$(sha256sum package-lock.json | cut -d" " -f1) &&
+      if [ ! -d node_modules/pg ] || [ "$$(cat node_modules/.lock-hash 2>/dev/null || true)" != "$$LOCK_HASH" ]; then
+        npm ci --omit=dev --no-audit --no-fund &&
+        printf "%s" "$$LOCK_HASH" > node_modules/.lock-hash;
       fi &&
       exec node server/src/index.js'
     depends_on:
@@ -100,6 +102,10 @@ services:
       AI_MODEL: ${AI_MODEL:-}
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-}
       AI_CACHE_TTL_MS: ${AI_CACHE_TTL_MS:-}
+      # Tuning runtime opsional (pool DB, CIDR proxy tepercaya, URL shell SPA /event-og).
+      DB_POOL_MAX: ${DB_POOL_MAX:-}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+      SPA_SHELL_URL: ${SPA_SHELL_URL:-}
     volumes:
       # Repo root di-mount read-only agar server/ + metadata npm (package.json/
       # package-lock.json, dipakai npm ci di volume node_modules) tersedia.
@@ -110,7 +116,7 @@ services:
     expose:
       - "3001"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/v1/events').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 5

@@ -1,5 +1,4 @@
 import { adminAction, slugify } from './_shared';
-import { deleteFromR2 } from './albumsApi';
 import { apiGet, ApiError } from '../../lib/rest';
 import type { NewsArticle } from '../../types';
 
@@ -82,8 +81,7 @@ export async function updateNewsArticle(id: string, data: Partial<NewsArticle>):
   if (!result.success) throw new ApiError(result.error || 'Gagal memperbarui berita');
 }
 
-export async function deleteNewsArticle(id: string, coverImageUrl?: string): Promise<void> {
+export async function deleteNewsArticle(id: string, _coverImageUrl?: string): Promise<void> {
   const result = await adminAction<{ success: boolean; error?: string }>('deleteNewsArticle', { id });
   if (!result.success) throw new ApiError(result.error || 'Gagal menghapus berita');
-  if (coverImageUrl) await deleteFromR2(coverImageUrl);
 }

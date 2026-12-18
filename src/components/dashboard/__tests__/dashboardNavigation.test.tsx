@@ -151,6 +151,25 @@ describe('Insight Cerdas vs role: demo disembunyikan, viewer & admin tetap', () 
     expect(getCommandCenterCards({ ...baseParams }).map(card => card.id)).toContain('insights');
     expect(getAllowedDashboardPaths(adminPermissions)).toContain('/insights');
   });
+
+  it('eo_tenant: tidak ada entri insight di rail maupun register (P1-21a)', () => {
+    const eoPermissions: Permissions = {
+      ...viewerPermissions,
+      canEditEvents: false,
+      canViewSurvey: true,
+      canViewTenantSurveys: true,
+      canExportSurvey: false,
+      canViewRegistrations: false,
+      canViewTenantProposals: false,
+      canViewTenantParticipations: false,
+      isReadOnly: false,
+      isEoTenant: true,
+      role: 'eo_tenant',
+    };
+    expect(navItemIds(eoPermissions)).not.toContain('insights');
+    expect(getCommandCenterCards({ ...baseParams, permissions: eoPermissions }).map(card => card.id)).not.toContain('insights');
+    expect(getAllowedDashboardPaths(eoPermissions)).not.toContain('/insights');
+  });
 });
 
 describe('getCommandCenterCards: antrian Antrian draft', () => {
@@ -407,5 +426,12 @@ describe('getCommandCenterCards: modul Kolaborasi tenant', () => {
 
   it('tersedia di jalur dashboard yang diizinkan', () => {
     expect(getAllowedDashboardPaths(adminPermissions)).toContain('/tenant-proposals');
+  });
+
+  it('wayfinding /tenant-survey-results tidak jatuh ke Pusat Komando (P1-25a)', () => {
+    expect(getWayfindingMap('/tenant-survey-results').current).toMatchObject({
+      path: '/tenant-survey-results',
+      label: 'Hasil evaluasi tenant',
+    });
   });
 });

@@ -28,7 +28,6 @@ import { enforceRateLimit } from '../lib/rateLimit.js';
 import { tenantEventProposalSchema } from '../lib/tenantProposalSchemas.js';
 import {
   createPresignedUpload,
-  deleteR2File,
   headR2File,
   MAX_PROPOSAL_BYTES,
   r2Ready,
@@ -144,13 +143,7 @@ router.post('/tenant-event-proposals', async (req, res, next) => {
     if (proposal.proposalFileUrl) {
       const verification = await verifyAttachment(proposal.proposalFileUrl, proposal.proposalMimeType);
       if (!verification.ok) {
-        // Buang objek yang gagal verifikasi supaya bucket tidak menumpuk sampah —
-        // TAPI hanya bila objek memang milik folder tenant-proposals/. Tanpa
-        // guard ini, URL folder lain (poster/galeri) yang ditempel sebagai
-        // lampiran akan ikut terhapus oleh request anonim.
-        const ownObject = Boolean(R2_PUBLIC_URL)
-          && String(proposal.proposalFileUrl).startsWith(`${R2_PUBLIC_URL}/tenant-proposals/`);
-        if (ownObject) await deleteR2File(proposal.proposalFileUrl);
+        // Submit anonim tidak berwenang menghapus objek R2 berdasarkan URL payload.
         return res.status(400).json({ success: false, error: verification.error });
       }
       fileSize = verification.contentLength;

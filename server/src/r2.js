@@ -195,14 +195,20 @@ export async function createPresignedUpload({
 
 // ─── Helper terpakai routes/admin.js (mirror api/supabase-admin.js) ─────
 
-/** Ubah public URL R2 → object key (kosong bila URL di luar R2_PUBLIC_URL). */
-function publicUrlToKey(url) {
-  if (!url) return '';
-  let key = String(url);
-  if (R2_PUBLIC_URL && key.startsWith(R2_PUBLIC_URL)) {
-    key = key.slice(R2_PUBLIC_URL.length).replace(/^\//, '');
-  }
-  return key;
+/**
+ * Ubah public URL R2 → object key yang sah.
+ * Fail-closed: mengembalikan '' bila R2_PUBLIC_URL kosong, URL tidak diawali
+ * `${R2_PUBLIC_URL}/`, mengandung query/fragment, atau gagal `validateExistingKey`.
+ */
+export function publicUrlToKey(url) {
+  if (!url || !R2_PUBLIC_URL) return '';
+  const raw = String(url);
+  const basePrefix = `${R2_PUBLIC_URL}/`;
+  if (!raw.startsWith(basePrefix)) return '';
+  const candidate = raw.slice(basePrefix.length);
+  if (candidate.includes('?') || candidate.includes('#')) return '';
+  const safe = validateExistingKey(candidate);
+  return safe.ok ? safe.key : '';
 }
 
 /** Hapus object R2 best-effort (tidak melempar; warn + log). */
@@ -246,10 +252,19 @@ export async function verifyMimeMagicBytes(url, mimeType) {
   const key = publicUrlToKey(url);
   if (!key || !R2_PUBLIC_URL) return { ok: false, error: 'File URL tidak valid' };
   const ct = String(mimeType || '').split(';')[0].trim().toLowerCase();
-  const signatures = MIME_MAGIC[ct];
+  const signatures = Object.hasOwn(MIME_MAGIC, ct) ? MIME_MAGIC[ct] : null;
   if (!signatures) return { ok: false, error: 'Tipe file tidak dikenali.' };
-  const obj = await R2.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key, Range: 'bytes=0-31' }));
+  let obj;
+  try {
+    obj = await R2.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key, Range: 'bytes=0-31' }));
+  } catch (err) {
+    if (err?.$metadata?.httpStatusCode === 416 || err?.name === 'InvalidRange') {
+      return { ok: false, error: 'Isi file kosong atau tidak sesuai dengan tipe yang dipilih.' };
+    }
+    throw err;
+  }
   const buf = Buffer.from(await obj.Body.transformToByteArray());
+  if (buf.length === 0) return { ok: false, error: 'Isi file kosong atau tidak sesuai dengan tipe yang dipilih.' };
   const matchesSig = signatures.some((sig) => sig.every((byte, i) => buf[i] === byte));
   if (!matchesSig) return { ok: false, error: 'Isi file tidak sesuai dengan tipe yang dipilih.' };
   if (ct === 'image/webp') {
@@ -279,6 +294,10 @@ export async function headR2File(url) {
     console.error('[headR2File] HEAD R2 failed:', key, err.message);
     return { ok: false, error: 'Gagal memeriksa file di storage' };
   }
+}
+
+function safeErrMsg(err) {
+  return err?.code ? `${err.code}: ${err.message}` : (err?.message || String(err));
 }
 
 // ─── Router ──────────────────────────────────────────────────────
@@ -332,7 +351,7 @@ router.post('/presign', requireRole(['superadmin', 'admin']), async (req, res, n
       maxBytes: MAX_PROPOSAL_BYTES,
     });
   } catch (error) {
-    console.error('R2 presign error:', error);
+    console.error('R2 presign error:', safeErrMsg(error));
     next(error);
   }
 });
@@ -346,9 +365,10 @@ router.post('/delete', requireRole(['superadmin', 'admin']), async (req, res, ne
     if (!safe.ok) return res.status(400).json({ success: false, error: safe.error });
 
     await R2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: safe.key }));
+    logActivity(req.auth?.user || null, 'r2_delete', 'r2', safe.key, null, req);
     res.json({ success: true });
   } catch (error) {
-    console.error('R2 delete error:', error);
+    console.error('R2 delete error:', safeErrMsg(error));
     next(error);
   }
 });

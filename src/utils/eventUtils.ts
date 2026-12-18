@@ -1,5 +1,6 @@
 import { EventItem, EventStatus, DayTimeSlot, RecurrenceRule } from '../types';
 import { DEFAULT_EVENT_CATEGORY, type EventCategory } from '../constants/eventCategories';
+import { getTodayIsoWib, parseTimeRange } from './eventDateTime';
 
 export const STATUS_ORDER: Record<EventStatus, number> = {
   draft:    0,
@@ -280,10 +281,28 @@ export function getSingleDayEventsForDate(events: EventItem[], dateStr: string):
 // ===== END MULTI-DAY EVENT HELPERS =====
 
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function nextIsoDate(isoDate: string): string {
+  const ms = Date.parse(`${isoDate}T00:00:00Z`);
+  return new Date(ms + 86_400_000).toISOString().slice(0, 10);
+}
+
+function parseWibTimestamp(isoDate: string, hour: number, min: number): number {
+  return Date.parse(`${isoDate}T${pad2(hour)}:${pad2(min)}:00+07:00`);
+}
+
+function parseJamRangeNormalized(jam: string) {
+  const normalized = jam.trim().replace(/[–—]/g, '-').replace(/\s*WIB$/i, '').trim();
+  return parseTimeRange(normalized);
+}
+
 /**
- * Canonical Event operational status from dates (ADR 002 / SPEC §3.3).
+ * Canonical Event operational status from dates in Asia/Jakarta (WIB) (ADR 002 / SPEC §3.3).
  * `draft` is never returned — callers preserve internal draft flag separately.
- * Optional `now` for tests; multi-day last-day uses jam/end time when parseable.
+ * Optional `now` for tests; supports cross-midnight ranges (e.g. "22:00 - 02:00").
  */
 export function getStatus(
   dateStr: string,
@@ -294,37 +313,50 @@ export function getStatus(
 ): Exclude<EventStatus, 'draft'> {
   if (!dateStr) return 'upcoming';
 
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
   const startDate = parseDateStrLocal(dateStr);
   if (!startDate) return 'upcoming';
+
+  const todayIso = getTodayIsoWib(now);
+  const nowMs = now.getTime();
 
   // Multi-day event
   if (dateEnd && dateEnd !== dateStr) {
     const endDate = parseDateStrLocal(dateEnd);
     if (!endDate) return 'upcoming';
 
-    const startTarget = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const endTarget = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    if (todayIso < dateStr) return 'upcoming';
 
-    if (today > endTarget) return 'past';
-    if (today < startTarget) return 'upcoming';
-
-    // On the last day, check end time
-    if (today.getTime() === endTarget.getTime()) {
-      const lastDayJam = dayTimeSlots?.find(s => s.date === dateEnd)?.jam || jam;
-      if (lastDayJam) {
-        try {
-          const endMatch = lastDayJam.match(/[-–]\s*(\d{1,2})[:.](\d{2})/);
-          if (endMatch && endMatch[1] && endMatch[2]) {
-            const endHour = parseInt(endMatch[1], 10);
-            const endMin = parseInt(endMatch[2], 10);
-            const endTime = new Date(now);
-            endTime.setHours(endHour, endMin, 0);
-            if (now > endTime) return 'past';
+    const lastDayJam = dayTimeSlots?.find(s => s.date === dateEnd)?.jam || jam;
+    if (todayIso > dateEnd) {
+      // Tangani jam hari terakhir yang melintasi tengah malam (mis. 22:00 - 02:00)
+      if (lastDayJam && todayIso === nextIsoDate(dateEnd)) {
+        const range = parseJamRangeNormalized(lastDayJam);
+        if (range) {
+          const startTotal = range.startHour * 60 + range.startMin;
+          const endTotal = range.endHour * 60 + range.endMin;
+          if (endTotal < startTotal) {
+            const endMs = parseWibTimestamp(todayIso, range.endHour, range.endMin);
+            if (nowMs <= endMs) return 'ongoing';
           }
-        } catch (e) {
-          console.error('Error parsing end time for multi-day event:', e);
+        }
+      }
+      return 'past';
+    }
+
+    // On the last day, check end time in WIB
+    if (todayIso === dateEnd && lastDayJam) {
+      const range = parseJamRangeNormalized(lastDayJam);
+      if (range) {
+        const startTotal = range.startHour * 60 + range.startMin;
+        const endTotal = range.endHour * 60 + range.endMin;
+        const endIso = endTotal < startTotal ? nextIsoDate(dateEnd) : dateEnd;
+        const endMs = parseWibTimestamp(endIso, range.endHour, range.endMin);
+        if (nowMs > endMs) return 'past';
+      } else {
+        const endMatch = lastDayJam.match(/[-–]\s*(\d{1,2})[:.](\d{2})/);
+        if (endMatch && endMatch[1] && endMatch[2]) {
+          const endMs = parseWibTimestamp(dateEnd, parseInt(endMatch[1], 10), parseInt(endMatch[2], 10));
+          if (nowMs > endMs) return 'past';
         }
       }
     }
@@ -332,35 +364,23 @@ export function getStatus(
     return 'ongoing';
   }
 
-  // Single-day event
-  const target = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-
-  if (target > today) return 'upcoming';
-  if (target < today) return 'past';
-
-  // Same day - check time range when parseable
-  if (!jam) return 'ongoing';
-
-  try {
-    const normalized = jam.trim().replace(/\./g, ':');
-    const rangeMatch = /^([01]?\d|2[0-3]):([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3]):([0-5]\d)$/.exec(normalized);
-    if (rangeMatch && rangeMatch[1] && rangeMatch[2] && rangeMatch[3] && rangeMatch[4]) {
-      const startTime = new Date(today);
-      startTime.setHours(parseInt(rangeMatch[1], 10), parseInt(rangeMatch[2], 10), 0);
-      const endTime = new Date(today);
-      endTime.setHours(parseInt(rangeMatch[3], 10), parseInt(rangeMatch[4], 10), 0);
-
-      if (now >= startTime && now <= endTime) return 'ongoing';
-      if (now < startTime) return 'upcoming';
+  // Single-day event: check time range in WIB (including cross-midnight like 22:00 - 02:00)
+  if (jam) {
+    const range = parseJamRangeNormalized(jam);
+    if (range) {
+      const startTotal = range.startHour * 60 + range.startMin;
+      const endTotal = range.endHour * 60 + range.endMin;
+      const startMs = parseWibTimestamp(dateStr, range.startHour, range.startMin);
+      const endIso = endTotal < startTotal ? nextIsoDate(dateStr) : dateStr;
+      const endMs = parseWibTimestamp(endIso, range.endHour, range.endMin);
+      if (nowMs < startMs) return 'upcoming';
+      if (nowMs <= endMs) return 'ongoing';
       return 'past';
     }
-
-    // Unparseable jam on same day → ongoing (date-only fallback)
-    return 'ongoing';
-  } catch (e) {
-    console.error('Error parsing time for status:', e);
   }
 
+  if (dateStr > todayIso) return 'upcoming';
+  if (dateStr < todayIso) return 'past';
   return 'ongoing';
 }
 

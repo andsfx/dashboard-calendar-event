@@ -109,7 +109,7 @@ describe('eventUtils', () => {
   describe('getStatus - multi-day events', () => {
     it('marks multi-day event as past after end time on last day', () => {
       // Mock current time: 3 Mei 2026, 18:00 (6 PM)
-      const mockDate = new Date('2026-05-03T18:00:00')
+      const mockDate = new Date('2026-05-03T18:00:00+07:00')
       vi.setSystemTime(mockDate)
       
       // Event: 2-3 Mei, jam 10.00-17.00
@@ -121,7 +121,7 @@ describe('eventUtils', () => {
 
     it('marks multi-day event as ongoing during end time on last day', () => {
       // Mock current time: 3 Mei 2026, 15:00 (3 PM)
-      const mockDate = new Date('2026-05-03T15:00:00')
+      const mockDate = new Date('2026-05-03T15:00:00+07:00')
       vi.setSystemTime(mockDate)
       
       // Event: 2-3 Mei, jam 10.00-17.00
@@ -133,7 +133,7 @@ describe('eventUtils', () => {
 
     it('marks multi-day event as ongoing on middle days', () => {
       // Mock current time: 3 Mei 2026, 12:00
-      const mockDate = new Date('2026-05-03T12:00:00')
+      const mockDate = new Date('2026-05-03T12:00:00+07:00')
       vi.setSystemTime(mockDate)
       
       // Event: 2-4 Mei, jam 10.00-17.00
@@ -145,7 +145,7 @@ describe('eventUtils', () => {
 
     it('marks multi-day event as past after end date', () => {
       // Mock current time: 5 Mei 2026
-      const mockDate = new Date('2026-05-05T10:00:00')
+      const mockDate = new Date('2026-05-05T10:00:00+07:00')
       vi.setSystemTime(mockDate)
       
       // Event: 2-3 Mei
@@ -157,7 +157,7 @@ describe('eventUtils', () => {
 
     it('marks multi-day event as upcoming before start date', () => {
       // Mock current time: 1 Mei 2026
-      const mockDate = new Date('2026-05-01T10:00:00')
+      const mockDate = new Date('2026-05-01T10:00:00+07:00')
       vi.setSystemTime(mockDate)
       
       // Event: 2-3 Mei
@@ -242,6 +242,20 @@ describe('eventUtils', () => {
 
     it('recurringScheduleLabel aman tanpa tanggal valid', () => {
       expect(recurringScheduleLabel(ev({ day: '', dateStr: 'invalid' }))).toBe('Event reguler')
+    })
+  })
+
+  describe('getStatus — Asia/Jakarta & rentang lintas tengah malam (P1-22)', () => {
+    it('menangani rentang lintas tengah malam seperti 22:00 - 02:00', () => {
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-12T21:00:00+07:00'))).toBe('upcoming')
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-12T23:00:00+07:00'))).toBe('ongoing')
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-13T01:00:00+07:00'))).toBe('ongoing')
+      expect(getStatus('2026-07-12', '22:00 - 02:00', undefined, undefined, new Date('2026-07-13T02:01:00+07:00'))).toBe('past')
+    })
+
+    it('menangani event multi-hari dengan jam hari terakhir lintas tengah malam', () => {
+      expect(getStatus('2026-07-11', '22:00 - 02:00', '2026-07-12', undefined, new Date('2026-07-13T01:00:00+07:00'))).toBe('ongoing')
+      expect(getStatus('2026-07-11', '22:00 - 02:00', '2026-07-12', undefined, new Date('2026-07-13T02:01:00+07:00'))).toBe('past')
     })
   })
 })

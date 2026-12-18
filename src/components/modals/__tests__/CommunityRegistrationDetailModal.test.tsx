@@ -307,4 +307,12 @@ describe('CommunityRegistrationDetailModal — tombol "Buat Draft dari pendaftar
     fireEvent.click(button);
     expect(onCreateEvent).not.toHaveBeenCalled();
   });
+
+  it('lampiran proposal yang disamarkan (***) tidak dirender sebagai tautan href="***" (P1-25c)', () => {
+    mockListEvents([]);
+    renderModal({ ...makeRegistration('reviewed'), proposalFileUrl: '***', proposalFileName: 'proposal.pdf' }, false);
+
+    expect(document.querySelector('a[href="***"]')).toBeNull();
+    expect(screen.getByText(/Disamarkan/)).toBeInTheDocument();
+  });
 });

@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { CalendarPlus, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createDraftEvent } from '../utils/domainApi';
-import { validatePhone } from '../utils/validation';
+import { normalizePhone, validatePhone } from '../utils/validation';
 import { CATEGORY_COLORS } from '../utils/eventUtils';
 import { usePageMeta } from '../utils/pageMeta';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
@@ -86,6 +86,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
       next.dateEnd = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
     }
     if (!form.eo.trim()) next.eo = 'Nama organisasi / EO wajib diisi.';
+    else if (form.eo.trim().length > 100) next.eo = 'Nama organisasi / EO maksimal 100 karakter.';
     if (!form.pic.trim()) next.pic = 'Nama PIC wajib diisi.';
     if (!form.phone.trim()) next.phone = 'Nomor HP wajib diisi.';
     else {
@@ -124,7 +125,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
         lokasi: form.lokasi.trim(),
         eo: form.eo.trim(),
         pic: form.pic.trim(),
-        phone: form.phone.trim(),
+        phone: normalizePhone(form.phone),
         keterangan: form.keterangan.trim(),
         category: form.category || 'Umum',
         categories: form.category ? [form.category] : [],
@@ -244,7 +245,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
                     type="text"
                     value={form.acara}
                     onChange={e => setField('acara', e.target.value)}
-                    maxLength={120}
+                    maxLength={100}
                     aria-invalid={!!errors.acara}
                     className={`${inputClass} ${errors.acara ? errInput : okInput}`}
                     placeholder="Contoh: Workshop Batik Modern"
@@ -320,7 +321,7 @@ export function EventSubmissionPage({ isDark, onToggleDark }: Props) {
                     type="text"
                     value={form.eo}
                     onChange={e => setField('eo', e.target.value)}
-                    maxLength={120}
+                    maxLength={100}
                     aria-invalid={!!errors.eo}
                     className={`${inputClass} ${errors.eo ? errInput : okInput}`}
                   />

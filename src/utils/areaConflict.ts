@@ -36,6 +36,7 @@ export function findAreaConflicts(
   if (end === null) return [];
   return events.filter(ev => {
     if (ev.id === excludeId) return false;
+    if (ev.status === 'draft') return false;
     if (ev.areaId !== areaId) return false;
     const range = eventRange(ev);
     if (!range) return false;

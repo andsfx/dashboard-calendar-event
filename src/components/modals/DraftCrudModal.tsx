@@ -208,8 +208,6 @@ export function DraftCrudModal({ isOpen, onClose, onSave, editingDraft, events, 
     setErrors(prev => (prev.areaConflict ? { ...prev, areaConflict: '' } : prev));
   }, [areaId, form.dateStr, form.dateEnd, form.isMultiDay, form.eventType, form.recurrenceFrequency, form.recurrenceDaysOfWeek, form.recurrenceDayOfMonth, form.recurrenceInterval, form.recurrenceEndDate]);
 
-  if (!isOpen) return null;
-
   const set = (key: string, value: string | boolean | number) => {
     setForm(prev => {
       if (key === 'eventType') {

@@ -200,4 +200,25 @@ describe('GET /event-og — jendela cache shell', () => {
     expect(headers['cache-control']).toBe('public, s-maxage=60, stale-while-revalidate=120');
     expect(headers['x-robots-tag']).toBe('noindex');
   });
+
+  it('karakter pola replace ($&, $\') dan <!-- pada nama event tidak merusak <head>/JSON-LD (P1-2)', async () => {
+    dbState.rows = [{
+      ...EVENT,
+      acara: "Promo $& dan $' Spesial <!-- uji",
+      lokasi: "Atrium $' Utama",
+    }];
+    const { status, body } = await callEventOg('evt_1');
+
+    expect(status).toBe(200);
+    // Hanya boleh ada satu </head> dan satu <body>; $& / $' tidak boleh berekspansi.
+    expect(body.match(/<\/head>/g)).toHaveLength(1);
+    expect(body.match(/<body>/g)).toHaveLength(1);
+    expect(body).toContain("Promo $&amp; dan $&#39; Spesial");
+    const ldMatch = body.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    expect(ldMatch).not.toBeNull();
+    expect(ldMatch[1]).not.toContain('<!--');
+    expect(ldMatch[1]).toContain('\\u003c!--');
+    const parsedLd = JSON.parse(ldMatch[1]);
+    expect(parsedLd.name).toBe("Promo $& dan $' Spesial <!-- uji");
+  });
 });

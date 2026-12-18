@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ruang Event - Metropolitan Mall Bekasi</title>
+  <meta name="description" content="Ajukan Proposal Event komunitas, kampus, perusahaan, atau instansi di Metropolitan Mall Bekasi. Venue dan peralatan tanpa biaya sewa sesuai review tim.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/playground.css">
+</head>
+<body>
+  <a class="skip-link" href="#register">Langsung ke formulir pendaftaran</a>
+
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="index.html" aria-label="Beranda Metropolitan Mall Bekasi">
+        <span class="brand-chip" aria-hidden="true">M</span>
+        <span class="brand-name">Metmal<small>Community Space</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="events.html">Jadwal Event</a>
+        <a href="#gallery">Galeri</a>
+        <a href="#news">Berita</a>
+        <a href="#areas">Pameran</a>
+        <a href="#benefits">Tenant</a>
+        <a href="#faq">Jelajahi</a>
+      </nav>
+      <a class="btn btn-primary btn-sm nav-cta" href="#register">Daftar event</a>
+      <details class="nav-mobile">
+        <summary aria-label="Buka menu">Menu</summary>
+        <nav class="nav-panel" aria-label="Navigasi mobile">
+          <a href="events.html">Jadwal Event</a>
+          <a href="#gallery">Galeri</a>
+          <a href="#news">Berita</a>
+          <a href="#areas">Pameran</a>
+          <a href="#benefits">Tenant</a>
+          <a href="#faq">Jelajahi</a>
+          <a href="#register"><strong>Daftar event →</strong></a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <span class="hero-deco" style="top:8%; right:4%; color:var(--tosca); font-size:3.4rem; transform:rotate(14deg);" aria-hidden="true">✳</span>
+      <span class="hero-deco" style="bottom:12%; left:2%; color:var(--yellow); font-size:2.6rem; transform:rotate(-10deg); -webkit-text-stroke:2px var(--ink);" aria-hidden="true">✳</span>
+      <div class="container hero-grid">
+        <div>
+          <span class="stamp stamp-yellow tilt-l2">285+ Event terlaksana</span>
+          <h1 class="display">Panggung <span class="hl">tanpa biaya sewa</span> untuk acara kamu di Bekasi</h1>
+          <p class="sub">Venue, sound system, lighting, dan promosi dibantu tanpa biaya sewa. Berlaku review tim, kecocokan konsep, dan ketersediaan Jadwal Event.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#register">Daftar event</a>
+            <a class="btn" href="#upcoming-events">Lihat Jadwal Event</a>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <figure class="hero-photo">
+            <img src="assets/stock/hero-stage.jpg" alt="Panggung event komunitas dengan penonton dan lampu panggung" width="1600" height="1067">
+          </figure>
+          <aside class="card sched tilt-r" aria-label="Ringkasan Jadwal Event">
+            <div class="sched-head">
+              <h2>Jadwal terdekat</h2>
+              <span class="badge badge-live">Berlangsung</span>
+            </div>
+            <div class="sched-nums">
+              <div class="sched-num sched-num-live"><strong>1</strong><span>Berlangsung</span></div>
+              <div class="sched-num"><strong>20</strong><span>Mendatang</span></div>
+              <div class="sched-num"><strong>24</strong><span>Event bulan ini</span></div>
+            </div>
+            <p class="sched-sub">Berlangsung dan Mendatang</p>
+            <ul class="sched-list">
+              <li><span>Beauty Class by Guardian &amp; The People's Cafe</span><time datetime="2026-11-21">21 Nov</time></li>
+              <li><span>Sarapan di Metropolitan Mall Bekasi</span><time datetime="2026-11-22">22 Nov</time></li>
+              <li><span>Angklung Perempuan Indonesia</span><time datetime="2026-11-22">22 Nov</time></li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- STRIP KEUNGGULAN (ticker) -->
+    <div class="ticker" role="img" aria-label="Ringkasan fasilitas event: Tanpa biaya sewa sesuai review, Sound system 10.000 watt, Terbuka untuk komunitas dan instansi">
+      <div class="ticker-track" aria-hidden="true">
+        <span>Tanpa biaya sewa (sesuai review)</span>
+        <span>Sound system 10.000 watt</span>
+        <span>Terbuka untuk komunitas &amp; instansi</span>
+        <span>Tanpa biaya sewa (sesuai review)</span>
+        <span>Sound system 10.000 watt</span>
+        <span>Terbuka untuk komunitas &amp; instansi</span>
+        <span>Tanpa biaya sewa (sesuai review)</span>
+        <span>Sound system 10.000 watt</span>
+        <span>Terbuka untuk komunitas &amp; instansi</span>
+        <span>Tanpa biaya sewa (sesuai review)</span>
+        <span>Sound system 10.000 watt</span>
+        <span>Terbuka untuk komunitas &amp; instansi</span>
+      </div>
+    </div>
+
+    <!-- EVENT BERIKUTNYA -->
+    <section class="section" id="upcoming-events" aria-labelledby="upcoming-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Event berikutnya</span>
+          <h2 class="display" id="upcoming-title">Yang mau main di panggung kita.</h2>
+        </div>
+
+        <article class="card event-featured tilt-l">
+          <div class="event-featured-media">
+            <img src="assets/stock/bazaar-outdoor.jpg" alt="Suasana bazar pagi dengan pengunjung menjelajah lapak" width="1200" height="900">
+          </div>
+          <div class="event-featured-body">
+            <span class="badge badge-upcoming">Mendatang</span>
+            <h3>Sarapan di Metropolitan Mall Bekasi</h3>
+            <p class="event-meta">
+              <span>22 November 2026</span>
+              <span>06.00 – 10.00 WIB</span>
+              <span>Parkir Timur</span>
+            </p>
+            <div class="countdown">
+              <p class="countdown-label">Mulai dalam</p>
+              <div class="countdown-boxes">
+                <div class="countdown-box"><strong>20</strong><span>Hari</span></div>
+                <div class="countdown-box"><strong>09</strong><span>Jam</span></div>
+                <div class="countdown-box"><strong>42</strong><span>Menit</span></div>
+              </div>
+            </div>
+            <a class="btn btn-primary" href="events.html">Lihat detail</a>
+          </div>
+        </article>
+
+        <div class="event-cards">
+          <article class="card event-card tilt-r">
+            <div class="thumb">
+              <img src="assets/stock/angklung.jpg" alt="Penampil angklung bambu yang sedang bermain alat musik tradisional" width="1200" height="800">
+            </div>
+            <span class="badge badge-upcoming" style="align-self:flex-start;">Mendatang</span>
+            <h3>Angklung Perempuan Indonesia</h3>
+            <p class="event-meta"><span>22 November 2026</span><span>16.00 – 17.00 WIB</span><span>Lt. 3 Fun World, Metropolitan Mall Bekasi</span></p>
+            <div class="row"><a class="btn btn-sm" href="events.html">Lihat detail</a></div>
+          </article>
+          <article class="card event-card tilt-l">
+            <div class="thumb">
+              <img src="assets/stock/acoustic-set.jpg" alt="Duo musisi tampil akustik dengan pencahayaan malam yang hangat" width="1200" height="809">
+            </div>
+            <span class="badge badge-upcoming" style="align-self:flex-start;">Mendatang</span>
+            <h3>Angklung Perempuan Indonesia</h3>
+            <p class="event-meta"><span>24 November 2026</span><span>10.00 – 12.00 WIB</span><span>Panggung Lt. 3</span></p>
+            <div class="row"><a class="btn btn-sm" href="events.html">Lihat detail</a></div>
+          </article>
+        </div>
+
+        <div class="center-cta">
+          <a class="btn" href="events.html">Lihat Jadwal Event</a>
+        </div>
+      </div>
+    </section>
+    <!-- METRIK -->
+    <section class="metrics-band" aria-labelledby="metrics-title">
+      <div class="container metrics">
+        <p class="metrics-label" id="metrics-title">Dipercaya oleh penyelenggara acara di Bekasi</p>
+        <div class="metric"><strong>285+</strong><span>Event terlaksana</span></div>
+        <div class="metric"><strong>133+</strong><span>Penyelenggara</span></div>
+      </div>
+    </section>
+
+    <!-- BENEFIT -->
+    <section class="section" id="benefits" aria-labelledby="benefits-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Keuntungan</span>
+          <h2 class="display" id="benefits-title">Keuntungan mengadakan acara di Metmal.</h2>
+          <p class="lede">Selain venue, acara kamu juga dibantu promosi agar jangkauannya makin luas.</p>
+        </div>
+        <div class="benefit-grid">
+          <article class="card benefit-card tilt-l">
+            <span class="idx" aria-hidden="true">01</span>
+            <h3>Dukungan promosi</h3>
+            <p>Acara kamu dipromosikan lewat media sosial, layar informasi, dan kanal resmi Metmal Bekasi.</p>
+          </article>
+          <article class="card benefit-card tilt-r">
+            <span class="idx" aria-hidden="true">02</span>
+            <h3>Jejaring antarpenyelenggara</h3>
+            <p>Jangkau pengunjung Metmal Bekasi dan buka peluang kolaborasi dengan penyelenggara lain.</p>
+          </article>
+          <article class="card benefit-card tilt-l">
+            <span class="idx" aria-hidden="true">03</span>
+            <h3>Venue dan peralatan tanpa biaya sewa</h3>
+            <p>Panggung, sound system, lighting, dan kursi tersedia tanpa biaya sewa sesuai review dan jadwal.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPONSOR -->
+    <section class="sponsor-band" id="sponsor" aria-labelledby="sponsor-title">
+      <div class="container sponsor-inner">
+        <div>
+          <h2 class="display" id="sponsor-title">Dukungan promosi sampai Lead Sponsor.</h2>
+          <p class="lede">Kami bantu menghubungkan acara kamu dengan mitra dan tenant yang sesuai.</p>
+        </div>
+        <div class="sponsor-side">
+          <a class="btn btn-light" href="#register">Lihat peluang Lead Sponsor</a>
+          <p class="fine-print">Bentuk dukungan dan peluang sponsor ditentukan melalui review. Sponsor tidak otomatis tersedia.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FASILITAS -->
+    <section class="section" id="facilities" aria-labelledby="facilities-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Fasilitas</span>
+          <h2 class="display" id="facilities-title">Semua sudah disiapkan.</h2>
+          <p class="lede">Dari panggung sampai meja juri, fasilitas siap pakai tanpa biaya sewa. Berlaku sesuai review dan jadwal. Kamu cukup fokus menyiapkan konsep acara.</p>
+        </div>
+        <div class="facility-grid">
+          <article class="facility"><span class="no">01</span><h3>Panggung dan rangka latar</h3><p>Panggung siap pakai dengan rangka latar yang materinya sesuai tema acara kamu.</p></article>
+          <article class="facility facility-tint-y"><span class="no">02</span><h3>Sound system 10.000 watt</h3><p>Sound system 10.000 watt lengkap dengan operator berpengalaman.</p></article>
+          <article class="facility"><span class="no">03</span><h3>Lighting</h3><p>Tata cahaya panggung yang mendukung jalannya acara kamu.</p></article>
+          <article class="facility facility-tint-t"><span class="no">04</span><h3>50 kursi penonton</h3><p>50 kursi penonton yang bisa ditata ulang sesuai kebutuhan acara kamu.</p></article>
+          <article class="facility"><span class="no">05</span><h3>Area lantai 3</h3><p>Lokasi strategis di lantai 3 Metropolitan Mall Bekasi dan mudah diakses pengunjung.</p></article>
+          <article class="facility facility-tint-y"><span class="no">06</span><h3>Meja juri</h3><p>Meja juri tersedia untuk kompetisi, audisi, atau ujian kenaikan kelas.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AREA -->
+    <section class="section-tight" id="areas" aria-labelledby="areas-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Area</span>
+          <h2 class="display" id="areas-title">Area di Metropolitan Mall Bekasi</h2>
+          <p class="lede">Pilihan Area acara yang tersedia di Metropolitan Mall Bekasi.</p>
+        </div>
+        <div class="area-grid">
+          <article class="card area-card tilt-l">
+            <div class="thumb"><img src="assets/stock/mall-atrium.jpg" alt="Atrium Metropolitan Mall Bekasi dengan dekorasi dan pengunjung" width="1200" height="800"></div>
+            <div class="body">
+              <h3>Panggung Funworld Lt. 3</h3>
+              <p>Panggung utama acara komunitas dan publik di lantai 3 Metropolitan Mall Bekasi.</p>
+              <div class="row"><a class="btn btn-sm" href="#gallery" aria-label="Lihat 3 foto Panggung Funworld Lt. 3">Lihat 3 foto</a></div>
+            </div>
+          </article>
+          <article class="area-type tilt-r"><span class="glyph" aria-hidden="true">✳</span><h3 class="display" style="font-size:1.08rem;">Panggung Lt. Dasar</h3><p style="color:var(--ink-soft); font-size:.88rem;">Area panggung cadangan untuk acara tambahan di lantai dasar.</p></article>
+          <article class="area-type tilt-l"><span class="glyph" aria-hidden="true">✳</span><h3 class="display" style="font-size:1.08rem;">Lorong Bekasi Lt. 2</h3><p style="color:var(--ink-soft); font-size:.88rem;">Koridor pameran dan display tenant di lantai 2.</p></article>
+          <article class="area-type tilt-r"><span class="glyph" aria-hidden="true">✳</span><h3 class="display" style="font-size:1.08rem;">Parkir Timur</h3><p style="color:var(--ink-soft); font-size:.88rem;">Area terbuka untuk bazar, festival, dan acara skala besar.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALUR 4 LANGKAH -->
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Cara daftar</span>
+          <h2 class="display" id="how-title">Cukup 4 langkah untuk mendaftar.</h2>
+        </div>
+        <div class="steps">
+          <div class="step"><span class="no" aria-hidden="true">01</span><h3>Daftar dan kirim</h3><p>Pilih tipe organisasi, isi formulir pendaftaran, dan tulis rencana acara kamu.</p></div>
+          <div class="step"><span class="no" aria-hidden="true">02</span><h3>Review tim mall</h3><p>Tim kami meninjau pengajuan dalam 5 hari kerja. PIC dihubungi untuk diskusi jadwal.</p></div>
+          <div class="step"><span class="no" aria-hidden="true">03</span><h3>Konfirmasi dan persiapan</h3><p>Setelah jadwal disetujui, kami siapkan venue dan peralatan sesuai kesepakatan.</p></div>
+          <div class="step"><span class="no" aria-hidden="true">04</span><h3>Hari H</h3><p>Acara dimulai. Kamu fokus menjalankan kegiatan, tim kami mendukung kebutuhan teknis.</p></div>
+        </div>
+      </div>
+    </section>
+    <!-- FAQ -->
+    <section class="section-tight" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">FAQ</span>
+          <h2 class="display" id="faq-title">Masih ragu? Ini jawabannya.</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Apakah benar tanpa biaya sewa? Ada biaya tersembunyi?</summary>
+            <p>Venue, sound system, lighting, dan kursi disediakan tanpa biaya sewa. Syaratnya lolos review tim, konsep cocok, dan Jadwal Event tersedia.</p>
+          </details>
+          <details>
+            <summary>Siapa saja yang bisa mendaftar?</summary>
+            <p>Komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi bisa mendaftar. Konsep acara wajib jelas dan sesuai ketentuan Metropolitan Mall Bekasi.</p>
+          </details>
+          <details>
+            <summary>Berapa lama proses review?</summary>
+            <p>Tim kami meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja.</p>
+          </details>
+          <details>
+            <summary>Bisa pilih tanggal tertentu?</summary>
+            <p>Bisa. Tulis preferensi tanggal di formulir. Tim kami mengecek ketersediaan Jadwal Event dan memberi kabar dalam 5 hari kerja.</p>
+          </details>
+          <details>
+            <summary>Apakah bisa berkolaborasi dengan penyelenggara lain?</summary>
+            <p>Bisa. Kami membantu menghubungkan kamu dengan komunitas atau penyelenggara lain yang sudah bergabung.</p>
+          </details>
+          <details>
+            <summary>Apa syarat untuk mendaftar?</summary>
+            <p>Siapkan konsep serta tujuan acara yang jelas. Kamu bisa melampirkan profil organisasi atau Proposal Event di formulir (opsional).</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- GALERI -->
+    <section class="section" id="gallery" aria-labelledby="gallery-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Galeri</span>
+          <h2 class="display" id="gallery-title">Lihat suasana acaranya.</h2>
+          <p class="lede">Dokumentasi event dan kabar terbaru dari Metropolitan Mall Bekasi.</p>
+        </div>
+        <p class="sched-sub" style="margin-bottom:1.2rem;">Dokumentasi event</p>
+        <div class="gallery-grid">
+          <article class="card gallery-card tilt-l">
+            <div class="thumb"><img src="assets/stock/dance-traditional.jpg" alt="Penari tradisional Indonesia tampil dengan pakaian adat dan genderang" width="1200" height="900"></div>
+            <div class="body">
+              <h3>KONITASI - Kompetisi Seni Tari Kreasi</h3>
+              <p class="meta">2 Mei 2026 · 10 foto · <b>Lihat foto</b></p>
+            </div>
+          </article>
+          <article class="card gallery-card tilt-r">
+            <div class="thumb"><img src="assets/stock/fashion-kids.jpg" alt="Model berjalan di runway fashion show dalam gaun malam" width="1200" height="800"></div>
+            <div class="body">
+              <h3>Lomba Fashion Show Kebaya &amp; Pakaian Adat - Happy Play Kids</h3>
+              <p class="meta">26 April 2026 · 10 foto · <b>Lihat foto</b></p>
+            </div>
+          </article>
+          <article class="card gallery-card tilt-l">
+            <div class="thumb"><img src="assets/stock/talent-show.jpg" alt="Penyanyi muda tampil enerjik bersama band di panggung" width="1200" height="800"></div>
+            <div class="body">
+              <h3>Royal Wells Primary School Got Talent</h3>
+              <p class="meta">25 April 2026 · 10 foto · <b>Lihat foto</b></p>
+            </div>
+          </article>
+        </div>
+        <div class="center-cta dual-cta" style="justify-content:center;">
+          <a class="btn" href="events.html">Lihat semua galeri</a>
+          <a class="btn btn-tosca" href="#gallery">Ikuti @metmalbekasi</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- KABAR TERBARU -->
+    <section class="section-tight" id="news" aria-labelledby="news-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Berita</span>
+          <h2 class="display" id="news-title">Kabar terbaru dari Metmal Bekasi.</h2>
+          <p class="lede">Informasi kegiatan, promo, dan pengumuman seputar Metropolitan Mall Bekasi.</p>
+        </div>
+        <article class="card news-card tilt-l">
+          <div>
+            <span class="badge">Info Tenant</span>
+            <h3>Program Voucher Tenant: Dukung Event di Metmal Bekasi, Tingkatkan Penjualan Gerai Anda</h3>
+            <p>Ajak lebih banyak pengunjung ke gerai Anda lewat voucher promo acara Metmal Bekasi.</p>
+            <p class="meta">26 Agustus 2026 | Baca berita</p>
+          </div>
+          <a class="btn btn-sm" href="#news">Baca berita</a>
+        </article>
+        <div class="center-cta">
+          <a class="btn" href="#news">Lihat semua berita</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANNER AJAKAN -->
+    <section class="section-tight" aria-label="Ajakan mendaftar">
+      <div class="container">
+        <div class="banner">
+          <h3 class="display">Punya ide event?</h3>
+          <p class="lede">Ajukan acara komunitas, kampus, bisnis, atau instansi kamu di Metmal Bekasi.</p>
+          <a class="btn btn-primary" href="#register">Daftar event</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORMULIR -->
+    <section class="section" id="register" aria-labelledby="register-title">
+      <div class="container register-grid">
+        <div class="register-side">
+          <span class="kicker">Formulir pendaftaran</span>
+          <h2 class="display" id="register-title">Daftar event di Metmal Bekasi</h2>
+          <p class="lede">Isi formulir di bawah untuk mengajukan acara kamu. Tim kami meninjau pengajuan dan menghubungi PIC dalam 5 hari kerja.</p>
+          <p><a class="help-link" href="#contact">Mau bertanya dulu? Tanya lewat WhatsApp</a></p>
+          <div class="card tilt-r" style="padding:1.4rem 1.5rem;">
+            <p class="sched-sub" style="margin-bottom:.7rem;">Cara mengisi formulir pendaftaran</p>
+            <ol style="padding-left:1.2rem; font-size:.92rem; display:flex; flex-direction:column; gap:.4rem; color:var(--ink-soft);">
+              <li>Pilih tipe organisasi di bagian atas formulir.</li>
+              <li>Lengkapi data organisasi dan PIC. Lampirkan profil organisasi atau Proposal Event bila ada (opsional, PDF/Word maks. 20 MB).</li>
+              <li>Kirim pendaftaran. Tim kami menghubungi PIC lewat WhatsApp dalam 5 hari kerja.</li>
+            </ol>
+          </div>
+          <ul class="checklist">
+            <li>Pengajuan ditinjau tim Metmal Bekasi dalam 5 hari kerja</li>
+            <li>Venue dan peralatan tanpa biaya sewa sesuai review dan Jadwal Event</li>
+            <li>Terbuka untuk komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi</li>
+          </ul>
+        </div>
+        <form class="card form-card" action="#" method="post" aria-label="Formulir pendaftaran event">
+          <fieldset style="border:0;">
+            <legend style="font-family:var(--font-display); font-weight:800; font-size:1.15rem; margin-bottom:1rem;">Tipe organisasi <span aria-hidden="true">*</span><span class="sr-only">(wajib diisi)</span></legend>
+            <div class="opt-grid">
+              <label class="opt"><input type="radio" name="tipe" value="Komunitas"><span class="opt-card"><strong>Komunitas</strong><small>Musik, tari, seni, gim, hobi, dan lainnya</small></span></label>
+              <label class="opt"><input type="radio" name="tipe" value="Institusi pendidikan"><span class="opt-card"><strong>Institusi pendidikan</strong><small>Pihak resmi SD, SMP, SMA, dan kampus</small></span></label>
+              <label class="opt"><input type="radio" name="tipe" value="Perusahaan"><span class="opt-card"><strong>Perusahaan</strong><small>Korporat, UMKM, dan usaha rintisan</small></span></label>
+              <label class="opt"><input type="radio" name="tipe" value="Event organizer"><span class="opt-card"><strong>Event organizer</strong><small>EO profesional dan lepas</small></span></label>
+              <label class="opt"><input type="radio" name="tipe" value="Organisasi siswa / kampus"><span class="opt-card"><strong>Organisasi siswa / kampus</strong><small>OSIS, BEM, UKM, dan himpunan</small></span></label>
+              <label class="opt"><input type="radio" name="tipe" value="Instansi pemerintah"><span class="opt-card"><strong>Instansi pemerintah</strong><small>Dinas, kementerian, dan BUMN</small></span></label>
+              <label class="opt"><input type="radio" name="tipe" value="NGO / yayasan"><span class="opt-card"><strong>NGO / yayasan</strong><small>Nirlaba, sosial, dan kemanusiaan</small></span></label>
+              <label class="opt"><input type="radio" name="tipe" value="Lainnya"><span class="opt-card"><strong>Lainnya</strong><small>Tipe organisasi lain</small></span></label>
+            </div>
+            <p class="opt-hint">Pilih salah satu tipe organisasi di atas untuk membuka kolom pengisian data.</p>
+          </fieldset>
+          <p class="privacy-note">* Wajib diisi. Data hanya digunakan untuk proses pendaftaran dan koordinasi acara.</p>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Kirim pendaftaran</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- KONTAK -->
+    <section class="section-tight" id="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <div class="contact-head">
+          <span class="kicker">Kontak</span>
+          <h2 class="display" id="contact-title" style="font-size:clamp(2rem,4vw,3rem); margin-top:.9rem;">Ada pertanyaan? Hubungi kami.</h2>
+          <p class="contact-phone" style="margin-top:1.2rem;">Telepon kantor: 021-8855555 ext. 214<small>Senin sampai Jumat, jam kerja</small></p>
+        </div>
+        <div class="contact-grid">
+          <article class="card contact-card tilt-l">
+            <span class="label">WhatsApp</span>
+            <strong>Andy</strong>
+            <a href="tel:+6281318534823">0813-1853-4823</a>
+          </article>
+          <article class="card contact-card tilt-r">
+            <span class="label">WhatsApp</span>
+            <strong>Uca</strong>
+            <a href="tel:+6281908142555">0819-0814-2555</a>
+          </article>
+          <article class="card contact-card tilt-l">
+            <span class="label">Email</span>
+            <strong>Marketing</strong>
+            <a href="mailto:marketing@malmetropolitan.com">marketing@malmetropolitan.com</a>
+          </article>
+        </div>
+      </div>
+    </section>
+    <!-- FOOTER -->
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand brand-light" href="index.html" aria-label="Beranda Metropolitan Mall Bekasi">
+              <span class="brand-chip" aria-hidden="true">M</span>
+              <span class="brand-name">Metmal<small>Community Space</small></span>
+            </a>
+            <p>Ruang event tanpa biaya sewa untuk komunitas, sekolah, kampus, perusahaan, EO, NGO, dan instansi di Metropolitan Mall Bekasi.</p>
+            <p class="footer-legal">© 2026 Metropolitan Mall Bekasi. Seluruh hak cipta dilindungi.</p>
+          </div>
+          <div class="footer-col">
+            <span class="label">Jelajahi</span>
+            <a href="events.html">Jadwal Event</a>
+            <a href="#gallery">Galeri</a>
+            <a href="#news">Berita</a>
+            <a href="#areas">Pameran</a>
+          </div>
+          <div class="footer-col">
+            <span class="label">Tautan</span>
+            <a href="#register">Daftar event</a>
+            <a href="#benefits">Untuk tenant</a>
+            <a href="#sponsor">Lead Sponsor</a>
+            <a href="#faq">FAQ</a>
+          </div>
+          <div class="footer-col">
+            <span class="label">Kontak</span>
+            <a href="tel:0218855555">021-8855555 ext. 214</a>
+            <a href="mailto:marketing@malmetropolitan.com">marketing@malmetropolitan.com</a>
+            <p style="color:var(--ink-soft); font-size:.85rem; margin-top:.4rem;">Metropolitan Mall Bekasi, Jl. Muharto No. 1, Bekasi</p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <div class="sticky-cta">
+    <a class="btn btn-primary btn-block" href="#register">Daftar event</a>
+  </div>
+</body>
+</html>

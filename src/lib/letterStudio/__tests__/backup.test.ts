@@ -46,17 +46,42 @@ describe('importBackup', () => {
     expect(skipped).toBe(0);
   });
 
-  it('returns skipped count for malformed input', () => {
-    const { merged, added, skipped } = importBackup('not-json', current);
-    expect(merged).toEqual(current);
-    expect(added).toBe(0);
-    expect(skipped).toBe(1);
+  it('merges incoming pairs when given a direct array of pairs', () => {
+    const { merged, added, skipped } = importBackup([pair({ id: 'arr_1' })], current);
+    expect(merged.map((p) => p.id)).toEqual(['current', 'arr_1']);
+    expect(added).toBe(1);
+    expect(skipped).toBe(0);
   });
 
-  it('skips entries that fail the Zod schema', () => {
-    const { merged, added, skipped } = importBackup({ documents: [{ id: 'garbage', ske: true, sik: true }] }, current);
-    expect(merged).toEqual(current);
-    expect(added).toBe(0);
-    expect(skipped).toBe(1);
+  it('throws a clear Indonesian error for malformed JSON, primitives, null, or objects without documents array (P2-8a)', () => {
+    expect(() => importBackup('not-json', current)).toThrow(/JSON tidak valid/i);
+    expect(() => importBackup(null, current)).toThrow(/Format berkas cadangan tidak valid/i);
+    expect(() => importBackup(undefined, current)).toThrow(/Format berkas cadangan tidak valid/i);
+    expect(() => importBackup(42, current)).toThrow(/Format berkas cadangan tidak valid/i);
+    expect(() => importBackup(true, current)).toThrow(/Format berkas cadangan tidak valid/i);
+    expect(() => importBackup({}, current)).toThrow(/documents/i);
+    expect(() => importBackup({ documents: 'not-an-array' }, current)).toThrow(/documents/i);
+    expect(() => importBackup({ documents: null }, current)).toThrow(/documents/i);
+  });
+
+  it('skips corrupt entries when mixed with valid entries, and throws Indonesian error when all non-empty entries are corrupt', () => {
+    const mixed = importBackup(
+      { documents: [pair({ id: 'valid_1' }), { id: 'garbage', ske: true, sik: true }, null] },
+      current,
+    );
+    expect(mixed.merged.map((p) => p.id)).toEqual(['current', 'valid_1']);
+    expect(mixed.added).toBe(1);
+    expect(mixed.skipped).toBe(2);
+
+    expect(() =>
+      importBackup({ documents: [{ id: 'garbage', ske: true, sik: true }] }, current),
+    ).toThrow(/Tidak ada dokumen surat yang valid/i);
+  });
+
+  it('accepts an empty backup documents array cleanly', () => {
+    const empty = importBackup({ documents: [] }, current);
+    expect(empty.merged).toEqual(current);
+    expect(empty.added).toBe(0);
+    expect(empty.skipped).toBe(0);
   });
 });

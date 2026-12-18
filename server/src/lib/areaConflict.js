@@ -39,7 +39,7 @@ export function isIsoDateString(value) {
  */
 export function areaConflictPredicate(areaId, dateStr, dateEnd, excludeEventId) {
   if (!areaId || !isIsoDateString(dateStr)) return null;
-  const end = dateEnd ?? dateStr;
+  const end = dateEnd ? dateEnd : dateStr;
   if (!isIsoDateString(end)) return null;
 
   const params = [areaId, dateStr, end];

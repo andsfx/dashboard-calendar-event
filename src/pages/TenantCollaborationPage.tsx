@@ -7,7 +7,7 @@ import type { TenantEventProposalInput, TenantEventProposalType } from '../types
 import { fetchEventAreas, submitTenantEventProposal, uploadTenantProposalAttachment, type TenantDropdownOption } from '../utils/domainApi';
 import { TenantSearchSelect } from '../components/survey/TenantSurveyShared';
 import { getTodayIsoWib } from '../utils/eventDateTime';
-import { validateEmail, validatePhone } from '../utils/validation';
+import { normalizePhone, validateEmail, validatePhone } from '../utils/validation';
 import { MARCOMM_WHATSAPP, MIN_RECOMMENDED_DAYS } from '../constants/sop';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { usePageMeta } from '../utils/pageMeta';
@@ -270,11 +270,11 @@ export function TenantCollaborationPage({ isDark, onToggleDark }: Props) {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      let payload = form;
+      let payload = { ...form, phone: normalizePhone(form.phone) };
       if (file) {
         const upload = await uploadTenantProposalAttachment(file);
         payload = {
-          ...form,
+          ...payload,
           proposalFileUrl: upload.fileUrl,
           proposalFileName: upload.fileName,
           proposalMimeType: upload.mimeType,

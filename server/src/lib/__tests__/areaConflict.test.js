@@ -44,6 +44,13 @@ describe('areaConflictPredicate — gerbang status', () => {
     expect(conflict.params).toEqual(['era_stage', '2026-07-10', '2026-07-12', 'evt_1']);
     expect(conflict.where).toContain('e.id <> $4');
   });
+
+  it('date_end string kosong ("") memakai date_str, bukan melewati guard (P1-4)', () => {
+    const conflict = areaConflictPredicate('era_stage', '2026-07-12', '', null);
+
+    expect(conflict).not.toBeNull();
+    expect(conflict.params).toEqual(['era_stage', '2026-07-12', '2026-07-12']);
+  });
 });
 
 describe('areaConflictPredicate — input tidak valid', () => {

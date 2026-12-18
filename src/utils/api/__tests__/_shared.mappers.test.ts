@@ -101,4 +101,17 @@ describe('draftItemToDbRow — flag lifecycle tidak ikut ditulis', () => {
     const row = draftItemToDbRow({ ...draft, progress: 'confirm' });
     expect(Object.keys(row).sort()).toEqual(['acara', 'progress']);
   });
+
+  it('menurunkan day, tanggal, month dari dateStr meski string kosong dikirim (P1-14)', () => {
+    const row = draftItemToDbRow({
+      acara: 'Festival',
+      dateStr: '2026-07-12',
+      day: '',
+      tanggal: '',
+      month: '',
+    });
+    expect(row.day).toBe('Minggu');
+    expect(row.tanggal).toBe('12 Juli 2026');
+    expect(row.month).toBe('Juli');
+  });
 });

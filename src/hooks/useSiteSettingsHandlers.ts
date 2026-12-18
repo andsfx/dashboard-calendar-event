@@ -113,9 +113,9 @@ export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSet
     try {
       setEventAreas(await fetchEventAreas());
     } catch {
-      // Best-effort: dropdown area tetap memakai daftar terakhir yang valid.
+      reportLoadError();
     }
-  }, []);
+  }, [reportLoadError]);
 
   useEffect(() => {
     fetchSiteSettings<string[]>('instagram_posts').then(posts => {

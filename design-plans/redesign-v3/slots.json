@@ -1,0 +1,12 @@
+[
+  {"id":"hero-stage","query":"live band performing on stage with crowd","width":1600,"orientation":"landscape"},
+  {"id":"crowd-night","query":"audience enjoying concert stage lights","width":1200,"orientation":"landscape"},
+  {"id":"dance-traditional","query":"traditional indonesian dance performance stage","width":1200,"orientation":"landscape"},
+  {"id":"fashion-kids","query":"children fashion show runway catwalk","width":1200,"orientation":"landscape"},
+  {"id":"talent-show","query":"young singer performing talent show microphone","width":1200,"orientation":"landscape"},
+  {"id":"workshop","query":"cooking demonstration class audience mall event","width":1200,"orientation":"landscape"},
+  {"id":"angklung","query":"angklung bamboo musical instrument performance","width":1200,"orientation":"landscape"},
+  {"id":"mall-atrium","query":"shopping mall atrium event stage decoration","width":1200,"orientation":"landscape"},
+  {"id":"bazaar-outdoor","query":"outdoor community bazaar market stalls evening","width":1200,"orientation":"landscape"},
+  {"id":"acoustic-set","query":"acoustic music duo performing small stage","width":1200,"orientation":"landscape"}
+]

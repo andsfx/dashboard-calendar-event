@@ -162,7 +162,7 @@ export interface DashboardPageHandlers {
   /** Sembunyikan/tampilkan event di halaman publik (flag lifecycle `draft`). */
   handleToggleVisibility: (ev: EventItem) => Promise<boolean>;
   handleSave: (data: Partial<EventItem>, lifecycle?: 'draft' | 'published', overrideConflicts?: boolean) => Promise<boolean>;
-  handleSaveBatch: (evs: EventItem[]) => Promise<boolean>;
+  handleSaveBatch: (evs: EventItem[], overrideConflicts?: boolean) => Promise<boolean>;
   handleDeleteSeries: (groupId: string) => Promise<boolean>;
   handleDeleteConfirm: () => Promise<boolean>;
   handleSaveDraft: (data: Partial<DraftEventItem>) => Promise<boolean>;
@@ -259,7 +259,7 @@ export function DashboardPage({
     exhibitionLeads: permissions.canViewExhibitions,
     tenantProposals: permissions.canViewTenantProposals,
     tenantParticipations: permissions.canViewTenantParticipations,
-    enabled: dashboardPath === '/insights',
+    enabled: dashboardPath === '/insights' && !permissions.isDemo && !permissions.isEoTenant,
   });
   const allowedInsightPaths = useMemo(() => getAllowedDashboardPaths(permissions), [permissions]);
 
@@ -337,6 +337,7 @@ export function DashboardPage({
           showCrudModal={modalState.showCrudModal}
           onCloseCrudModal={() => { modalState.setShowCrudModal(false); modalData.setEditingEvent(null); modalData.setInitialEventData(null); }}
           onSave={handlers.handleSave}
+          onSaveBatch={handlers.handleSaveBatch}
           editingEvent={modalData.editingEvent}
           events={events.events}
           organizationOptions={organizationOptions}
@@ -466,7 +467,7 @@ export function DashboardPage({
           bertombol), jadi menempelkannya di halaman yang dibuka harian hanya
           menambah gulir tanpa menambah keputusan. Pintu masuknya rail
           "Ringkasan" dan register "Semua modul" di Pusat Komando. */}
-      {isAdmin && dashboardPath === '/insights' && (
+      {isAdmin && !permissions.isDemo && !permissions.isEoTenant && dashboardPath === '/insights' && (
         <section id="insights" className="scroll-mt-20 space-y-4">
           <p className="rounded-[var(--wf-radius-control)] bg-[var(--wf-board-2)] px-3 py-2 text-xs text-[var(--wf-ink-muted)]">
             Temuan dihitung di browser dari data yang sudah dimuat halaman ini. Ringkasan AI hanya merangkum temuan tersebut, bukan meramalkan.

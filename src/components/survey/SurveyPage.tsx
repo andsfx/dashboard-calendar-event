@@ -205,7 +205,7 @@ export default function SurveyPage() {
           <p className="mt-2 max-w-xs text-sm text-[var(--wf-ink-muted)]">
             Terima kasih! Kamu sudah pernah mengisi survei untuk event "{event?.acara}".
           </p>
-          <Button onClick={() => navigate('/')} className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] hover:bg-[var(--wf-accent)]!">
+          <Button onClick={() => navigate('/')} className="mt-6 h-auto inline-flex items-center gap-2 rounded-xl bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)]!">
             Kembali ke Beranda
           </Button>
         </div>
@@ -410,7 +410,7 @@ export default function SurveyPage() {
             type="button"
             disabled={!isValid() || submitting}
             onClick={handleSubmit}
-            className="flex! h-auto w-full items-center justify-center gap-2 rounded-xl bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold! text-[var(--wf-accent-ink)] shadow-lg shadow-brand-primary-200 transition-colors hover:bg-[var(--wf-accent)]! focus:outline-none focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! focus-visible:ring-offset-2 disabled:pointer-events-auto! disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-none"
+            className="flex! h-auto w-full items-center justify-center gap-2 rounded-xl bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold! text-[var(--wf-accent-ink)] shadow-lg shadow-brand-primary-200 transition-colors hover:bg-[var(--wf-accent-hover)]! focus:outline-none focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! focus-visible:ring-offset-2 disabled:pointer-events-auto! disabled:cursor-not-allowed disabled:opacity-50 dark:shadow-none"
           >
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -482,13 +482,13 @@ function TypeCard({ title, desc, icon, onClick }: { title: string; desc: string;
       onClick={onClick}
       className="flex! h-auto! items-start! justify-start! gap-3 whitespace-normal! rounded-3xl! border border-[var(--wf-rule-control)]! bg-[var(--wf-board)] p-4! text-left! font-normal! transition-colors hover:border-[var(--wf-accent)]! hover:bg-[var(--wf-board)]! hover:shadow-md! focus:outline-none focus-visible:ring-2! focus-visible:ring-[var(--wf-accent)]! active:translate-y-0!"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--wf-accent-soft)] text-[var(--wf-accent)]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--wf-accent-soft)] text-[var(--wf-accent)]">
         {icon}
-      </div>
-      <div>
-        <p className="text-sm font-semibold text-[var(--wf-ink)]">{title}</p>
-        <p className="text-xs text-[var(--wf-ink-muted)]">{desc}</p>
-      </div>
+      </span>
+      <span className="block">
+        <span className="block text-sm font-semibold text-[var(--wf-ink)]">{title}</span>
+        <span className="block text-xs text-[var(--wf-ink-muted)]">{desc}</span>
+      </span>
     </Button>
   );
 }

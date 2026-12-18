@@ -24,7 +24,7 @@ export function suggestNumber(docType: 'ske' | 'sik', existing: string[], date: 
   for (const raw of existing) {
     if (typeof raw !== 'string') continue;
     if (trailingYear(raw) !== String(year)) continue;
-    const lead = raw.match(/^(\d{1,3})A?/);
+    const lead = raw.match(/^(\d+)A?/);
     if (!lead) continue;
     const n = parseInt(lead[1] ?? '0', 10);
     if (!Number.isNaN(n) && n > max) max = n;

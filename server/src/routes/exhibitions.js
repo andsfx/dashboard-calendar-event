@@ -10,6 +10,7 @@
  * membuat event otomatis (sejalan ADR 003). Envelope GET publik: { success, data }.
  */
 import { Router } from 'express';
+import { randomBytes } from 'node:crypto';
 
 import { db } from '../db.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
@@ -49,6 +50,34 @@ function participationFor(contributionType) {
   if (contributionType === 'booth_umkm') return 'booth';
   if (contributionType === 'pengisi_aktivasi' || contributionType === 'media_partner') return 'activation';
   return 'both';
+}
+
+const REFERENCE_CODE_MAX_ATTEMPTS = 5;
+const JAKARTA_YYMM_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Jakarta',
+  year: '2-digit',
+  month: '2-digit',
+});
+
+/**
+ * Kode referensi pengajuan `KOL-YYMM-XXXX` (4 digit hex uppercase, bulan WIB).
+ * Trigger DB `generate_collaboration_reference_code()` tetap menjadi fallback
+ * bila `reference_code` kosong, namun pembuatan eksplisit di Node memungkinkan
+ * retry deterministik dengan kode baru setiap kali tabrakan UNIQUE (23505).
+ */
+function generateReferenceCode(now = new Date()) {
+  const parts = JAKARTA_YYMM_FORMATTER.formatToParts(now);
+  const yy = parts.find((p) => p.type === 'year')?.value || String(now.getUTCFullYear()).slice(-2);
+  const mm = parts.find((p) => p.type === 'month')?.value || String(now.getUTCMonth() + 1).padStart(2, '0');
+  const suffix = randomBytes(2).toString('hex').toUpperCase();
+  return `KOL-${yy}${mm}-${suffix}`;
+}
+
+function isReferenceCodeUniqueCollision(err) {
+  if (String(err?.code) !== '23505') return false;
+  const constraint = String(err?.constraint || '').toLowerCase();
+  const detail = String(err?.detail || '').toLowerCase();
+  return constraint.includes('reference_code') || detail.includes('(reference_code)');
 }
 
 router.get('/exhibitions', async (req, res, next) => {
@@ -102,7 +131,7 @@ router.get('/exhibitions/:idOrSlug', async (req, res, next) => {
         `SELECT ea.event_id, ea.exhibition_id, e.acara, e.date_str, e.date_end, e.jam, e.lokasi, e.eo
          FROM exhibition_activations ea
          JOIN events e ON e.id = ea.event_id
-         WHERE ea.exhibition_id = $1
+         WHERE ea.exhibition_id = $1 AND e.status <> 'draft'
          ORDER BY e.date_str ASC`,
         [exhibition.id],
       ),
@@ -165,26 +194,46 @@ router.post('/exhibition-leads', async (req, res, next) => {
       slotId = null;
     }
 
-    const { rows: created } = await db.query(
-      `INSERT INTO exhibition_leads
-         (exhibition_id, slot_id, organization_name, organization_type, participation,
-          contribution_type, social_media_handle, contact_name, phone, email, proposal,
-          preferred_date_note, estimated_participants, technical_needs, technical_needs_note, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'submitted')
-       RETURNING id, reference_code`,
-      [
-        exhibition.id, slotId, lead.organizationName, lead.organizationType,
-        participationFor(lead.contributionType), lead.contributionType, lead.socialMediaHandle,
-        lead.contactName, normalizeWhatsApp(lead.phone), lead.email, lead.conceptDescription,
-        lead.preferredDateNote, lead.estimatedParticipants,
-        toTextArray(lead.technicalNeeds), lead.technicalNeedsNote,
-      ],
-    );
+    const normalizedPhone = normalizeWhatsApp(lead.phone);
+    const participation = participationFor(lead.contributionType);
+    const technicalNeeds = toTextArray(lead.technicalNeeds);
 
-    res.status(201).json({
-      success: true,
-      id: created[0]?.id || '',
-      referenceCode: created[0]?.reference_code || '',
+    // Ruang `KOL-YYMM-XXXX` (16-bit hex per bulan) bisa mengalami tabrakan
+    // birthday paradox; retry hingga 5x dengan reference_code baru tiap percobaan.
+    for (let attempt = 0; attempt < REFERENCE_CODE_MAX_ATTEMPTS; attempt += 1) {
+      const referenceCode = generateReferenceCode();
+      try {
+        const { rows: created } = await db.query(
+          `INSERT INTO exhibition_leads
+             (exhibition_id, slot_id, organization_name, organization_type, participation,
+              contribution_type, social_media_handle, contact_name, phone, email, proposal,
+              preferred_date_note, estimated_participants, technical_needs, technical_needs_note,
+              status, reference_code)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'submitted',$16)
+           RETURNING id, reference_code`,
+          [
+            exhibition.id, slotId, lead.organizationName, lead.organizationType,
+            participation, lead.contributionType, lead.socialMediaHandle,
+            lead.contactName, normalizedPhone, lead.email, lead.conceptDescription,
+            lead.preferredDateNote, lead.estimatedParticipants,
+            technicalNeeds, lead.technicalNeedsNote,
+            referenceCode,
+          ],
+        );
+
+        return res.status(201).json({
+          success: true,
+          id: created[0]?.id || '',
+          referenceCode: created[0]?.reference_code || referenceCode,
+        });
+      } catch (err) {
+        if (!isReferenceCodeUniqueCollision(err)) throw err;
+      }
+    }
+
+    return res.status(500).json({
+      success: false,
+      error: 'Gagal membuat kode referensi pengajuan. Silakan coba kirim ulang.',
     });
   } catch (err) {
     next(err);

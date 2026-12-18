@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metmal Community Space — Venue & Area Gratis Metropolitan Mall Bekasi</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind Config: 4-Token Background Surface & WCAG AA Palette -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              base: '#FAFAF8',   // Token 1: Base Light
+              warm: '#F2F1EC',   // Token 2: Subtle Warm
+              tint: '#EAF6F6',   // Token 3: Brand Soft Tint
+              deep: '#0F4C54',   // Token 4a: Brand Deep Anchor (Final CTA)
+              footer: '#093036', // Token 4b: Brand Deep Anchor (Footer)
+            },
+            brand: {
+              teal: '#0F766E',
+              tealDark: '#115E59',
+              tintCta: '#0D4F56',      // High-contrast CTA over #EAF6F6
+              tintCtaHover: '#083A40',
+            }
+          },
+          boxShadow: {
+            card: '0 4px 20px -6px rgba(17, 24, 39, 0.05)',
+            elevated: '0 18px 40px -15px rgba(15, 76, 84, 0.14)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAFAF8;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Smooth Accordion Transition */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s ease-out;
+    }
+    .accordion-item.open .accordion-content {
+      grid-template-rows: 1fr;
+    }
+    .accordion-inner {
+      overflow: hidden;
+    }
+    .accordion-item.open .accordion-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Slide-Over Drawer Animation */
+    #drawerPanel {
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #proposalDrawer.open #drawerPanel {
+      transform: translateX(0);
+    }
+  </style>
+</head>
+<body class="font-sans text-[#111827] selection:bg-[#CCFBF1] selection:text-[#0D4F56]">
+
+  <!-- =========================================================
+       1. STICKY NAVBAR (#FAFAF8/90 backdrop-blur)
+       ========================================================= -->
+  <header id="navbar" class="sticky top-0 z-40 w-full bg-[#FAFAF8]/90 backdrop-blur-md transition-shadow duration-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-xl">
+          <div class="w-10 h-10 rounded-xl bg-brand-teal flex items-center justify-center shadow-sm group-hover:bg-brand-tealDark transition-colors">
+            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <span class="block font-extrabold text-[#111827] tracking-tight text-base">Metmal</span>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-brand-teal">Community Space</span>
+          </div>
+        </a>
+
+        <!-- Desktop 4 Anchor Links -->
+        <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-[#4B5563]">
+          <a href="#event" class="hover:text-brand-teal transition-colors">Event</a>
+          <a href="#promosi" class="hover:text-brand-teal transition-colors">Promosi</a>
+          <a href="#area" class="hover:text-brand-teal transition-colors">Area Acara</a>
+          <a href="#faq" class="hover:text-brand-teal transition-colors">FAQ</a>
+        </nav>
+
+        <!-- CTA & Mobile Menu Toggle -->
+        <div class="flex items-center gap-3">
+          <button
+            onclick="openDrawer()"
+            class="hidden sm:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white text-sm font-bold shadow-sm transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2"
+          >
+            Ajukan Acara
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+
+          <button
+            onclick="toggleMobileMenu()"
+            aria-label="Buka menu navigasi"
+            class="md:hidden p-2.5 rounded-xl text-[#111827] hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+          >
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="hidden md:hidden bg-white shadow-xl px-4 pt-3 pb-6 space-y-1.5">
+      <a href="#event" onclick="toggleMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#111827] hover:bg-surface-tint hover:text-brand-teal">Event</a>
+      <a href="#promosi" onclick="toggleMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#111827] hover:bg-surface-tint hover:text-brand-teal">Promosi</a>
+      <a href="#area" onclick="toggleMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#111827] hover:bg-surface-tint hover:text-brand-teal">Area Acara</a>
+      <a href="#faq" onclick="toggleMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#111827] hover:bg-surface-tint hover:text-brand-teal">FAQ</a>
+      <div class="pt-2">
+        <button onclick="toggleMobileMenu(); openDrawer();" class="w-full py-3.5 rounded-xl bg-brand-teal text-white font-bold text-sm">
+          Ajukan Acara Gratis
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         2. HERO SECTION + TRUST BAR (Token 1: Base Light #FAFAF8)
+         ========================================================= -->
+    <section class="bg-surface-base pt-8 pb-16 lg:pt-12 lg:pb-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <!-- Left Column (7 cols) -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-tint text-brand-tintCta text-xs font-bold">
+              <span class="w-2 h-2 rounded-full bg-brand-teal"></span>
+              Metropolitan Mall Bekasi
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl lg:text-[50px] font-extrabold text-[#111827] tracking-tight leading-[1.13]">
+              Bikin acaramu di <span class="text-brand-teal">venue &amp; area gratis</span> Metmal Bekasi
+            </h1>
+
+            <p class="text-base sm:text-lg text-[#4B5563] leading-relaxed max-w-2xl">
+              Ruang kolaborasi terbuka bagi komunitas olahraga, hobi, seni, edukasi, hingga kreator lokal di Bekasi. Fokus siapkan konsep terbaikmu—area strategis, dukungan teknis dasar, dan publikasi mal kami bantu.
+            </p>
+
+            <!-- Daftar Keunggulan Singkat -->
+            <ul class="space-y-2.5 pt-1">
+              <li class="flex items-center gap-3 text-sm sm:text-base font-medium text-[#111827]">
+                <span class="w-6 h-6 rounded-full bg-surface-tint text-brand-teal flex items-center justify-center flex-shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                </span>
+                Bebas biaya sewa area dasar untuk kegiatan komunitas terkurasi
+              </li>
+              <li class="flex items-center gap-3 text-sm sm:text-base font-medium text-[#111827]">
+                <span class="w-6 h-6 rounded-full bg-surface-tint text-brand-teal flex items-center justify-center flex-shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                </span>
+                5 pilihan area indoor &amp; outdoor dengan arus pengunjung ramai
+              </li>
+              <li class="flex items-center gap-3 text-sm sm:text-base font-medium text-[#111827]">
+                <span class="w-6 h-6 rounded-full bg-surface-tint text-brand-teal flex items-center justify-center flex-shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                </span>
+                Dukungan promosi kanal resmi mal &amp; peluang kolaborasi sponsor
+              </li>
+            </ul>
+
+            <!-- CTA Primer Besar & Sekunder -->
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+              <button
+                onclick="openDrawer()"
+                class="inline-flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-base shadow-elevated transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2"
+              >
+                Ajukan Acara Gratis
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </button>
+              <a
+                href="#area"
+                class="inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-white hover:bg-surface-warm text-[#111827] font-bold text-base border border-[#E5E4DF] shadow-card transition-all"
+              >
+                Lihat Pilihan Area
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Column (5 cols): Architectural Building Showcase Card -->
+          <div class="lg:col-span-5">
+            <div class="bg-white rounded-3xl border border-[#E5E4DF] shadow-elevated overflow-hidden">
+              <!-- Modern Architectural SVG Illustration -->
+              <div class="relative h-60 sm:h-64 overflow-hidden">
+                <svg viewBox="0 0 600 320" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustrasi arsitektur Metropolitan Mall Bekasi">
+                  <defs>
+                    <linearGradient id="heroSky" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#0F4C54" />
+                      <stop offset="55%" stop-color="#0F766E" />
+                      <stop offset="100%" stop-color="#D97706" />
+                    </linearGradient>
+                    <linearGradient id="heroGlass" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#CCFBF1" stop-opacity="0.72" />
+                      <stop offset="100%" stop-color="#0F4C54" stop-opacity="0.95" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="600" height="320" fill="url(#heroSky)" />
+                  <circle cx="485" cy="80" r="72" fill="#FEF3C7" fill-opacity="0.24" />
+                  <circle cx="485" cy="80" r="38" fill="#FEF3C7" fill-opacity="0.45" />
+                  <!-- Main Mall Silhouette -->
+                  <path d="M60 155 L200 118 L500 118 L540 155 L540 296 L60 296 Z" fill="#0D2B30" />
+                  <!-- Central Glass Atrium -->
+                  <rect x="190" y="136" width="220" height="160" rx="6" fill="url(#heroGlass)" />
+                  <line x1="226" y1="136" x2="226" y2="296" stroke="#CCFBF1" stroke-opacity="0.35" stroke-width="2" />
+                  <line x1="263" y1="136" x2="263" y2="296" stroke="#CCFBF1" stroke-opacity="0.35" stroke-width="2" />
+                  <line x1="300" y1="136" x2="300" y2="296" stroke="#CCFBF1" stroke-opacity="0.35" stroke-width="2" />
+                  <line x1="337" y1="136" x2="337" y2="296" stroke="#CCFBF1" stroke-opacity="0.35" stroke-width="2" />
+                  <line x1="374" y1="136" x2="374" y2="296" stroke="#CCFBF1" stroke-opacity="0.35" stroke-width="2" />
+                  <line x1="190" y1="178" x2="410" y2="178" stroke="#CCFBF1" stroke-opacity="0.45" stroke-width="2" />
+                  <line x1="190" y1="220" x2="410" y2="220" stroke="#CCFBF1" stroke-opacity="0.45" stroke-width="2" />
+                  <!-- Entrance Glow -->
+                  <rect x="242" y="250" width="116" height="46" rx="4" fill="#FDE68A" fill-opacity="0.88" />
+                  <rect x="258" y="264" width="84" height="32" rx="2" fill="#0F4C54" fill-opacity="0.72" />
+                  <!-- Side Wing Lights -->
+                  <rect x="92" y="176" width="74" height="20" rx="3" fill="#99F6E4" fill-opacity="0.35" />
+                  <rect x="92" y="212" width="74" height="20" rx="3" fill="#FDE68A" fill-opacity="0.35" />
+                  <rect x="434" y="176" width="74" height="20" rx="3" fill="#99F6E4" fill-opacity="0.35" />
+                  <rect x="434" y="212" width="74" height="20" rx="3" fill="#FDE68A" fill-opacity="0.35" />
+                  <rect x="0" y="294" width="600" height="26" fill="#093036" />
+                </svg>
+
+                <div class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur text-brand-tintCta text-xs font-extrabold shadow-sm">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  Rp0 Sewa Venue Dasar
+                </div>
+
+                <div class="absolute bottom-4 left-5 right-5 text-white">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-teal-100">Akses Tol Bekasi Barat</p>
+                  <h2 class="text-xl font-extrabold tracking-tight">Metropolitan Mall Bekasi</h2>
+                </div>
+              </div>
+
+              <!-- Location & Operating Hours Summary -->
+              <div class="p-6 space-y-4">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-surface-tint text-brand-teal flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="text-xs font-semibold text-[#4B5563]">Lokasi Strategis</p>
+                    <p class="text-sm font-bold text-[#111827]">Jl. KH. Noer Ali, Pekayon Jaya, Bekasi Selatan</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3.5 rounded-2xl bg-surface-base border border-[#E5E4DF]">
+                    <p class="text-xs font-semibold text-[#4B5563]">Jam Operasional</p>
+                    <p class="text-sm font-extrabold text-[#111827] mt-0.5">10.00 – 22.00 WIB</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-surface-base border border-[#E5E4DF]">
+                    <p class="text-xs font-semibold text-[#4B5563]">Skala Acara</p>
+                    <p class="text-sm font-extrabold text-[#111827] mt-0.5">80 – 500+ Pax</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Integrated 4-Column Trust / Social Proof Bar -->
+        <div class="mt-12 lg:mt-16 bg-white rounded-3xl border border-[#E5E4DF] shadow-card p-6 sm:p-8 grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+          <div>
+            <p class="text-3xl sm:text-4xl font-extrabold text-brand-teal tracking-tight">250+</p>
+            <p class="text-xs sm:text-sm font-semibold text-[#4B5563] mt-1">Acara Komunitas</p>
+          </div>
+          <div>
+            <p class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">237+</p>
+            <p class="text-xs sm:text-sm font-semibold text-[#4B5563] mt-1">Komunitas &amp; Partner</p>
+          </div>
+          <div>
+            <p class="text-3xl sm:text-4xl font-extrabold text-brand-teal tracking-tight">5</p>
+            <p class="text-xs sm:text-sm font-semibold text-[#4B5563] mt-1">Pilihan Area Indoor &amp; Outdoor</p>
+          </div>
+          <div>
+            <p class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">Rp0</p>
+            <p class="text-xs sm:text-sm font-semibold text-[#4B5563] mt-1">Sewa Venue Dasar</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. EVENT MENDATANG (Token 2: Subtle Warm #F2F1EC)
+         DENGAN EDGE CASE FALLBACK STATES
+         ========================================================= -->
+    <section id="event" class="bg-surface-warm py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Section Header + Inline Edge Case Simulator -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-10">
+          <div class="max-w-2xl">
+            <span class="block text-xs font-extrabold uppercase tracking-widest text-brand-teal mb-2">Kalender Komunitas</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">
+              Event yang siap meramaikan Metmal Bekasi
+            </h2>
+          </div>
+
+          <!-- Subtle Inline State Simulator Pill -->
+          <div class="inline-flex flex-wrap items-center gap-1.5 bg-white/80 p-1.5 rounded-2xl border border-[#E2E0D8] self-start lg:self-auto">
+            <span class="text-[11px] font-bold text-[#4B5563] px-2">Simulasi State:</span>
+            <button onclick="setEventState('countdown')" data-evstate="countdown" class="ev-state-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-teal text-white shadow-sm transition-all">
+              Countdown Aktif
+            </button>
+            <button onclick="setEventState('live')" data-evstate="live" class="ev-state-btn px-3 py-1.5 rounded-xl text-xs font-bold text-[#4B5563] hover:text-brand-teal transition-all">
+              Sedang Berlangsung
+            </button>
+            <button onclick="setEventState('empty')" data-evstate="empty" class="ev-state-btn px-3 py-1.5 rounded-xl text-xs font-bold text-[#4B5563] hover:text-brand-teal transition-all">
+              Slot Kosong
+            </button>
+          </div>
+        </div>
+
+        <!-- STATE A & B: Unified Featured Event Card + 3 Switcher Cards -->
+        <div id="eventActiveWrapper">
+          <div class="bg-white rounded-3xl border border-[#E2E0D8] shadow-card overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+              <!-- Left Info (7 cols) -->
+              <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between order-2 lg:order-1">
+                <div class="space-y-5">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <span id="evBadge" class="px-3 py-1 rounded-full bg-brand-teal text-white text-xs font-bold">Event Pilihan</span>
+                    <span id="evCategory" class="px-3 py-1 rounded-full bg-surface-tint text-brand-tintCta text-xs font-bold">Olahraga &amp; Komunitas</span>
+                  </div>
+
+                  <h3 id="evTitle" class="text-2xl sm:text-3xl font-extrabold text-[#111827] leading-tight">
+                    Bekasi Urban Fun Run &amp; Community Expo 2026
+                  </h3>
+
+                  <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-[#4B5563]">
+                    <span class="inline-flex items-center gap-2">
+                      <svg class="w-4 h-4 text-brand-teal" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      <span id="evDate">Minggu, 20 Desember 2026 • 06.00 WIB</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <svg class="w-4 h-4 text-brand-teal" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      </svg>
+                      <span id="evVenue">Area Parkir Timur</span>
+                    </span>
+                  </div>
+
+                  <p id="evDesc" class="text-sm sm:text-base text-[#4B5563] leading-relaxed">
+                    Lari santai 5K bersama 15+ komunitas lari Bekasi, dilanjutkan peregangan massal, bazar perlengkapan olahraga, dan sarapan pagi meriah di Area Parkir Timur Metropolitan Mall Bekasi.
+                  </p>
+
+                  <!-- Countdown Block (Visible in 'countdown' state) -->
+                  <div id="evCountdownBlock" class="pt-1">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#4B5563] mb-2.5">Hitung Mundur Acara</p>
+                    <div class="grid grid-cols-4 gap-2.5 sm:gap-3 max-w-md">
+                      <div class="bg-surface-base border border-[#E5E4DF] rounded-xl p-3 text-center">
+                        <span id="cdDays" class="block text-xl sm:text-2xl font-extrabold text-brand-teal">16</span>
+                        <span class="text-[11px] font-semibold text-[#4B5563]">Hari</span>
+                      </div>
+                      <div class="bg-surface-base border border-[#E5E4DF] rounded-xl p-3 text-center">
+                        <span id="cdHours" class="block text-xl sm:text-2xl font-extrabold text-brand-teal">08</span>
+                        <span class="text-[11px] font-semibold text-[#4B5563]">Jam</span>
+                      </div>
+                      <div class="bg-surface-base border border-[#E5E4DF] rounded-xl p-3 text-center">
+                        <span id="cdMins" class="block text-xl sm:text-2xl font-extrabold text-brand-teal">42</span>
+                        <span class="text-[11px] font-semibold text-[#4B5563]">Menit</span>
+                      </div>
+                      <div class="bg-surface-base border border-[#E5E4DF] rounded-xl p-3 text-center">
+                        <span id="cdSecs" class="block text-xl sm:text-2xl font-extrabold text-[#111827]">19</span>
+                        <span class="text-[11px] font-semibold text-[#4B5563]">Detik</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Live Ongoing Block (Visible in 'live' state) -->
+                  <div id="evLiveBlock" class="hidden pt-1">
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="flex items-center gap-3">
+                        <span class="relative flex h-3 w-3 flex-shrink-0">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-600"></span>
+                        </span>
+                        <div>
+                          <p class="text-sm font-extrabold text-emerald-900">Sedang Berlangsung Hari Ini</p>
+                          <p class="text-xs font-medium text-emerald-800">Langsung datang ke <span id="evLiveVenueText" class="font-bold">Area Parkir Timur</span> — terbuka untuk umum.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Event CTA -->
+                <div class="pt-7 flex flex-wrap items-center gap-4">
+                  <button
+                    id="evPrimaryBtn"
+                    onclick="openDrawer(document.getElementById('evVenue').textContent)"
+                    class="inline-flex items-center gap-2 py-3 px-6 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white text-sm font-bold shadow-sm transition-all"
+                  >
+                    <span id="evPrimaryBtnText">Daftar / Info Lengkap</span>
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                  </button>
+                  <span class="text-xs font-semibold text-[#4B5563]">Gratis registrasi • Terbuka untuk umum</span>
+                </div>
+              </div>
+
+              <!-- Right Integrated Poster Visual (5 cols) -->
+              <div class="lg:col-span-5 p-4 sm:p-6 order-1 lg:order-2 flex">
+                <div id="evPosterContainer" class="w-full min-h-[250px] lg:min-h-full rounded-2xl overflow-hidden shadow-inner"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Interactive Event Switcher Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-5" id="eventSwitcherGrid"></div>
+        </div>
+
+        <!-- STATE C: Empty State (Slot Kosong) -->
+        <div id="eventEmptyWrapper" class="hidden">
+          <div class="bg-white rounded-3xl border-2 border-dashed border-[#CBD5D1] p-8 sm:p-12 text-center max-w-3xl mx-auto shadow-card">
+            <div class="w-16 h-16 rounded-2xl bg-surface-tint text-brand-teal flex items-center justify-center mx-auto mb-5">
+              <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <span class="inline-block px-3 py-1 rounded-full bg-surface-tint text-brand-tintCta text-xs font-bold mb-3">Slot Minggu Ini Tersedia</span>
+            <h3 class="text-2xl sm:text-3xl font-extrabold text-[#111827] tracking-tight">
+              Belum ada jadwal publik minggu ini — slot masih terbuka untuk acaramu
+            </h3>
+            <p class="text-sm sm:text-base text-[#4B5563] mt-3 max-w-xl mx-auto leading-relaxed">
+              Punya ide gathering komunitas, workshop kreatif, atau fun run akhir pekan? Ajukan sekarang untuk mengamankan area favoritmu secara gratis.
+            </p>
+            <div class="mt-7 flex flex-wrap justify-center gap-3">
+              <button
+                onclick="openDrawer()"
+                class="inline-flex items-center gap-2 py-3.5 px-7 rounded-2xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-sm shadow-sm transition-all"
+              >
+                Booking Slot Minggu Ini
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+              <a href="#area" class="inline-flex items-center gap-2 py-3.5 px-6 rounded-2xl bg-surface-base hover:bg-surface-warm text-[#111827] font-bold text-sm border border-[#E5E4DF] transition-all">
+                Cek 5 Pilihan Area
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. ALASAN MEMILIH VENUE (Token 3: Brand Soft Tint #EAF6F6)
+         ========================================================= -->
+    <section id="keunggulan" class="bg-surface-tint py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div class="max-w-2xl">
+            <span class="block text-xs font-extrabold uppercase tracking-widest text-brand-tintCta mb-2">Keunggulan Utama</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">
+              Kenapa banyak yang pilih bikin acara di Metmal Bekasi?
+            </h2>
+          </div>
+          <!-- High-Contrast Deep Teal CTA over #EAF6F6 -->
+          <button
+            onclick="openDrawer()"
+            class="inline-flex items-center gap-2 py-3 px-5 rounded-xl bg-brand-tintCta hover:bg-brand-tintCtaHover text-white text-sm font-bold shadow-sm transition-all self-start md:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-tintCta focus-visible:ring-offset-2"
+          >
+            Ajukan Konsep Sekarang
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl border border-[#D1E6E6] p-6 shadow-card">
+            <div class="w-12 h-12 rounded-xl bg-surface-tint text-brand-tintCta flex items-center justify-center mb-5">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-[#111827] mb-2">Rp0 Sewa Venue Dasar</h3>
+            <p class="text-sm text-[#4B5563] leading-relaxed">
+              Skema kolaborasi tanpa biaya sewa area bagi komunitas terkurasi, sehingga anggaran panitia bisa fokus pada kualitas konten acara.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#D1E6E6] p-6 shadow-card">
+            <div class="w-12 h-12 rounded-xl bg-surface-tint text-brand-tintCta flex items-center justify-center mb-5">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-[#111827] mb-2">Traffic Pengunjung Ramai</h3>
+            <p class="text-sm text-[#4B5563] leading-relaxed">
+              Lokasi ikonik dekat Gerbang Tol Bekasi Barat dengan arus pengunjung harian yang stabil, memperluas jangkauan komunitasmu secara alami.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#D1E6E6] p-6 shadow-card">
+            <div class="w-12 h-12 rounded-xl bg-surface-tint text-brand-tintCta flex items-center justify-center mb-5">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-[#111827] mb-2">Didampingi Tim Operasional</h3>
+            <p class="text-sm text-[#4B5563] leading-relaxed">
+              Mulai dari technical meeting, akses loading dock, keamanan, hingga dukungan publikasi mal agar hari-H berjalan lancar.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. FASILITAS & PERLENGKAPAN (Token 1: Base Light #FAFAF8)
+         OPTIMASI MOBILE SCROLL DEPTH: grid-cols-2 gap-3 di Mobile
+         ========================================================= -->
+    <section id="perlengkapan" class="bg-surface-base py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-10 lg:mb-12">
+          <span class="block text-xs font-extrabold uppercase tracking-widest text-brand-teal mb-2">Fasilitas Pendukung</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">
+            Tinggal bawa konsep, perlengkapannya kami bantu siapkan
+          </h2>
+        </div>
+
+        <!-- Compact 2-Column Mobile Grid -> 3-Column Desktop Grid -->
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+          <!-- 1 -->
+          <div class="bg-white rounded-2xl border border-[#E5E4DF] p-4 sm:p-6 shadow-card">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-surface-tint text-brand-teal flex items-center justify-center mb-3 sm:mb-4">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#111827] leading-snug">Sound System Standar</h3>
+            <p class="text-xs sm:text-sm text-[#4B5563] mt-1 leading-relaxed">Audio dasar &amp; mic wireless untuk MC atau talkshow.</p>
+          </div>
+
+          <!-- 2 -->
+          <div class="bg-white rounded-2xl border border-[#E5E4DF] p-4 sm:p-6 shadow-card">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-surface-tint text-brand-teal flex items-center justify-center mb-3 sm:mb-4">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" /></svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#111827] leading-snug">Panggung / Area Display</h3>
+            <p class="text-xs sm:text-sm text-[#4B5563] mt-1 leading-relaxed">Level panggung modular &amp; zona display rapi.</p>
+          </div>
+
+          <!-- 3 -->
+          <div class="bg-white rounded-2xl border border-[#E5E4DF] p-4 sm:p-6 shadow-card">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-surface-tint text-brand-teal flex items-center justify-center mb-3 sm:mb-4">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#111827] leading-snug">Daya Listrik &amp; Stopkontak</h3>
+            <p class="text-xs sm:text-sm text-[#4B5563] mt-1 leading-relaxed">Pasokan listrik stabil didampingi teknisi mal.</p>
+          </div>
+
+          <!-- 4 -->
+          <div class="bg-white rounded-2xl border border-[#E5E4DF] p-4 sm:p-6 shadow-card">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-surface-tint text-brand-teal flex items-center justify-center mb-3 sm:mb-4">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" /></svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#111827] leading-snug">Lighting Dasar</h3>
+            <p class="text-xs sm:text-sm text-[#4B5563] mt-1 leading-relaxed">Pencahayaan pendukung agar dokumentasi tajam.</p>
+          </div>
+
+          <!-- 5 -->
+          <div class="bg-white rounded-2xl border border-[#E5E4DF] p-4 sm:p-6 shadow-card">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-surface-tint text-brand-teal flex items-center justify-center mb-3 sm:mb-4">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#111827] leading-snug">Meja &amp; Kursi Registrasi</h3>
+            <p class="text-xs sm:text-sm text-[#4B5563] mt-1 leading-relaxed">Meja panitia &amp; kursi lipat sesuai ketersediaan.</p>
+          </div>
+
+          <!-- 6 -->
+          <div class="bg-white rounded-2xl border border-[#E5E4DF] p-4 sm:p-6 shadow-card">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-surface-tint text-brand-teal flex items-center justify-center mb-3 sm:mb-4">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#111827] leading-snug">Akses Parkir &amp; Loading</h3>
+            <p class="text-xs sm:text-sm text-[#4B5563] mt-1 leading-relaxed">Jalur bongkar muat khusus &amp; parkir luas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. DUKUNGAN PROMOSI & LEAD SPONSOR (Token 3: Brand Soft Tint #EAF6F6)
+         PARALEL BENTO GRID (TANPA TAB TERSEMBUNYI) + CTA #0D4F56
+         ========================================================= -->
+    <section id="promosi" class="bg-surface-tint py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div class="max-w-2xl">
+            <span class="block text-xs font-extrabold uppercase tracking-widest text-brand-tintCta mb-2">Dukungan Publikasi &amp; Sponsor</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight leading-tight">
+              Dukungan promosi sampai peluang Lead Sponsor
+            </h2>
+            <p class="text-sm sm:text-base text-[#4B5563] mt-3 leading-relaxed">
+              Seluruh kanal promosi di bawah ini terbuka untuk mendukung eksposur acaramu—klik salah satu kartu untuk melihat spesifikasi teknis penempatan.
+            </p>
+          </div>
+
+          <button
+            onclick="openDrawer()"
+            class="inline-flex items-center gap-2 py-3.5 px-6 rounded-2xl bg-brand-tintCta hover:bg-brand-tintCtaHover text-white font-bold text-sm shadow-sm transition-all self-start lg:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-tintCta focus-visible:ring-offset-2"
+          >
+            Konsultasi Promosi &amp; Sponsor
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 3-Channel Parallel Bento Grid (All 3 Visible Immediately!) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Bento 1: Digital Signage & LED Mall -->
+          <div
+            onclick="togglePromoSpec('signage')"
+            id="bento-signage"
+            class="promo-bento cursor-pointer bg-white rounded-3xl border border-[#D1E6E6] p-6 shadow-card hover:shadow-elevated transition-all flex flex-col justify-between"
+          >
+            <div>
+              <!-- Mockup Visual -->
+              <div class="h-36 rounded-2xl bg-gradient-to-br from-[#0F4C54] to-[#0F766E] p-4 flex items-center justify-center mb-5">
+                <div class="w-28 h-28 rounded-xl bg-[#093036] p-2.5 border border-teal-300/40 flex flex-col justify-between text-white shadow-md">
+                  <div class="h-1 w-7 bg-teal-300 rounded-full mx-auto"></div>
+                  <div class="text-center">
+                    <p class="text-[8px] font-bold tracking-widest text-teal-200">LED SIGNAGE</p>
+                    <p class="text-[11px] font-extrabold leading-tight mt-0.5">ACARA<br/>KOMUNITAS</p>
+                  </div>
+                  <div class="text-[8px] text-center bg-white/10 rounded py-0.5 font-semibold">12 Titik Mal</div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-1 rounded-full bg-surface-tint text-brand-tintCta text-[11px] font-bold">105K+ Impressions/Minggu</span>
+                <span class="text-xs font-bold text-brand-tintCta">Detail ↓</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-[#111827]">Digital Signage &amp; LED Mall</h3>
+              <p class="text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+                Tayang bergantian di layar digital koridor utama dan area eskalator selama 7 hari sebelum hari-H.
+              </p>
+            </div>
+
+            <!-- Expandable Technical Spec -->
+            <div id="spec-signage" class="hidden mt-4 pt-4 border-t border-[#E5E4DF] text-xs text-[#4B5563] space-y-1.5">
+              <p class="font-bold text-[#111827]">Spesifikasi Penempatan:</p>
+              <p>• Format materi: Portrait 1080 × 1920 px (JPG/MP4 maks. 15 detik)</p>
+              <p>• Batas kirim materi: H-10 sebelum acara berlangsung</p>
+            </div>
+          </div>
+
+          <!-- Bento 2: Eksposur IG & TikTok Resmi -->
+          <div
+            onclick="togglePromoSpec('sosmed')"
+            id="bento-sosmed"
+            class="promo-bento cursor-pointer bg-white rounded-3xl border border-[#D1E6E6] p-6 shadow-card hover:shadow-elevated transition-all flex flex-col justify-between"
+          >
+            <div>
+              <!-- Mockup Visual -->
+              <div class="h-36 rounded-2xl bg-gradient-to-br from-[#115E59] to-[#14B8A6] p-4 flex items-center justify-center mb-5">
+                <div class="w-28 h-28 rounded-2xl bg-white p-2.5 shadow-md flex flex-col justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <div class="w-3.5 h-3.5 rounded-full bg-brand-teal"></div>
+                    <span class="text-[9px] font-extrabold text-[#111827]">@metmalbekasi</span>
+                  </div>
+                  <div class="h-14 rounded-lg bg-surface-tint flex items-center justify-center text-brand-tintCta font-extrabold text-[10px] text-center px-1">
+                    Collab Feed<br/>&amp; Reels
+                  </div>
+                  <div class="flex items-center justify-between text-[8px] font-bold text-[#4B5563]">
+                    <span>♥ 2.4K</span>
+                    <span>Bekasi</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-1 rounded-full bg-surface-tint text-brand-tintCta text-[11px] font-bold">85K+ Reach Lokal Bekasi</span>
+                <span class="text-xs font-bold text-brand-tintCta">Detail ↓</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-[#111827]">Eksposur IG &amp; TikTok Resmi</h3>
+              <p class="text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+                Kolaborasi unggahan Feed, Story, dan Reels bersama akun resmi Metropolitan Mall Bekasi.
+              </p>
+            </div>
+
+            <!-- Expandable Technical Spec -->
+            <div id="spec-sosmed" class="hidden mt-4 pt-4 border-t border-[#E5E4DF] text-xs text-[#4B5563] space-y-1.5">
+              <p class="font-bold text-[#111827]">Spesifikasi Penempatan:</p>
+              <p>• Mendukung fitur Instagram Collab Post &amp; reminder Story</p>
+              <p>• Peluang liputan singkat saat hari-H untuk recap komunitas</p>
+            </div>
+          </div>
+
+          <!-- Bento 3: Standing Banner & Wayfinding Area -->
+          <div
+            onclick="togglePromoSpec('banner')"
+            id="bento-banner"
+            class="promo-bento cursor-pointer bg-white rounded-3xl border border-[#D1E6E6] p-6 shadow-card hover:shadow-elevated transition-all flex flex-col justify-between"
+          >
+            <div>
+              <!-- Mockup Visual -->
+              <div class="h-36 rounded-2xl bg-gradient-to-br from-[#0D4F56] to-[#0284C7] p-4 flex items-center justify-center gap-3 mb-5">
+                <div class="w-14 h-28 rounded-t-md bg-white p-1.5 flex flex-col justify-between shadow-md border-b-4 border-slate-800">
+                  <div class="h-1.5 w-full bg-brand-teal rounded"></div>
+                  <div class="text-[8px] font-extrabold text-[#111827] text-center leading-tight">INFO<br/>EVENT</div>
+                  <div class="h-7 rounded bg-surface-tint"></div>
+                </div>
+                <div class="w-24 h-20 rounded-xl bg-white/15 border border-white/30 flex items-center justify-center text-white text-[9px] font-bold text-center p-2">
+                  4 Titik Pintu Masuk &amp; Lobi
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-1 rounded-full bg-surface-tint text-brand-tintCta text-[11px] font-bold">40K+ Traffic Akhir Pekan</span>
+                <span class="text-xs font-bold text-brand-tintCta">Detail ↓</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-[#111827]">Standing Banner &amp; Wayfinding</h3>
+              <p class="text-sm text-[#4B5563] mt-1.5 leading-relaxed">
+                Titik strategis pemasangan X-banner / roll-up banner di pintu masuk utama dan arah menuju venue.
+              </p>
+            </div>
+
+            <!-- Expandable Technical Spec -->
+            <div id="spec-banner" class="hidden mt-4 pt-4 border-t border-[#E5E4DF] text-xs text-[#4B5563] space-y-1.5">
+              <p class="font-bold text-[#111827]">Spesifikasi Penempatan:</p>
+              <p>• Ukuran standar: 60 × 160 cm atau 80 × 200 cm (Roll-up)</p>
+              <p>• Lokasi dikoordinasikan saat Technical Meeting</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7. PILIHAN AREA ACARA (Token 2: Subtle Warm #F2F1EC)
+         3 METADATA SERAGAM + ADAPTIVE GRID (ZERO ORPHAN CARD)
+         ========================================================= -->
+    <section id="area" class="bg-surface-warm py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header & Category Filter -->
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+          <div class="max-w-2xl">
+            <span class="block text-xs font-extrabold uppercase tracking-widest text-brand-teal mb-2">Katalog Venue</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">
+              Pilihan area acara di Metropolitan Mall Bekasi
+            </h2>
+            <p class="text-sm sm:text-base text-[#4B5563] mt-2">
+              Bandingkan kapasitas, tipe ruang, dan estimasi luas secara langsung sebelum memilih area.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-2" id="venueFilterGroup">
+            <button onclick="filterVenues('all')" data-vfilter="all" class="venue-filter px-4 py-2.5 rounded-full text-xs font-bold bg-brand-teal text-white shadow-sm transition-all">
+              Semua Area (5)
+            </button>
+            <button onclick="filterVenues('Indoor')" data-vfilter="Indoor" class="venue-filter px-4 py-2.5 rounded-full text-xs font-bold bg-white text-[#4B5563] border border-[#E2E0D8] hover:text-brand-teal transition-all">
+              Indoor (3)
+            </button>
+            <button onclick="filterVenues('Outdoor')" data-vfilter="Outdoor" class="venue-filter px-4 py-2.5 rounded-full text-xs font-bold bg-white text-[#4B5563] border border-[#E2E0D8] hover:text-brand-teal transition-all">
+              Outdoor (2)
+            </button>
+          </div>
+        </div>
+
+        <!-- Adaptive 2-Column Grid (Odd last card automatically spans md:col-span-2) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="venueGrid"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         8. ALUR 4 LANGKAH (Token 1: Base Light #FAFAF8)
+         ========================================================= -->
+    <section id="alur" class="bg-surface-base py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mb-14">
+          <span class="block text-xs font-extrabold uppercase tracking-widest text-brand-teal mb-2">Alur Kolaborasi</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight">
+            Cuma 4 langkah biar acaramu tayang di sini
+          </h2>
+        </div>
+
+        <div class="relative">
+          <!-- Thin Horizontal Connector on Desktop -->
+          <div class="hidden lg:block absolute top-11 left-[12%] right-[12%] border-t-2 border-dashed border-brand-teal/35 z-0"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 relative z-10">
+            <!-- Step 01 -->
+            <div class="bg-white rounded-2xl border border-[#E5E4DF] p-6 shadow-card">
+              <div class="w-11 h-11 rounded-xl bg-brand-teal text-white font-extrabold text-base flex items-center justify-center mb-5 shadow-sm">01</div>
+              <h3 class="text-lg font-extrabold text-[#111827] mb-2">Ajukan Konsep</h3>
+              <p class="text-sm text-[#4B5563] leading-relaxed">Isi form 3 langkah berisi ide acara, pilihan area, estimasi peserta, dan opsi tanggal.</p>
+            </div>
+
+            <!-- Step 02 -->
+            <div class="bg-white rounded-2xl border border-[#E5E4DF] p-6 shadow-card">
+              <div class="w-11 h-11 rounded-xl bg-brand-teal text-white font-extrabold text-base flex items-center justify-center mb-5 shadow-sm">02</div>
+              <h3 class="text-lg font-extrabold text-[#111827] mb-2">Kurasi &amp; Jadwal</h3>
+              <p class="text-sm text-[#4B5563] leading-relaxed">Tim Marcomm meninjau konsep dan mengonfirmasi ketersediaan area dalam 2–3 hari kerja.</p>
+            </div>
+
+            <!-- Step 03 -->
+            <div class="bg-white rounded-2xl border border-[#E5E4DF] p-6 shadow-card">
+              <div class="w-11 h-11 rounded-xl bg-brand-teal text-white font-extrabold text-base flex items-center justify-center mb-5 shadow-sm">03</div>
+              <h3 class="text-lg font-extrabold text-[#111827] mb-2">Technical Meeting</h3>
+              <p class="text-sm text-[#4B5563] leading-relaxed">Koordinasi layout area, daya listrik, audio, alur loading, dan jadwal publikasi mal.</p>
+            </div>
+
+            <!-- Step 04 -->
+            <div class="bg-white rounded-2xl border border-[#E5E4DF] p-6 shadow-card">
+              <div class="w-11 h-11 rounded-xl bg-brand-teal text-white font-extrabold text-base flex items-center justify-center mb-5 shadow-sm">04</div>
+              <h3 class="text-lg font-extrabold text-[#111827] mb-2">Acara Tayang!</h3>
+              <p class="text-sm text-[#4B5563] leading-relaxed">Acaramu dipromosikan di kanal resmi mal dan siap digelar seru bersama komunitas di Bekasi.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         9. FAQ SECTION (Token 2: Subtle Warm #F2F1EC)
+         2-COLUMN SPLIT DESKTOP, 6 PERTANYAAN (ITEM 1 TERBUKA)
+         ========================================================= -->
+    <section id="faq" class="bg-surface-warm py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <!-- Left Column (4 cols) -->
+          <div class="lg:col-span-4 space-y-4">
+            <span class="block text-xs font-extrabold uppercase tracking-widest text-brand-teal">Tanya Jawab</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-[#111827] tracking-tight leading-tight">
+              Masih penasaran? Ini jawaban singkatnya
+            </h2>
+            <p class="text-sm sm:text-base text-[#4B5563] leading-relaxed">
+              Punya pertanyaan khusus soal jadwal akhir pekan, sponsor, atau kebutuhan teknis? Langsung hubungi tim PIC kami.
+            </p>
+            <div class="pt-2">
+              <button
+                onclick="openDrawer()"
+                class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-surface-tint text-brand-tintCta font-bold text-sm border border-[#E2E0D8] shadow-card transition-all"
+              >
+                Tanya Tim PIC Marcomm
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Column (8 cols): 6 Accordion Items -->
+          <div class="lg:col-span-8 space-y-3" id="faqAccordion"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         10. FINAL CTA BANNER (Token 4a: Brand Deep Anchor #0F4C54)
+         ========================================================= -->
+    <section class="bg-surface-deep text-white py-20 lg:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 text-[#E2F1F1] text-xs font-bold mb-5">
+            Slot Akhir Pekan Terbatas
+          </span>
+
+          <h2 class="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight leading-tight text-white">
+            Siap bikin acaramu jadi pusat perhatian di Metropolitan Mall Bekasi?
+          </h2>
+
+          <p class="text-[#E2F1F1] text-base sm:text-lg mt-4 leading-relaxed max-w-2xl">
+            Ajukan konsep komunitasmu sekarang. Tim Marcomm kami siap membantu memilihkan area terbaik dan menjadwalkan diskusi singkat bersama panitiamu.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-4 mt-8">
+            <button
+              onclick="openDrawer()"
+              class="inline-flex items-center gap-2 py-3.5 px-7 rounded-2xl bg-white hover:bg-[#EAF6F6] text-[#0F4C54] font-extrabold text-base shadow-lg transition-all active:scale-[0.98]"
+            >
+              Ajukan Acara Sekarang
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+            <a
+              href="#area"
+              class="inline-flex items-center gap-2 py-3.5 px-6 rounded-2xl border border-white/60 hover:bg-white/10 text-white font-bold text-base transition-all"
+            >
+              Lihat Pilihan Area
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       FOOTER (Token 4b: Brand Deep Anchor #093036)
+       WCAG AA CONTRAST: text-[#E2F1F1] / text-white/85
+       ========================================================= -->
+  <footer class="bg-surface-footer text-[#E2F1F1] pt-16 pb-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12">
+        <!-- Brand Profile -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-teal flex items-center justify-center">
+              <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </div>
+            <div>
+              <span class="block font-extrabold text-white text-lg leading-none">Metmal Community Space</span>
+              <span class="text-xs text-[#E2F1F1] font-semibold">Metropolitan Mall Bekasi</span>
+            </div>
+          </div>
+          <p class="text-sm text-white/85 leading-relaxed max-w-sm">
+            Ruang kolaborasi terbuka dan bebas biaya sewa area dasar untuk komunitas olahraga, hobi, seni, dan edukasi di Kota Bekasi.
+          </p>
+        </div>
+
+        <!-- Address & PIC Contact -->
+        <div class="lg:col-span-4 space-y-3">
+          <h4 class="text-sm font-extrabold text-white uppercase tracking-wider">Alamat &amp; Kontak PIC</h4>
+          <p class="text-sm text-white/85 leading-relaxed">
+            Metropolitan Mall Bekasi<br />
+            Jl. KH. Noer Ali, Pekayon Jaya, Bekasi Selatan, Kota Bekasi 17148
+          </p>
+          <p class="text-sm font-semibold text-white">Operasional: Setiap Hari • 10.00 – 22.00 WIB</p>
+          <p class="text-sm text-[#E2F1F1]">PIC Marcomm: marcomm@metmalbekasi.co.id • WA: 0812-8000-2410</p>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="lg:col-span-3 space-y-3">
+          <h4 class="text-sm font-extrabold text-white uppercase tracking-wider">Navigasi Cepat</h4>
+          <ul class="space-y-2.5 text-sm text-white/85">
+            <li><a href="#event" class="hover:text-white underline-offset-4 hover:underline transition-colors">Event Mendatang</a></li>
+            <li><a href="#keunggulan" class="hover:text-white underline-offset-4 hover:underline transition-colors">Keunggulan Venue</a></li>
+            <li><a href="#promosi" class="hover:text-white underline-offset-4 hover:underline transition-colors">Dukungan Promosi</a></li>
+            <li><a href="#area" class="hover:text-white underline-offset-4 hover:underline transition-colors">Pilihan Area Acara</a></li>
+            <li><a href="#faq" class="hover:text-white underline-offset-4 hover:underline transition-colors">FAQ</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-8 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/85">
+        <p>© 2026 Metmal Community Space — Metropolitan Mall Bekasi. Seluruh hak cipta dilindungi.</p>
+        <p>Dikelola oleh Tim Marcomm Metropolitan Mall Bekasi</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       MULTI-STEP SLIDE-OVER DRAWER FORM ('Ajukan Acara')
+       ========================================================= -->
+  <div id="proposalDrawer" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <!-- Backdrop -->
+    <div onclick="closeDrawer()" class="fixed inset-0 bg-slate-900/55 backdrop-blur-sm transition-opacity"></div>
+
+    <!-- Drawer Panel -->
+    <div id="drawerPanel" class="fixed inset-y-0 right-0 max-w-lg w-full h-full bg-white shadow-2xl flex flex-col">
+      <!-- Drawer Header -->
+      <div class="px-6 py-5 border-b border-[#E5E4DF] flex items-center justify-between bg-surface-base">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-teal">Rp0 Sewa Venue Dasar</span>
+          <h3 id="drawerTitle" class="text-xl font-extrabold text-[#111827] mt-0.5">Ajukan Jadwal Acara</h3>
+        </div>
+        <button onclick="closeDrawer()" aria-label="Tutup panel pengajuan" class="p-2 rounded-xl text-[#4B5563] hover:bg-surface-warm transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 3-Step Indicator -->
+      <div id="drawerStepper" class="px-6 py-4 bg-white border-b border-[#E5E4DF]">
+        <div class="grid grid-cols-3 gap-2">
+          <div id="stepInd1" class="space-y-1.5">
+            <div class="h-1.5 rounded-full bg-brand-teal"></div>
+            <p class="text-[11px] font-bold text-brand-teal">1. Konsep &amp; Area</p>
+          </div>
+          <div id="stepInd2" class="space-y-1.5">
+            <div class="h-1.5 rounded-full bg-[#E5E4DF]"></div>
+            <p class="text-[11px] font-semibold text-[#4B5563]">2. Jadwal &amp; Skala</p>
+          </div>
+          <div id="stepInd3" class="space-y-1.5">
+            <div class="h-1.5 rounded-full bg-[#E5E4DF]"></div>
+            <p class="text-[11px] font-semibold text-[#4B5563]">3. Kontak PIC</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drawer Body (Scrollable) -->
+      <div class="flex-1 overflow-y-auto px-6 py-6">
+        <!-- Inline Validation Message -->
+        <div id="drawerError" class="hidden mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800"></div>
+
+        <form id="multiStepForm" onsubmit="submitDrawerForm(event)" novalidate>
+          <!-- STEP 1: Konsep & Pilihan Area -->
+          <div id="formStep1" class="space-y-4">
+            <div>
+              <label for="inpEventName" class="block text-xs font-bold text-[#111827] mb-1.5">Nama Acara *</label>
+              <input id="inpEventName" type="text" placeholder="Contoh: Bekasi Weekend Fun Run 5K" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal" />
+            </div>
+
+            <div>
+              <label for="inpCategory" class="block text-xs font-bold text-[#111827] mb-1.5">Kategori Komunitas *</label>
+              <select id="inpCategory" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal">
+                <option value="Olahraga & Kesehatan">Olahraga &amp; Kesehatan</option>
+                <option value="Workshop & Edukasi">Workshop &amp; Edukasi</option>
+                <option value="Seni, Musik & Kreatif">Seni, Musik &amp; Kreatif</option>
+                <option value="Hobi & Gathering Komunitas">Hobi &amp; Gathering Komunitas</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="inpArea" class="block text-xs font-bold text-[#111827] mb-1.5">Pilihan Area Acara *</label>
+              <select id="inpArea" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal">
+                <option value="Main Atrium">Main Atrium (Indoor • 300 pax)</option>
+                <option value="Atrium Utama Lt. Dasar">Atrium Utama Lt. Dasar (Indoor • 180 pax)</option>
+                <option value="Area Parkir Timur">Area Parkir Timur (Outdoor • 500 pax)</option>
+                <option value="Koridor Komunitas">Koridor Komunitas (Indoor • 120 pax)</option>
+                <option value="Amphitheater / Plaza">Amphitheater / Plaza (Outdoor • 220 pax)</option>
+                <option value="Butuh Rekomendasi Tim">Belum yakin — butuh rekomendasi tim</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="inpDesc" class="block text-xs font-bold text-[#111827] mb-1.5">Deskripsi Singkat Konsep *</label>
+              <textarea id="inpDesc" rows="3" placeholder="Ceritakan singkat rangkaian kegiatan, target audiens, dan tujuan acaramu..." class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal"></textarea>
+            </div>
+          </div>
+
+          <!-- STEP 2: Jadwal & Skala Acara -->
+          <div id="formStep2" class="hidden space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inpDate" class="block text-xs font-bold text-[#111827] mb-1.5">Rencana Tanggal *</label>
+                <input id="inpDate" type="date" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal" />
+              </div>
+              <div>
+                <label for="inpPax" class="block text-xs font-bold text-[#111827] mb-1.5">Estimasi Peserta *</label>
+                <input id="inpPax" type="number" min="20" placeholder="Contoh: 150" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal" />
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs font-bold text-[#111827] mb-2.5">Kebutuhan Fasilitas Pendukung (Opsional)</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-surface-base border border-[#E5E4DF] cursor-pointer text-xs font-semibold text-[#111827]">
+                  <input type="checkbox" value="Sound System" class="fac-check rounded text-brand-teal focus:ring-brand-teal" checked />
+                  Sound System
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-surface-base border border-[#E5E4DF] cursor-pointer text-xs font-semibold text-[#111827]">
+                  <input type="checkbox" value="Daya Listrik" class="fac-check rounded text-brand-teal focus:ring-brand-teal" checked />
+                  Daya Listrik
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-surface-base border border-[#E5E4DF] cursor-pointer text-xs font-semibold text-[#111827]">
+                  <input type="checkbox" value="Meja & Kursi" class="fac-check rounded text-brand-teal focus:ring-brand-teal" />
+                  Meja &amp; Kursi
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-surface-base border border-[#E5E4DF] cursor-pointer text-xs font-semibold text-[#111827]">
+                  <input type="checkbox" value="Lighting Dasar" class="fac-check rounded text-brand-teal focus:ring-brand-teal" />
+                  Lighting Dasar
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 3: Kontak PIC & Konfirmasi -->
+          <div id="formStep3" class="hidden space-y-4">
+            <div>
+              <label for="inpPicName" class="block text-xs font-bold text-[#111827] mb-1.5">Nama Lengkap PIC *</label>
+              <input id="inpPicName" type="text" placeholder="Contoh: Dimas Pratama" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal" />
+            </div>
+
+            <div>
+              <label for="inpOrg" class="block text-xs font-bold text-[#111827] mb-1.5">Nama Komunitas / Instansi *</label>
+              <input id="inpOrg" type="text" placeholder="Contoh: Bekasi Runners Club" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inpWa" class="block text-xs font-bold text-[#111827] mb-1.5">Nomor WhatsApp *</label>
+                <input id="inpWa" type="tel" placeholder="0812xxxxxxxx" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal" />
+              </div>
+              <div>
+                <label for="inpEmail" class="block text-xs font-bold text-[#111827] mb-1.5">Email Aktif *</label>
+                <input id="inpEmail" type="email" placeholder="nama@komunitas.id" class="w-full px-4 py-3 rounded-xl bg-surface-base border border-[#E5E4DF] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-teal" />
+              </div>
+            </div>
+
+            <!-- Live Submission Summary Box -->
+            <div class="p-4 rounded-2xl bg-surface-tint border border-[#D1E6E6] space-y-1.5 text-xs">
+              <p class="font-extrabold text-brand-tintCta uppercase tracking-wider text-[11px]">Ringkasan Pengajuan</p>
+              <p class="text-[#111827]"><span class="font-semibold text-[#4B5563]">Acara:</span> <span id="sumEvent" class="font-bold">-</span></p>
+              <p class="text-[#111827]"><span class="font-semibold text-[#4B5563]">Area:</span> <span id="sumArea" class="font-bold">-</span></p>
+              <p class="text-[#111827]"><span class="font-semibold text-[#4B5563]">Jadwal &amp; Skala:</span> <span id="sumSchedule" class="font-bold">-</span></p>
+            </div>
+          </div>
+        </form>
+
+        <!-- SUCCESS STATE -->
+        <div id="drawerSuccess" class="hidden text-center py-8 space-y-4">
+          <div class="w-16 h-16 rounded-full bg-surface-tint text-brand-teal flex items-center justify-center mx-auto">
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <span class="inline-block px-3 py-1 rounded-full bg-surface-warm text-[#111827] text-xs font-extrabold">
+            No. Referensi: #MCS-2026-842
+          </span>
+          <h4 class="text-2xl font-extrabold text-[#111827]">Pengajuan Berhasil Dikirim!</h4>
+          <p class="text-sm text-[#4B5563] leading-relaxed max-w-sm mx-auto">
+            Tim Marcomm Metropolitan Mall Bekasi akan meninjau konsep acaramu dan menghubungimu via WhatsApp dalam 2–3 hari kerja.
+          </p>
+          <div class="pt-3">
+            <button onclick="closeDrawer()" class="py-3 px-7 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-sm">
+              Kembali ke Halaman
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drawer Footer Controls -->
+      <div id="drawerFooter" class="px-6 py-4 border-t border-[#E5E4DF] bg-surface-base space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <button
+            id="btnPrevStep"
+            type="button"
+            onclick="prevStep()"
+            class="hidden py-3 px-5 rounded-xl bg-white hover:bg-surface-warm text-[#111827] font-bold text-sm border border-[#E5E4DF] transition-all"
+          >
+            Kembali
+          </button>
+          <button
+            id="btnNextStep"
+            type="button"
+            onclick="nextStep()"
+            class="flex-1 py-3 px-6 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-sm shadow-sm transition-all"
+          >
+            Lanjut ke Jadwal →
+          </button>
+          <button
+            id="btnSubmitForm"
+            type="button"
+            onclick="submitDrawerForm(event)"
+            class="hidden flex-1 py-3 px-6 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-sm shadow-sm transition-all"
+          >
+            Kirim Pengajuan
+          </button>
+        </div>
+
+        <!-- Dedicated Full Page Form Option Note -->
+        <p class="text-[11px] text-center text-[#4B5563]">
+          Butuh pengisian detail lengkap?
+          <button type="button" onclick="showFullFormNote()" class="font-bold text-brand-teal hover:underline">
+            Buka halaman /ajukan-event
+          </button>
+        </p>
+        <p id="fullFormToast" class="hidden text-[11px] text-center font-semibold text-brand-tintCta bg-surface-tint py-1.5 px-3 rounded-lg">
+          Simulasi: Halaman penuh /ajukan-event tersedia untuk unggah proposal PDF &amp; rundown.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE JAVASCRIPT
+       ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. EVENTS DATA & EDGE CASE SIMULATOR
+    // ---------------------------------------------------------
+    const eventsData = [
+      {
+        id: 0,
+        badge: 'Event Pilihan',
+        category: 'Olahraga & Komunitas',
+        title: 'Bekasi Urban Fun Run & Community Expo 2026',
+        dateText: 'Minggu, 20 Desember 2026 • 06.00 WIB',
+        shortDate: '20 Des',
+        targetDate: new Date(Date.now() + 16 * 86400000 + 8 * 3600000).getTime(),
+        venue: 'Area Parkir Timur',
+        desc: 'Lari santai 5K bersama 15+ komunitas lari Bekasi, dilanjutkan peregangan massal, bazar perlengkapan olahraga, dan sarapan pagi meriah di Area Parkir Timur Metropolitan Mall Bekasi.',
+        accent: '#0F766E',
+        posterSvg: `
+          <div class="w-full h-full bg-gradient-to-br from-[#0F4C54] via-[#0F766E] to-[#14B8A6] p-6 flex flex-col justify-between text-white relative overflow-hidden">
+            <svg class="absolute -right-8 -top-8 w-44 h-44 text-white/10" fill="currentColor" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"/></svg>
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-md bg-white/20 text-[10px] font-extrabold uppercase tracking-wider">Metmal Community</span>
+              <span class="text-xs font-bold text-teal-100">5K FUN RUN</span>
+            </div>
+            <div class="relative z-10 my-5">
+              <p class="text-xs font-bold uppercase tracking-widest text-teal-100">20 DESEMBER 2026</p>
+              <h4 class="text-2xl sm:text-3xl font-extrabold leading-tight mt-1">BEKASI URBAN<br/>FUN RUN</h4>
+              <p class="text-xs text-teal-100 mt-2">Start 06.00 WIB • Area Parkir Timur</p>
+            </div>
+            <div class="relative z-10 flex items-center justify-between pt-3 border-t border-white/20 text-[11px] font-bold">
+              <span>FREE REGISTRATION</span>
+              <span>15+ KOMUNITAS</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 1,
+        badge: 'Rutin Akhir Pekan',
+        category: 'Gaya Hidup & Kuliner',
+        title: 'Sarapan di Metmal: Minggu Pagi Komunitas',
+        dateText: 'Minggu, 27 Desember 2026 • 07.00 WIB',
+        shortDate: '27 Des',
+        targetDate: new Date(Date.now() + 23 * 86400000 + 5 * 3600000).getTime(),
+        venue: 'Amphitheater / Plaza',
+        desc: 'Kumpul santai komunitas sepeda, zumba, dan keluarga Bekasi sambil menikmati tenant sarapan favorit, live acoustic, serta sesi ngobrol santai terbuka.',
+        accent: '#D97706',
+        posterSvg: `
+          <div class="w-full h-full bg-gradient-to-br from-[#9A3412] via-[#D97706] to-[#F59E0B] p-6 flex flex-col justify-between text-white relative overflow-hidden">
+            <svg class="absolute -right-6 -bottom-6 w-44 h-44 text-white/10" fill="currentColor" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50"/></svg>
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-md bg-white/20 text-[10px] font-extrabold uppercase tracking-wider">Weekend Morning</span>
+              <span class="text-xs font-bold text-amber-100">LIVE ACOUSTIC</span>
+            </div>
+            <div class="relative z-10 my-5">
+              <p class="text-xs font-bold uppercase tracking-widest text-amber-100">27 DESEMBER 2026</p>
+              <h4 class="text-2xl sm:text-3xl font-extrabold leading-tight mt-1">SARAPAN DI<br/>METMAL</h4>
+              <p class="text-xs text-amber-50 mt-2">07.00 WIB • Amphitheater / Plaza</p>
+            </div>
+            <div class="relative z-10 flex items-center justify-between pt-3 border-t border-white/20 text-[11px] font-bold">
+              <span>TERBUKA UNTUK UMUM</span>
+              <span>ZUMBA &amp; SEPEDA</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 2,
+        badge: 'Kreatif & UMKM',
+        category: 'Seni & Workshop',
+        title: 'Bekasi Creative Craft Market & Workshop',
+        dateText: 'Sabtu, 9 Januari 2027 • 10.00 WIB',
+        shortDate: '9 Jan',
+        targetDate: new Date(Date.now() + 36 * 86400000 + 10 * 3600000).getTime(),
+        venue: 'Main Atrium',
+        desc: 'Pameran karya kreator lokal Bekasi, workshop merajut & keramik gratis untuk pengunjung, serta panggung akustik komunitas musik independen.',
+        accent: '#0F4C54',
+        posterSvg: `
+          <div class="w-full h-full bg-gradient-to-br from-[#093036] via-[#0F4C54] to-[#0F766E] p-6 flex flex-col justify-between text-white relative overflow-hidden">
+            <svg class="absolute -left-8 -bottom-8 w-44 h-44 text-white/10" fill="currentColor" viewBox="0 0 100 100"><rect width="80" height="80" rx="18"/></svg>
+            <div class="relative z-10 flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-md bg-white/20 text-[10px] font-extrabold uppercase tracking-wider">Art &amp; Craft</span>
+              <span class="text-xs font-bold text-teal-100">30+ KREATOR</span>
+            </div>
+            <div class="relative z-10 my-5">
+              <p class="text-xs font-bold uppercase tracking-widest text-teal-100">9 JANUARI 2027</p>
+              <h4 class="text-2xl sm:text-3xl font-extrabold leading-tight mt-1">CREATIVE CRAFT<br/>MARKET</h4>
+              <p class="text-xs text-teal-100 mt-2">10.00 WIB • Main Atrium</p>
+            </div>
+            <div class="relative z-10 flex items-center justify-between pt-3 border-t border-white/20 text-[11px] font-bold">
+              <span>FREE WORKSHOP</span>
+              <span>INDOOR ATRIUM</span>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let activeEventIndex = 0;
+    let currentEventState = 'countdown';
+
+    function renderEventSwitchers() {
+      const grid = document.getElementById('eventSwitcherGrid');
+      grid.innerHTML = eventsData.map((ev, idx) => {
+        const isActive = idx === activeEventIndex;
+        return `
+          <button
+            onclick="selectEvent(${idx})"
+            class="text-left p-4 rounded-2xl transition-all flex items-center gap-3.5 bg-white ${
+              isActive
+                ? 'border-2 border-brand-teal shadow-card'
+                : 'border border-[#E2E0D8] hover:border-brand-teal/50'
+            }"
+          >
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-extrabold text-[11px] text-center leading-tight" style="background-color: ${ev.accent}">
+              ${ev.shortDate}
+            </div>
+            <div class="min-w-0">
+              <span class="block text-[11px] font-bold text-brand-teal">${ev.category}</span>
+              <h4 class="text-sm font-extrabold text-[#111827] truncate mt-0.5">${ev.title}</h4>
+              <p class="text-xs text-[#4B5563] truncate mt-0.5">${ev.venue}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectEvent(idx) {
+      activeEventIndex = idx;
+      const ev = eventsData[idx];
+      document.getElementById('evBadge').textContent = ev.badge;
+      document.getElementById('evCategory').textContent = ev.category;
+      document.getElementById('evTitle').textContent = ev.title;
+      document.getElementById('evDate').textContent = ev.dateText;
+      document.getElementById('evVenue').textContent = ev.venue;
+      document.getElementById('evLiveVenueText').textContent = ev.venue;
+      document.getElementById('evDesc').textContent = ev.desc;
+      document.getElementById('evPosterContainer').innerHTML = ev.posterSvg;
+      renderEventSwitchers();
+      updateCountdown();
+    }
+
+    function setEventState(state) {
+      currentEventState = state;
+
+      // Update simulator pill styles
+      document.querySelectorAll('.ev-state-btn').forEach(btn => {
+        const active = btn.dataset.evstate === state;
+        btn.className = active
+          ? 'ev-state-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-teal text-white shadow-sm transition-all'
+          : 'ev-state-btn px-3 py-1.5 rounded-xl text-xs font-bold text-[#4B5563] hover:text-brand-teal transition-all';
+      });
+
+      const activeWrapper = document.getElementById('eventActiveWrapper');
+      const emptyWrapper = document.getElementById('eventEmptyWrapper');
+      const cdBlock = document.getElementById('evCountdownBlock');
+      const liveBlock = document.getElementById('evLiveBlock');
+      const primaryBtnText = document.getElementById('evPrimaryBtnText');
+      const primaryBtn = document.getElementById('evPrimaryBtn');
+
+      if (state === 'empty') {
+        activeWrapper.classList.add('hidden');
+        emptyWrapper.classList.remove('hidden');
+      } else {
+        activeWrapper.classList.remove('hidden');
+        emptyWrapper.classList.add('hidden');
+
+        if (state === 'live') {
+          cdBlock.classList.add('hidden');
+          liveBlock.classList.remove('hidden');
+          primaryBtnText.textContent = 'Lihat Detail Lokasi';
+          primaryBtn.onclick = () => {
+            document.getElementById('area').scrollIntoView({ behavior: 'smooth' });
+          };
+        } else {
+          cdBlock.classList.remove('hidden');
+          liveBlock.classList.add('hidden');
+          primaryBtnText.textContent = 'Daftar / Info Lengkap';
+          primaryBtn.onclick = () => openDrawer(document.getElementById('evVenue').textContent);
+        }
+      }
+    }
+
+    function updateCountdown() {
+      const target = eventsData[activeEventIndex].targetDate;
+      const diff = Math.max(0, target - Date.now());
+      document.getElementById('cdDays').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+      document.getElementById('cdHours').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+      document.getElementById('cdMins').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+      document.getElementById('cdSecs').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+    }
+
+    // ---------------------------------------------------------
+    // 2. PARALLEL PROMO BENTO SPEC TOGGLE
+    // ---------------------------------------------------------
+    function togglePromoSpec(key) {
+      const specEl = document.getElementById(`spec-${key}`);
+      const cardEl = document.getElementById(`bento-${key}`);
+      const isHidden = specEl.classList.contains('hidden');
+
+      specEl.classList.toggle('hidden', !isHidden);
+      if (isHidden) {
+        cardEl.classList.add('ring-2', 'ring-brand-tintCta');
+      } else {
+        cardEl.classList.remove('ring-2', 'ring-brand-tintCta');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. VENUES DATA (5 AREAS + 3 METADATA + ADAPTIVE GRID)
+    // ---------------------------------------------------------
+    const venuesData = [
+      {
+        id: 'main-atrium',
+        name: 'Main Atrium',
+        type: 'Indoor',
+        capacity: '300 pax',
+        areaSize: '220 m²',
+        desc: 'Area paling ikonik di pusat mal dengan visibilitas penuh dari semua lantai. Ideal untuk festival, kompetisi, dan talkshow besar.',
+        power: 'Daya listrik 3-phase hingga 10.000W',
+        loading: 'Akses loading dock langsung via lift barang (22.00 – 09.00 WIB)',
+        gradient: 'from-[#0F4C54] to-[#0F766E]'
+      },
+      {
+        id: 'atrium-dasar',
+        name: 'Atrium Utama Lt. Dasar',
+        type: 'Indoor',
+        capacity: '180 pax',
+        areaSize: '140 m²',
+        desc: 'Ruang indoor yang hangat dan fokus di lantai dasar, sangat nyaman untuk workshop kreatif, kelas publik, atau gathering komunitas.',
+        power: 'Daya listrik standar 3.500W',
+        loading: 'Akses langsung dari pintu samping lantai dasar',
+        gradient: 'from-[#115E59] to-[#14B8A6]'
+      },
+      {
+        id: 'parkir-timur',
+        name: 'Area Parkir Timur',
+        type: 'Outdoor',
+        capacity: '500 pax',
+        areaSize: '450 m²',
+        desc: 'Area terbuka luas favorit untuk agenda pagi seperti Fun Run, senam massal, bazar outdoor, hingga kopdar komunitas otomotif.',
+        power: 'Panel listrik outdoor 5.000W + dukungan genset opsional',
+        loading: 'Akses kendaraan bongkar muat langsung di lokasi',
+        gradient: 'from-[#093036] to-[#0F766E]'
+      },
+      {
+        id: 'koridor',
+        name: 'Koridor Komunitas',
+        type: 'Indoor',
+        capacity: '120 pax',
+        areaSize: '110 m²',
+        desc: 'Koridor lebar dengan lalu-lalang pengunjung mal yang stabil sepanjang hari, pas untuk pameran karya atau creative market.',
+        power: 'Titik stopkontak tersebar di sepanjang zona display',
+        loading: 'Akses troli barang dari loading dock lantai dasar',
+        gradient: 'from-[#134E4A] to-[#0D9488]'
+      },
+      {
+        id: 'plaza',
+        name: 'Amphitheater / Plaza',
+        type: 'Outdoor',
+        capacity: '220 pax',
+        areaSize: '200 m²',
+        desc: 'Suasana terbuka yang santai untuk acara pagi hingga malam hari seperti live acoustic, nobar, atau Sarapan di Metmal.',
+        power: 'Daya listrik outdoor 4.400W + lampu ambience plaza',
+        loading: 'Akses loading mudah dari drop-off depan',
+        gradient: 'from-[#0F4C54] to-[#0284C7]'
+      }
+    ];
+
+    function renderVenues(filter = 'all') {
+      const grid = document.getElementById('venueGrid');
+      const filtered = filter === 'all' ? venuesData : venuesData.filter(v => v.type === filter);
+      const isOdd = filtered.length % 2 === 1;
+
+      grid.innerHTML = filtered.map((v, idx) => {
+        // Adaptive Grid: if total count is odd, make the last card span 2 columns on md+
+        const spanFull = isOdd && idx === filtered.length - 1;
+        return `
+          <div class="bg-white rounded-3xl border border-[#E2E0D8] shadow-card overflow-hidden flex flex-col ${spanFull ? 'md:col-span-2 md:flex-row' : ''}">
+            <!-- Structured Architectural Placeholder Visual -->
+            <div class="${spanFull ? 'md:w-2/5 min-h-[210px]' : 'h-44'} bg-gradient-to-br ${v.gradient} p-5 flex flex-col justify-between text-white relative overflow-hidden flex-shrink-0">
+              <svg class="absolute -right-6 -bottom-6 w-36 h-36 text-white/10" fill="currentColor" viewBox="0 0 100 100">
+                <rect x="8" y="18" width="84" height="68" rx="12" />
+              </svg>
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-white/95 text-brand-tintCta text-[11px] font-extrabold">${v.type}</span>
+                <span class="px-2.5 py-1 rounded-full bg-black/25 text-white/90 text-[10px] font-semibold">Preview Denah &amp; Visual Area</span>
+              </div>
+              <div class="relative z-10 mt-6">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-teal-100">Metropolitan Mall Bekasi</p>
+                <h3 class="text-xl font-extrabold leading-tight mt-0.5">${v.name}</h3>
+              </div>
+            </div>
+
+            <!-- Card Content & 3 Uniform Metadata -->
+            <div class="p-6 flex-1 flex flex-col justify-between">
+              <div>
+                <!-- 3 Uniform Metadata Pills -->
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                  <div class="p-2.5 rounded-xl bg-surface-base border border-[#E5E4DF] text-center">
+                    <span class="block text-[10px] font-semibold text-[#4B5563]">Kapasitas</span>
+                    <span class="block text-xs font-extrabold text-[#111827] mt-0.5">${v.capacity}</span>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-surface-base border border-[#E5E4DF] text-center">
+                    <span class="block text-[10px] font-semibold text-[#4B5563]">Tipe Ruang</span>
+                    <span class="block text-xs font-extrabold text-brand-teal mt-0.5">${v.type}</span>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-surface-base border border-[#E5E4DF] text-center">
+                    <span class="block text-[10px] font-semibold text-[#4B5563]">Est. Luas</span>
+                    <span class="block text-xs font-extrabold text-[#111827] mt-0.5">${v.areaSize}</span>
+                  </div>
+                </div>
+
+                <p class="text-sm text-[#4B5563] leading-relaxed">${v.desc}</p>
+
+                <!-- Inline Expandable Technical Facilities -->
+                <div id="vfac-${v.id}" class="hidden mt-4 p-3.5 rounded-2xl bg-surface-tint border border-[#D1E6E6] text-xs text-[#111827] space-y-1.5">
+                  <p><span class="font-bold text-brand-tintCta">Listrik:</span> ${v.power}</p>
+                  <p><span class="font-bold text-brand-tintCta">Loading:</span> ${v.loading}</p>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="mt-5 pt-4 border-t border-[#E5E4DF] flex flex-wrap items-center gap-2.5">
+                <button
+                  onclick="openDrawer('${v.name}')"
+                  class="flex-1 py-2.5 px-4 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+                >
+                  Pilih Area Ini
+                </button>
+                <button
+                  onclick="toggleVenueFacility('${v.id}')"
+                  class="py-2.5 px-4 rounded-xl bg-surface-base hover:bg-surface-warm text-[#111827] font-bold text-xs sm:text-sm border border-[#E5E4DF] transition-all"
+                >
+                  Detail Fasilitas
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterVenues(type) {
+      document.querySelectorAll('.venue-filter').forEach(btn => {
+        const active = btn.dataset.vfilter === type;
+        btn.className = active
+          ? 'venue-filter px-4 py-2.5 rounded-full text-xs font-bold bg-brand-teal text-white shadow-sm transition-all'
+          : 'venue-filter px-4 py-2.5 rounded-full text-xs font-bold bg-white text-[#4B5563] border border-[#E2E0D8] hover:text-brand-teal transition-all';
+      });
+      renderVenues(type);
+    }
+
+    function toggleVenueFacility(id) {
+      const el = document.getElementById(`vfac-${id}`);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    // ---------------------------------------------------------
+    // 4. FAQ ACCORDION (6 ITEMS, 1ST OPEN BY DEFAULT)
+    // ---------------------------------------------------------
+    const faqData = [
+      {
+        q: 'Apakah sewa area di Metmal Community Space benar-benar gratis?',
+        a: 'Ya, Rp0 biaya sewa area dasar untuk kegiatan komunitas non-komersial yang lolos kurasi. Komunitas cukup menjaga kebersihan, ketertiban, dan mengikuti panduan operasional mal.'
+      },
+      {
+        q: 'Berapa lama sebelum acara kami harus mengajukan jadwal?',
+        a: 'Idealnya minimal 2–4 minggu sebelum tanggal rencana agar tim kami dapat mengecek ketersediaan area, menjadwalkan technical meeting, dan menyiapkan publikasi mal.'
+      },
+      {
+        q: 'Apakah acara boleh melibatkan sponsor atau booth penjualan?',
+        a: 'Boleh dengan persetujuan saat tahap kurasi. Jika acaramu melibatkan sponsor brand atau booth komersial, tim Marcomm akan membantu menyelaraskan skema kolaborasinya.'
+      },
+      {
+        q: 'Perlengkapan apa saja yang sudah disediakan pihak mal?',
+        a: 'Kami menyediakan daya listrik standar, sound system dasar dengan mic wireless, meja/kursi registrasi, serta dukungan keamanan dan kebersihan area sesuai ketersediaan.'
+      },
+      {
+        q: 'Apakah komunitas dari luar Bekasi boleh mengajukan acara?',
+        a: 'Tentu saja! Selama acaramu terbuka, positif, dan relevan bagi warga Bekasi dan sekitarnya, kami sangat terbuka untuk berkolaborasi.'
+      },
+      {
+        q: 'Bagaimana alur bongkar muat (loading) perlengkapan panitia?',
+        a: 'Loading perlengkapan besar dilakukan di luar jam operasional mal (22.00 – 09.00 WIB) melalui akses loading dock resmi dengan surat izin kerja yang dibantu tim kami.'
+      }
+    ];
+
+    function renderFaq() {
+      document.getElementById('faqAccordion').innerHTML = faqData.map((item, idx) => `
+        <div class="accordion-item ${idx === 0 ? 'open' : ''} bg-white rounded-2xl border border-[#E2E0D8] shadow-card overflow-hidden">
+          <button onclick="this.closest('.accordion-item').classList.toggle('open')" class="w-full px-6 py-5 text-left flex items-center justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal">
+            <span class="text-sm sm:text-base font-extrabold text-[#111827]">${item.q}</span>
+            <svg class="accordion-chevron w-5 h-5 text-brand-teal flex-shrink-0 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="accordion-content">
+            <div class="accordion-inner">
+              <p class="px-6 pb-5 text-sm text-[#4B5563] leading-relaxed">${item.a}</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ---------------------------------------------------------
+    // 5. MULTI-STEP SLIDE-OVER DRAWER LOGIC
+    // ---------------------------------------------------------
+    let currentStep = 1;
+
+    function openDrawer(preselectedArea = null) {
+      const drawer = document.getElementById('proposalDrawer');
+      document.getElementById('multiStepForm').reset();
+      document.getElementById('multiStepForm').classList.remove('hidden');
+      document.getElementById('drawerStepper').classList.remove('hidden');
+      document.getElementById('drawerFooter').classList.remove('hidden');
+      document.getElementById('drawerSuccess').classList.add('hidden');
+      document.getElementById('fullFormToast').classList.add('hidden');
+      hideDrawerError();
+
+      if (preselectedArea) {
+        const areaSelect = document.getElementById('inpArea');
+        for (let opt of areaSelect.options) {
+          if (opt.value === preselectedArea) {
+            areaSelect.value = preselectedArea;
+            break;
+          }
+        }
+      }
+
+      goToStep(1);
+      drawer.classList.remove('hidden');
+      requestAnimationFrame(() => drawer.classList.add('open'));
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('proposalDrawer');
+      drawer.classList.remove('open');
+      setTimeout(() => {
+        drawer.classList.add('hidden');
+        document.body.style.overflow = '';
+      }, 280);
+    }
+
+    function showDrawerError(msg) {
+      const el = document.getElementById('drawerError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideDrawerError() {
+      document.getElementById('drawerError').classList.add('hidden');
+    }
+
+    function goToStep(step) {
+      currentStep = step;
+      hideDrawerError();
+
+      [1, 2, 3].forEach(s => {
+        document.getElementById(`formStep${s}`).classList.toggle('hidden', s !== step);
+        const ind = document.getElementById(`stepInd${s}`);
+        const bar = ind.querySelector('div');
+        const txt = ind.querySelector('p');
+        if (s <= step) {
+          bar.className = 'h-1.5 rounded-full bg-brand-teal';
+          txt.className = 'text-[11px] font-bold text-brand-teal';
+        } else {
+          bar.className = 'h-1.5 rounded-full bg-[#E5E4DF]';
+          txt.className = 'text-[11px] font-semibold text-[#4B5563]';
+        }
+      });
+
+      document.getElementById('btnPrevStep').classList.toggle('hidden', step === 1);
+      document.getElementById('btnNextStep').classList.toggle('hidden', step === 3);
+      document.getElementById('btnSubmitForm').classList.toggle('hidden', step !== 3);
+
+      if (step === 1) document.getElementById('btnNextStep').textContent = 'Lanjut ke Jadwal →';
+      if (step === 2) document.getElementById('btnNextStep').textContent = 'Lanjut ke Kontak PIC →';
+      if (step === 3) {
+        document.getElementById('sumEvent').textContent = document.getElementById('inpEventName').value.trim() || '-';
+        document.getElementById('sumArea').textContent = document.getElementById('inpArea').value;
+        const dt = document.getElementById('inpDate').value || 'Belum diisi';
+        const px = document.getElementById('inpPax').value || '0';
+        document.getElementById('sumSchedule').textContent = `${dt} • ±${px} peserta`;
+      }
+    }
+
+    function nextStep() {
+      if (currentStep === 1) {
+        if (!document.getElementById('inpEventName').value.trim()) {
+          return showDrawerError('Mohon isi Nama Acara terlebih dahulu.');
+        }
+        if (!document.getElementById('inpDesc').value.trim()) {
+          return showDrawerError('Mohon tuliskan deskripsi singkat konsep acaramu.');
+        }
+        goToStep(2);
+      } else if (currentStep === 2) {
+        if (!document.getElementById('inpDate').value) {
+          return showDrawerError('Mohon pilih Rencana Tanggal acara.');
+        }
+        if (!document.getElementById('inpPax').value || Number(document.getElementById('inpPax').value) < 10) {
+          return showDrawerError('Mohon masukkan estimasi jumlah peserta (minimal 10 orang).');
+        }
+        goToStep(3);
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 1) goToStep(currentStep - 1);
+    }
+
+    function submitDrawerForm(e) {
+      if (e) e.preventDefault();
+      if (!document.getElementById('inpPicName').value.trim() || !document.getElementById('inpOrg').value.trim()) {
+        return showDrawerError('Mohon lengkapi Nama PIC dan Nama Komunitas/Instansi.');
+      }
+      if (!document.getElementById('inpWa').value.trim() || !document.getElementById('inpEmail').value.trim()) {
+        return showDrawerError('Mohon lengkapi Nomor WhatsApp dan Email aktif untuk konfirmasi.');
+      }
+
+      hideDrawerError();
+      document.getElementById('multiStepForm').classList.add('hidden');
+      document.getElementById('drawerStepper').classList.add('hidden');
+      document.getElementById('drawerFooter').classList.add('hidden');
+      document.getElementById('drawerSuccess').classList.remove('hidden');
+    }
+
+    function showFullFormNote() {
+      document.getElementById('fullFormToast').classList.remove('hidden');
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    // Subtle navbar shadow on scroll
+    window.addEventListener('scroll', () => {
+      const nav = document.getElementById('navbar');
+      if (window.scrollY > 10) nav.classList.add('shadow-card');
+      else nav.classList.remove('shadow-card');
+    });
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+      selectEvent(0);
+      setInterval(updateCountdown, 1000);
+      renderVenues('all');
+      renderFaq();
+    });
+  </script>
+</body>
+</html>

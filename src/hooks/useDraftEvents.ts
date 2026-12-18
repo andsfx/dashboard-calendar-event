@@ -19,6 +19,8 @@ export function useDraftEvents(enabled = false) {
   // setelah `await mutate()` gagal, saat closure render lama masih memegang
   // nilai sebelum kegagalan. Ref selalu berisi pesan terbaru.
   const mutationErrorRef = useRef<string | null>(null);
+  const requestEpochRef = useRef(0);
+  const inFlightMutationsRef = useRef(0);
   const reportMutationError = useCallback((message: string) => {
     mutationErrorRef.current = message;
     setMutationError(message);
@@ -29,18 +31,25 @@ export function useDraftEvents(enabled = false) {
       setIsLoading(false);
       return;
     }
-    if (!opts?.silent) setIsLoading(true);
+    if (opts?.silent && inFlightMutationsRef.current > 0) return;
+    requestEpochRef.current += 1;
+    const epoch = requestEpochRef.current;
+    if (!opts?.silent) {
+      setIsLoading(true);
+      mutationErrorRef.current = null;
+      setMutationError(null);
+    }
     setError(null);
-    mutationErrorRef.current = null;
-    setMutationError(null);
     try {
       const drafts = await fetchDraftEvents();
+      if (epoch !== requestEpochRef.current || (opts?.silent && inFlightMutationsRef.current > 0)) return;
       setDraftEvents(drafts);
     } catch (err) {
+      if (epoch !== requestEpochRef.current) return;
       console.error('Draft fetch error:', err);
       setError('Gagal memuat draf event.');
     } finally {
-      if (!opts?.silent) setIsLoading(false);
+      if (!opts?.silent && epoch === requestEpochRef.current) setIsLoading(false);
     }
   }, [enabled]);
 
@@ -85,6 +94,8 @@ export function useDraftEvents(enabled = false) {
 
   const addDraft = useCallback(async (draft: DraftEventItem): Promise<boolean> => {
     const tempId = draft.id;
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setDraftEvents(prev => [draft, ...prev]);
     try {
       const { id, sheetRow, rowIndex, published, publishedAt, deleted, deletedAt, ...apiData } = draft;
@@ -96,13 +107,20 @@ export function useDraftEvents(enabled = false) {
       reportMutationError(err instanceof Error ? err.message : 'Gagal menambahkan draf.');
       setDraftEvents(prev => prev.filter(item => item.id !== tempId));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, []);
 
   const updateDraft = useCallback(async (draft: DraftEventItem): Promise<boolean> => {
     const previous = draftEvents.find(item => item.id === draft.id);
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setDraftEvents(prev => prev.map(item => item.id === draft.id ? draft : item));
-    if (!draft.id) return true;
+    if (!draft.id) {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
+      return true;
+    }
 
     // Flag lifecycle hanya boleh berubah lewat publish/delete/restore. Buang
     // di sini juga (bukan hanya di mapper) supaya objek apa pun yang disebar
@@ -119,6 +137,8 @@ export function useDraftEvents(enabled = false) {
         setDraftEvents(prev => prev.map(item => item.id === draft.id ? previous : item));
       }
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, [draftEvents]);
 
@@ -136,8 +156,13 @@ export function useDraftEvents(enabled = false) {
       internalNote: target.internalNote ? `${target.internalNote} | ${deletedNote}` : deletedNote,
     };
 
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setDraftEvents(prev => prev.map(item => item.id === id ? nextTarget : item));
-    if (!target?.id) return true;
+    if (!target?.id) {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
+      return true;
+    }
 
     try {
       await apiDeleteDraft(target.id);
@@ -147,6 +172,8 @@ export function useDraftEvents(enabled = false) {
       reportMutationError(err instanceof Error ? err.message : 'Gagal memindahkan draf ke Riwayat.');
       setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, [draftEvents]);
 
@@ -155,6 +182,8 @@ export function useDraftEvents(enabled = false) {
     if (!target?.id) return false;
     if (!canPublishDraft(target)) return false;
 
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     try {
       await apiPublishDraft(target.id);
       const publishedAt = new Date().toISOString();
@@ -171,6 +200,8 @@ export function useDraftEvents(enabled = false) {
       console.error('Error publishing draft:', err);
       reportMutationError(err instanceof Error ? err.message : 'Gagal menerbitkan draf.');
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, [draftEvents]);
 
@@ -188,6 +219,8 @@ export function useDraftEvents(enabled = false) {
       internalNote: target.internalNote ? `${target.internalNote} | ${restoredNote}` : restoredNote,
     };
 
+    inFlightMutationsRef.current += 1;
+    requestEpochRef.current += 1;
     setDraftEvents(prev => prev.map(item => item.id === id ? restoredDraft : item));
 
     try {
@@ -198,6 +231,8 @@ export function useDraftEvents(enabled = false) {
       reportMutationError(err instanceof Error ? err.message : 'Gagal memulihkan draf.');
       setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
       return false;
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
     }
   }, [draftEvents]);
 

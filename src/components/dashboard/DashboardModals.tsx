@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { AdminLoginModal } from '../modals/AdminLoginModal';
 import type { EventItem, DraftEventItem, AnnualTheme, CommunityRegistration, RegistrationStatus, EventArea } from '../../types';
 
@@ -20,6 +20,7 @@ interface DashboardModalsProps {
   showCrudModal: boolean;
   onCloseCrudModal: () => void;
   onSave: (data: Partial<EventItem>, lifecycle?: 'draft' | 'published', overrideConflicts?: boolean) => Promise<boolean>;
+  onSaveBatch?: (data: EventItem[], overrideConflicts?: boolean) => Promise<boolean>;
   editingEvent: EventItem | null;
   events: EventItem[];
   eventAreas: EventArea[];
@@ -77,6 +78,7 @@ export function DashboardModals({
   showCrudModal,
   onCloseCrudModal,
   onSave,
+  onSaveBatch,
   editingEvent,
   events,
   eventAreas,
@@ -110,6 +112,47 @@ export function DashboardModals({
   /** Akun demo: modal konten tampil tanpa aksi mutasi. */
   readOnly = false,
 }: DashboardModalsProps) {
+  // Pertahankan mount setelah dibuka pertama kali agar Radix Dialog sempat
+  // mengembalikan fokus ke pemicu saat isOpen berubah menjadi false (WCAG 2.4.3).
+  const [hasOpenedCrud, setHasOpenedCrud] = useState(showCrudModal);
+  const [hasOpenedDraft, setHasOpenedDraft] = useState(showDraftModal);
+  const [hasOpenedTheme, setHasOpenedTheme] = useState(showThemeModal);
+  const [hasOpenedDelete, setHasOpenedDelete] = useState(showDeleteModal);
+  const [lastDeletingEvent, setLastDeletingEvent] = useState(deletingEvent);
+  const [hasOpenedDetail, setHasOpenedDetail] = useState(showDetailModal);
+  const [lastDetailEvent, setLastDetailEvent] = useState(detailEvent);
+  const [hasOpenedRegDetail, setHasOpenedRegDetail] = useState(showRegDetail);
+  const [lastRegistration, setLastRegistration] = useState(selectedRegistration);
+
+  useEffect(() => {
+    if (showCrudModal) setHasOpenedCrud(true);
+  }, [showCrudModal]);
+  useEffect(() => {
+    if (showDraftModal) setHasOpenedDraft(true);
+  }, [showDraftModal]);
+  useEffect(() => {
+    if (showThemeModal) setHasOpenedTheme(true);
+  }, [showThemeModal]);
+  useEffect(() => {
+    if (!showDeleteModal) return;
+    setHasOpenedDelete(true);
+    if (deletingEvent) setLastDeletingEvent(deletingEvent);
+  }, [showDeleteModal, deletingEvent]);
+  useEffect(() => {
+    if (!showDetailModal) return;
+    setHasOpenedDetail(true);
+    if (detailEvent) setLastDetailEvent(detailEvent);
+  }, [showDetailModal, detailEvent]);
+  useEffect(() => {
+    if (!showRegDetail) return;
+    setHasOpenedRegDetail(true);
+    if (selectedRegistration) setLastRegistration(selectedRegistration);
+  }, [showRegDetail, selectedRegistration]);
+
+  const effectiveDeletingEvent = deletingEvent ?? lastDeletingEvent;
+  const effectiveDetailEvent = detailEvent ?? lastDetailEvent;
+  const effectiveRegistration = selectedRegistration ?? lastRegistration;
+
   return (
     <>
       <AdminLoginModal
@@ -118,11 +161,12 @@ export function DashboardModals({
         onEmailLogin={onEmailLogin}
       />
       <Suspense fallback={null}>
-        {showCrudModal && (
+        {hasOpenedCrud && (
           <EventCrudModal
             isOpen={showCrudModal}
             onClose={onCloseCrudModal}
             onSave={onSave}
+            onSaveBatch={onSaveBatch}
             editingEvent={editingEvent}
             events={events}
             eventAreas={eventAreas}
@@ -130,7 +174,7 @@ export function DashboardModals({
             organizationOptions={organizationOptions}
           />
         )}
-        {showDraftModal && (
+        {hasOpenedDraft && (
           <DraftCrudModal
             isOpen={showDraftModal}
             onClose={onCloseDraftModal}
@@ -142,7 +186,7 @@ export function DashboardModals({
             organizationOptions={organizationOptions}
           />
         )}
-        {showThemeModal && (
+        {hasOpenedTheme && (
           <AnnualThemeCrudModal
             isOpen={showThemeModal}
             onClose={onCloseThemeModal}
@@ -150,18 +194,18 @@ export function DashboardModals({
             editingTheme={editingTheme}
           />
         )}
-        {showDeleteModal && (
+        {hasOpenedDelete && effectiveDeletingEvent && (
           <DeleteConfirmModal
             isOpen={showDeleteModal}
-            event={deletingEvent}
+            event={effectiveDeletingEvent}
             onClose={onCloseDeleteModal}
             onConfirm={onDeleteConfirm}
           />
         )}
-        {showDetailModal && (
+        {hasOpenedDetail && effectiveDetailEvent && (
           <EventDetailModal
             isOpen={showDetailModal}
-            event={detailEvent}
+            event={effectiveDetailEvent}
             onClose={onCloseDetailModal}
             onEdit={onEdit}
             onDelete={onDelete}
@@ -170,15 +214,15 @@ export function DashboardModals({
             isAdmin={isAdmin}
           />
         )}
-        {showRegDetail && (
+        {hasOpenedRegDetail && effectiveRegistration && (
           <CommunityRegistrationDetailModal
             isOpen={showRegDetail}
             onClose={onCloseRegDetail}
-            registration={selectedRegistration}
+            registration={effectiveRegistration}
             onUpdateStatus={onUpdateRegStatus}
             onCreateEvent={onCreateEventFromRegistration}
-            hasLinkedDraft={Boolean(selectedRegistration) && draftEvents.some(
-              (d) => d.organizationId === selectedRegistration?.id
+            hasLinkedDraft={Boolean(effectiveRegistration) && draftEvents.some(
+              (d) => d.organizationId === effectiveRegistration?.id
                 && !d.deleted
                 && !d.published
                 && d.progress !== 'cancel',

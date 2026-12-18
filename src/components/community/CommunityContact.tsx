@@ -29,16 +29,16 @@ const CONTACTS = [
 
 export function CommunityContact() {
   return (
-    <RevealSection id="contact" className="scroll-mt-28 bg-brand-primary-950 px-4 py-[clamp(64px,7.5vw,112px)] text-white sm:px-6">
+    <section id="contact" className="scroll-mt-28 bg-brand-primary-950 px-4 py-[clamp(64px,7.5vw,112px)] text-white sm:px-6">
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
-        <div>
+        <RevealSection as="div">
           <h2 className="max-w-[18ch] text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-[1.12] tracking-[-0.035em] text-white">
             Mau tanya-tanya dulu? Hubungi tim kami
           </h2>
           <p className="mt-5 max-w-[52ch] text-base leading-7 text-white/80">
             Cukup hubungi salah satu PIC kami pada hari kerja (Senin-Jumat) biar pesanmu cepat dibalas.
           </p>
-        </div>
+        </RevealSection>
 
         <div className="border-t border-white/25 pt-7 lg:border-t-0 lg:border-l lg:border-white/25 lg:pt-0 lg:pl-10">
           <h3 className="text-xl font-semibold text-white">Metropolitan Mall Bekasi</h3>
@@ -68,6 +68,6 @@ export function CommunityContact() {
           </ul>
         </div>
       </div>
-    </RevealSection>
+    </section>
   );
 }

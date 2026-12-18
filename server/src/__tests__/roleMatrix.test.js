@@ -116,22 +116,24 @@ describe('demo — baca terbuka kecuali aksi berbiaya AI', () => {
   });
 });
 
-describe('staff — tidak dibatasi allowlist', () => {
-  it('lolos untuk aksi apa pun', () => {
-    for (const role of ['superadmin', 'admin', 'eo_tenant', 'tenant_relation']) {
+describe('staff — tidak dibatasi allowlist, role non-admin fail-closed (P2-2c)', () => {
+  it('lolos untuk aksi apa pun bagi superadmin dan admin saja', () => {
+    for (const role of ['superadmin', 'admin']) {
       expect(canPerformAdminAction(role, 'deleteEvent'), role).toBe(true);
     }
   });
 
-  it('default-allow staff adalah kontrak eksplisit (tiket #38) — perubahan harus sadar', () => {
-    // canPerformAdminAction TIDAK membatasi staff: batas tulis mereka ada di
-    // requireRole per-route. Kunci perilaku ini supaya perubahan future (mis.
-    // memperluas STAFF_ROLES atau ADMIN_READ_ROLES) sadar bahwa itu memberi
-    // akses tulis penuh — lihat komentar kontrak di auth.js.
-    for (const role of ['superadmin', 'admin', 'eo_tenant', 'tenant_relation']) {
+  it('fail-closed: menolak eo_tenant, tenant_relation, dan role asing/kosong di canPerformAdminAction', () => {
+    for (const role of ['eo_tenant', 'tenant_relation', 'guest', '', null, undefined, 'constructor']) {
+      expect(canPerformAdminAction(role, 'deleteEvent'), String(role)).toBe(false);
+      expect(canPerformAdminAction(role, 'listEvents'), String(role)).toBe(false);
+    }
+  });
+
+  it('default-allow hanya untuk staff (superadmin/admin); baca-saja tetap allowlist', () => {
+    for (const role of ['superadmin', 'admin']) {
       expect(canPerformAdminAction(role, 'aksi-tulis-yang-belum-ada'), role).toBe(true);
     }
-    // Dan batas baca-saja tetap allowlist (aksi tak dikenal → tolak).
     expect(canPerformAdminAction('demo', 'aksi-tulis-yang-belum-ada')).toBe(false);
     expect(canPerformAdminAction('viewer', 'aksi-tulis-yang-belum-ada')).toBe(false);
   });

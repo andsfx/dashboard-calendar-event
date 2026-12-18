@@ -130,8 +130,6 @@ export function PdfExportOptionsModal({
     downloadBlob(preview.blob, preview.fileName);
   };
 
-  if (!isOpen) return null;
-
   const isPreviewStage = preview !== null;
 
   return (

@@ -15,6 +15,7 @@ import {
   checkPublicTenantSurveyDuplicate,
   fetchActiveTenants,
   fetchGeneratedLetters,
+  fetchPublicTenantDirectory,
   fetchPublicTenantSurveyEvent,
   fetchTenantDetail,
   fetchTenantRoster,
@@ -231,6 +232,14 @@ describe('surveysApi — P1-19 error propagation', () => {
   beforeEach(() => {
     post.mockReset();
     get.mockReset();
+  });
+
+  it('fetchPublicTenantDirectory melempar error 429 dan 500 agar UI bisa menampilkan retry', async () => {
+    get.mockRejectedValueOnce(new ApiError('Terlalu banyak permintaan', '429'));
+    await expect(fetchPublicTenantDirectory()).rejects.toThrow('Terlalu banyak permintaan');
+
+    get.mockRejectedValueOnce(new ApiError('Server error', '500'));
+    await expect(fetchPublicTenantDirectory()).rejects.toThrow('Server error');
   });
 
   it('submitPublicTenantSurvey mempertahankan code dan payload.errors pada ApiError', async () => {

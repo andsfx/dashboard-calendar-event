@@ -131,4 +131,23 @@ describe('POST /users-update — reset password mencabut token', () => {
     expect(update.params[update.params.length - 1]).toBe(USER_ID);
     expect(update.params).toContain('HASHED');
   });
+
+  it('menaikkan token_version saat role diubah atau akun dinonaktifkan (P2-2a)', async () => {
+    const roleRes = await callUsersUpdate({ user_id: USER_ID, role: 'viewer' });
+    expect(roleRes.status).toBe(200);
+    const roleUpdate = dbState.queries.find(q => q.sql.includes('UPDATE users SET'));
+    expect(roleUpdate.sql).toContain('token_version = token_version + 1');
+
+    dbState.queries = [];
+    const deactRes = await callUsersUpdate({ user_id: USER_ID, is_active: false });
+    expect(deactRes.status).toBe(200);
+    const deactUpdate = dbState.queries.find(q => q.sql.includes('UPDATE users SET'));
+    expect(deactUpdate.sql).toContain('token_version = token_version + 1');
+
+    dbState.queries = [];
+    const activateOnlyRes = await callUsersUpdate({ user_id: USER_ID, is_active: true });
+    expect(activateOnlyRes.status).toBe(200);
+    const activateUpdate = dbState.queries.find(q => q.sql.includes('UPDATE users SET'));
+    expect(activateUpdate.sql).not.toContain('token_version');
+  });
 });

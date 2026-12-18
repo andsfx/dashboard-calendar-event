@@ -125,38 +125,27 @@ export const VIEWER_READ_ACTIONS = new Set([
 export const READ_ONLY_ACTIONS = DEMO_READ_ACTIONS;
 
 /**
- * Role internal yang dikenal `canPerformAdminAction`. `eo_tenant` dan
- * `tenant_relation` tetap lolos seperti kontrak lama (tiket #38), tetapi role
- * di luar daftar ini ditolak — bukan lagi fail-open untuk nilai apa pun.
+ * Role staf yang secara default boleh menjalankan seluruh aksi admin
+ * (superadmin & admin). Role lain wajib lewat allowlist eksplisit atau ditolak.
  */
-const ADMIN_ACTION_ROLES = new Set([...STAFF_ROLES, 'eo_tenant', 'tenant_relation']);
+const ADMIN_STAFF_SET = new Set(STAFF_ROLES);
 
 /**
  * Boleh tidak role ini menjalankan aksi admin tersebut?
  *
  * Kontrak (dikunci di roleMatrix.test.js — ubah keduanya bersamaan):
- *   - role baca-saja (`demo`/`viewer`) = ALLOWLIST: aksi di luar daftar
- *     ditolak, jadi aksi tulis baru otomatis tertutup untuk mereka.
- *   - role internal yang dikenal (superadmin/admin/eo_tenant/tenant_relation) =
- *     default-ALLOW di lapisan ini — batas tulis mereka ditegakkan di ROUTE
- *     oleh `requireRole` (dan guard per-aksi seperti scope eo_tenant), BUKAN
- *     di sini.
- *   - role di luar daftar itu = DENY (fail-closed). Sebelumnya nilai apa pun
- *     yang bukan demo/viewer otomatis ALLOW; salah ketik role di DB bisa
- *     memberi akses tulis tanpa pernah lolos `requireRole`.
- *
- * Konsekuensi yang disengaja: menambahkan role baru ke `ADMIN_READ_ROLES`
- * (`auth.js:65`) atau memperluas `STAFF_ROLES` memberinya akses tulis penuh
- * pada SEMUA aksi admin yang tak di-guard ulang. Jangan menaikkan role baca-
- * saja ke daftar staff tanpa mengaudit setiap route `requireRole(...)`.
+ *   - `superadmin` / `admin` = ALLOW untuk semua aksi admin.
+ *   - role baca-saja (`demo`/`viewer`) = ALLOWLIST ketat (`DEMO_READ_ACTIONS`
+ *     dan `VIEWER_READ_ACTIONS`).
+ *   - semua role lain (termasuk `eo_tenant`, `tenant_relation`, atau string tak
+ *     dikenal) = DENY (fail-closed), sehingga memperluas `ADMIN_READ_ROLES`
+ *     suatu saat tidak diam-diam memberi mereka akses tulis penuh.
  */
 export function canPerformAdminAction(role, action) {
+  if (ADMIN_STAFF_SET.has(role)) return true;
   if (role === DEMO_ROLE) return DEMO_READ_ACTIONS.has(action);
   if (role === VIEWER_ROLE) return VIEWER_READ_ACTIONS.has(action);
-  // Fail-closed: hanya role internal yang dikenal yang lolos default. Role
-  // tak dikenal (mis. salah ketik di DB) TIDAK otomatis mendapat akses tulis;
-  // batas tulis sebenarnya tetap ditegakkan requireRole per-route.
-  return ADMIN_ACTION_ROLES.has(role);
+  return false;
 }
 
 /**
@@ -200,9 +189,23 @@ export function canAccessSurveyEvent(user, eventId) {
  */
 export const TENANT_EXPORT_ROLES = [...STAFF_ROLES];
 
+const WEAK_JWT_SECRETS = new Set(['change_me', 'changeme', 'secret', 'jwt_secret']);
+let warnedWeakJwtSecret = false;
+
 function secretKey() {
   const secret = process.env.JWT_SECRET || '';
   if (!secret) return null;
+  const isWeak = secret.length < 32 || WEAK_JWT_SECRETS.has(secret.trim().toLowerCase());
+  if (isWeak) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('[auth] JWT_SECRET terlalu pendek (< 32 karakter) atau memakai placeholder! Menolak verifikasi/penandatanganan di produksi.');
+      return null;
+    }
+    if (!warnedWeakJwtSecret && process.env.NODE_ENV !== 'test') {
+      warnedWeakJwtSecret = true;
+      console.warn('[auth] Peringatan: JWT_SECRET kurang dari 32 karakter atau memakai placeholder — wajib diganti di produksi.');
+    }
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -353,7 +356,7 @@ function tokenVersionMatches(payload, user) {
  *
  * @returns {Promise<{ user: object } | null>}
  */
-export async function authenticate(req, res) {
+export async function authenticate(req, res, { rotateCookies = true } = {}) {
   const key = secretKey();
   if (!key) return null;
 
@@ -374,14 +377,16 @@ export async function authenticate(req, res) {
   if (!user || !user.is_active) return null;
   if (!tokenVersionMatches(refreshPayload, user)) return null;
 
-  try {
-    const [accessToken, refreshToken] = await Promise.all([
-      signAccess(user),
-      signRefresh(user.id, user.token_version),
-    ]);
-    setAuthCookies(res, accessToken, refreshToken);
-  } catch {
-    return null;
+  if (rotateCookies) {
+    try {
+      const [accessToken, refreshToken] = await Promise.all([
+        signAccess(user),
+        signRefresh(user.id, user.token_version),
+      ]);
+      setAuthCookies(res, accessToken, refreshToken);
+    } catch {
+      return null;
+    }
   }
   return { user };
 }
