@@ -21,6 +21,15 @@ vi.mock('../../db.js', () => ({
       dbState.queries.push({ sql, params: params || [] });
       return { rows: dbState.rows, rowCount: dbState.rows.length };
     }),
+    // createLetter kini membungkus cek nomor + INSERT dalam transaksi.
+    withTransaction: vi.fn(async (fn) => fn({
+      query: async (sql, params) => {
+        dbState.sql = sql;
+        dbState.params = params || [];
+        dbState.queries.push({ sql, params: params || [] });
+        return { rows: dbState.rows, rowCount: dbState.rows.length };
+      },
+    })),
   },
 }));
 

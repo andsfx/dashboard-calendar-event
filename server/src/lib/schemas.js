@@ -101,7 +101,7 @@ const ACTION_SCHEMAS = {
   createEvent: z.object({ action: z.literal('createEvent'), data: createEventDataSchema }),
   updateEvent: z.object({ action: z.literal('updateEvent'), id: z.string().min(1), data: eventPatchSchema }),
   deleteEvent: z.object({ action: z.literal('deleteEvent'), id: z.string().min(1) }),
-  batchCreateEvents: z.object({ action: z.literal('batchCreateEvents'), data: z.array(createEventDataSchema).min(1) }),
+  batchCreateEvents: z.object({ action: z.literal('batchCreateEvents'), data: z.array(createEventDataSchema).min(1).max(500) }),
   deleteRecurringSeries: z.object({ action: z.literal('deleteRecurringSeries'), groupId: z.string().min(1) }),
   createDraft: z.object({ action: z.literal('createDraft'), data: draftPatchSchema }),
   updateDraft: z.object({ action: z.literal('updateDraft'), id: z.string().min(1), data: draftPatchSchema }),
@@ -172,7 +172,7 @@ const ACTION_SCHEMAS = {
       targetLokasi: z.string().min(1).optional(),
     }).refine(m => Boolean(m.areaId) || Boolean(m.targetLokasi), {
       message: 'Setiap pemetaan perlu area tujuan atau teks lokasi pengganti. Isi salah satu.',
-    })).min(1),
+    })).min(1).max(1000),
   }),
   linkRegistrationToEvent: z.object({
     action: z.literal('linkRegistrationToEvent'),

@@ -2,16 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AreaPhoto, EventArea } from '../../types';
 import {
   AlertCircle,
-  Camera,
   ChevronLeft,
   Eye,
-  EyeOff,
-  GripVertical,
   RefreshCw,
-  Star,
-  Trash2,
-  Upload,
-  X,
 } from 'lucide-react';
 import {
   createEventArea,
@@ -27,12 +20,9 @@ import {
   type LocationMappingRow,
 } from '../../utils/domainApi';
 import { suggestAreaId } from '../../utils/areaGrouping';
-import { adminThumbUrl } from '../../utils/imageOptim';
 import { useConfirmDialog } from './useConfirmDialog';
 import { Button } from '../shadcn/button';
-import { Progress } from '../shadcn/progress';
 
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '../shadcn/empty';
 import { AreaListView, AreaMappingView, AreaDetailView } from './EventAreaManagerViews';
 
 interface Props {
@@ -475,7 +465,6 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
     setPreviewUrls(uploadFiles.map(file => URL.createObjectURL(file)));
   }, [uploadFiles]);
 
-  const isMaxPhotos = areaPhotos.length + uploadFiles.length >= MAX_PHOTOS;
 
   return (
     <div className="wf-page space-y-4">

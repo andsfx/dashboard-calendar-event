@@ -20,7 +20,7 @@ import { EventInsightsPanel } from './EventInsightsPanel';
 import { useInsightContext } from '../../hooks/useInsightContext';
 import { DashboardModals } from './DashboardModals';
 import { ViewToggle } from './ViewToggle';
-import { CONTENT_ROUTES, getAllowedDashboardPaths } from './dashboardNavigation';
+import { getAllowedDashboardPaths } from './dashboardNavigation';
 import { getAvailableViewTabs } from './viewTabs';
 import { sortEvents } from '../../utils/eventUtils';
 
@@ -319,12 +319,6 @@ export function DashboardPage({
       onLogout={handlers.handleLogout}
       user={auth.user}
       permissions={permissions}
-      onOpenInstagramSettings={() => navigate(CONTENT_ROUTES['landing-page'])}
-      onOpenAlbumManager={() => navigate(CONTENT_ROUTES['album-gallery'])}
-      onOpenNewsManager={() => navigate(CONTENT_ROUTES['news'])}
-      onOpenSponsorManager={() => navigate(CONTENT_ROUTES['sponsorship'])}
-      onOpenEventAreaManager={() => navigate(CONTENT_ROUTES['event-areas'])}
-      onOpenLetterPicker={() => navigate(CONTENT_ROUTES['letter'])}
       onLoginClick={() => modalState.setShowLoginModal(true)}
       ongoingCount={events.visibleStats.ongoing}
       publicSectionItems={publicSectionItems}

@@ -5,7 +5,7 @@ import { DashboardSkeleton } from './components/ui/DashboardSkeleton';
 import { ToastContainer } from './components/ui/ToastContainer';
 import type { SectionNavItem } from './components/ui/SectionNav';
 import type { DashboardPageAuth, DashboardPageEvents, DashboardPageDrafts, DashboardPageExhibitions, DashboardPageTenantProposals, DashboardPageTenantParticipations, DashboardPageFilters, DashboardPageView, DashboardPageHandlers, DashboardPageModalState, DashboardPageModalData, DashboardPageRegistrations, DashboardPageSiteSettings } from './components/dashboard/DashboardPage';
-import { getAllowedDashboardPaths, getDefaultDashboardPath, getDefaultAppPath, CONTENT_ROUTES } from './components/dashboard/dashboardNavigation';
+import { getAllowedDashboardPaths, getDefaultDashboardPath, getDefaultAppPath } from './components/dashboard/dashboardNavigation';
 import { DashboardShell } from './components/dashboard/DashboardShell';
 import { deriveCommunityStats } from './components/community/communityStats';
 import { useEvents } from './hooks/useEvents';
@@ -207,7 +207,6 @@ export default function App() {
     editingTheme, setEditingTheme,
     deletingEvent, setDeletingEvent,
     detailEvent, setDetailEvent,
-    showInstagramSettings, setShowInstagramSettings,
     instagramPosts,
     heroImageUrl,
     landingAlbums,
@@ -608,12 +607,6 @@ export default function App() {
             onLogout={handleLogout}
             user={auth.user}
             permissions={permissions}
-            onOpenInstagramSettings={() => navigate(CONTENT_ROUTES['landing-page'])}
-            onOpenAlbumManager={() => navigate(CONTENT_ROUTES['album-gallery'])}
-            onOpenLetterPicker={() => navigate(CONTENT_ROUTES['letter'])}
-            onOpenNewsManager={() => navigate(CONTENT_ROUTES['news'])}
-            onOpenSponsorManager={() => navigate(CONTENT_ROUTES['sponsorship'])}
-            onOpenEventAreaManager={() => navigate(CONTENT_ROUTES['event-areas'])}
             onLoginClick={() => setShowLoginModal(true)}
             ongoingCount={visibleStats.ongoing}
             publicSectionItems={TENANT_SURVEY_SECTION_ITEMS}

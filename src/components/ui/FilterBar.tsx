@@ -85,7 +85,6 @@ export function FilterBar({
   const monthOptions = (months ?? []).map(m => ({ value: m, label: m === 'Semua' ? 'Semua bulan' : m }));
   const priorityOptions = PRIORITY_OPTIONS.map(o => ({ value: o.key, label: o.label }));
   const statusTabs = showDraft ? STATUS_TABS : STATUS_TABS.filter(tab => tab.key !== 'draft');
-  const dropdownCols = showPriority ? 'grid grid-cols-1 gap-2 sm:grid-cols-3' : 'grid grid-cols-1 gap-2 sm:grid-cols-2';
 
   return (
     /* Blok kontrol filter = landmark `search`, bukan `<div>`: pengguna SR bisa

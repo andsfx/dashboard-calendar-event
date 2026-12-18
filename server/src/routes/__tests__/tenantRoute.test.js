@@ -539,3 +539,48 @@ describe('SQLSTATE input klien → 400 (bukan 500)', () => {
     expect(body.error).not.toContain('check constraint');
   });
 });
+
+describe('cache daftar tenant MID (fetchMidActiveTenants)', () => {
+  // TTL dibaca saat modul dievaluasi; set 60 dtk untuk kasus cache dan 0 untuk
+  // kasus "kegagalan tidak di-cache" tak bisa diubah per kasus, jadi satu
+  // describe memakai TTL default dan resetMidCacheForTests() antar kasus.
+  const fetchMock = vi.fn();
+
+  beforeEach(async () => {
+    const { resetMidCacheForTests } = await import('../tenant.js');
+    resetMidCacheForTests();
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  it('request paralel bergabung ke satu panggilan upstream', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: [{ TENANT_ID: 'T1', TENANT_NAME: 'Toko A', TENANT_STATUS: 'Active' }] }),
+    });
+
+    const [a, b] = await Promise.all([
+      call('GET', '/tenants', { queryParams: { q: 'To' } }),
+      call('GET', '/tenants', { queryParams: { q: 'To' } }),
+    ]);
+
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('kegagalan upstream tidak di-cache: panggilan berikutnya mencoba lagi', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) });
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ data: [{ TENANT_ID: 'T1', TENANT_NAME: 'Toko A', TENANT_STATUS: 'Active' }] }),
+    });
+
+    const gagal = await call('GET', '/tenants', { queryParams: { q: 'To' } });
+    expect(gagal.status).toBe(502);
+
+    const sukses = await call('GET', '/tenants', { queryParams: { q: 'To' } });
+    expect(sukses.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

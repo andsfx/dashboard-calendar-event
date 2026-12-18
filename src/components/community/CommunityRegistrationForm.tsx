@@ -519,13 +519,14 @@ export function RegistrationForm({ areas: providedAreas }: RegistrationFormProps
             Intip Jadwal Event lainnya
           </Link>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={resetForm}
-          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-ink-muted)] underline-offset-2 hover:underline"
+          className="mt-4 inline-flex min-h-11 h-auto items-center justify-start px-0 text-sm font-semibold text-[var(--wf-ink-muted)] underline-offset-2 hover:bg-transparent hover:underline active:translate-y-0"
         >
           Ajukan acara lain
-        </button>
+        </Button>
         <p className="sr-only">Tipe organisasi terkirim: {orgType ? ORG_TYPE_LABELS[orgType] : 'Organisasi'}.</p>
       </div>
     );
@@ -626,13 +627,14 @@ export function RegistrationForm({ areas: providedAreas }: RegistrationFormProps
                 >
                   Tanya progres via WhatsApp
                 </a>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => setSubmitErrorKind(null)}
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--wf-ink-muted)] underline-offset-2 hover:underline"
+                  className="inline-flex min-h-11 h-auto items-center justify-start px-0 text-sm font-semibold text-[var(--wf-ink-muted)] underline-offset-2 hover:bg-transparent hover:underline active:translate-y-0"
                 >
                   Ubah data pengajuan ini
-                </button>
+                </Button>
               </div>
             </>
           )}

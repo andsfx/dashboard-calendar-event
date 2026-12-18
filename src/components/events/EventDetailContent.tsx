@@ -3,7 +3,7 @@ import { Calendar, Clock, MapPin, Repeat, User, Tag, CalendarDays } from 'lucide
 import type { EventItem } from '../../types';
 import {
   CATEGORY_COLORS, isMultiDayEvent, formatDateRange, getMultiDayJamDisplay,
-  getEventDuration, parseDateStrLocal, MONTH_NAMES, isRecurringEvent, getRecurringSeries,
+  parseDateStrLocal, MONTH_NAMES, isRecurringEvent, getRecurringSeries,
 } from '../../utils/eventUtils';
 
 const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];

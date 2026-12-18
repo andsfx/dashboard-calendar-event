@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowRight, Camera, Globe, Maximize2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PhotoAlbum } from '../../types';

@@ -255,7 +255,6 @@ export function DashboardViewsSection(props: Props) {
               {canUseCalendarKanban && viewMode === 'kanban' && (
                 <KanbanView
                   events={visibleEvents}
-                  isAdmin={isAdmin}
                   showInternalDraftColumn={showInternalDraftFilter}
                   onEdit={onEdit}
                   onDelete={onDelete}

@@ -24,7 +24,6 @@ export function MultiDayEventFields({
   dateEnd,
   dayTimeSlots,
   errors,
-  jamSuggestions,
   jamPlaceholder,
   onDateEndChange,
   onDayTimeSlotChange,

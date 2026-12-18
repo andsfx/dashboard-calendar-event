@@ -1,7 +1,7 @@
 import type { EventItem, DraftEventItem } from '../../types';
 import { getStatus } from '../eventUtils';
 import { normalizeEventInput, resolveJam } from '../eventInput';
-import { apiPost, ApiError } from '../../lib/rest';
+import { apiPost } from '../../lib/rest';
 
 /** Base admin endpoint REST (VPS). Tiap aksi: POST {base}/admin/{action}. */
 export const ADMIN_PROXY_URL =

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, CSSProperties } from 'react';
+import { useState, useEffect, CSSProperties } from 'react';
 import { Clock, MapPin, CalendarDays, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EventItem, PhotoAlbum } from '../../types';

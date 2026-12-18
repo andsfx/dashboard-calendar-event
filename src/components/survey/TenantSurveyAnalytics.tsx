@@ -128,7 +128,6 @@ export default function TenantSurveyAnalyticsPanel({
     const uniqueGerai = new Set(v3Surveys.map(s => s.namaGerai).filter(Boolean)).size;
 
     const total = v3Surveys.length;
-    const trafficPos = (trafficDist['Signifikan'] || 0) + (trafficDist['Sedikit Naik'] || 0);
     // Definisi "sales positif" dipusatkan di surveyUtils supaya panel ini dan
     // TrendChart tidak lagi menghasilkan dua angka berbeda untuk dataset sama.
     const salesPosPct = salesPositivePct(v3Surveys);

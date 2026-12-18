@@ -8,7 +8,7 @@ import { fetchPublicTenantSurveyEvents, type PublicTenantSurveyEventInfo } from 
 import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 import { Label } from '../shadcn/label';
-import { Empty, EmptyMedia, EmptyHeader, EmptyTitle, EmptyDescription } from '../shadcn/empty';
+import { Empty, EmptyMedia, EmptyHeader, EmptyTitle } from '../shadcn/empty';
 
 function formatDate(d: string) {
   const date = new Date(d);

@@ -319,6 +319,15 @@ router.post('/presign', requireRole(['superadmin', 'admin']), async (req, res, n
   try {
     const { fileName, contentType, folder, originalName, size } = req.body || {};
 
+    // Wajib: tanpa `size`, `content-length` tidak ikut ditandatangani dan objek
+    // bisa diunggah melebihi batas 20MB (lihat catatan di bawah). Jalur
+    // presign publik (/registrations/attachment, /tenant-event-proposals/attachment)
+    // sudah menolak dengan aturan yang sama.
+    const declaredSize = Number(size);
+    if (!Number.isInteger(declaredSize) || declaredSize < 1) {
+      return res.status(400).json({ success: false, error: 'Ukuran berkas wajib dikirim agar batas 20MB bisa ditandatangani.' });
+    }
+
     let folderHint = folder;
     if (!folderHint && fileName) {
       const raw = String(fileName).replace(/\\/g, '/');
@@ -334,7 +343,7 @@ router.post('/presign', requireRole(['superadmin', 'admin']), async (req, res, n
       originalName: originalName || (fileName ? String(fileName).split('/').pop() : ''),
       contentType,
       maxBytes: MAX_PROPOSAL_BYTES,
-      contentLength: size,
+      contentLength: declaredSize,
     });
     if (!safe.ok) return res.status(400).json({ success: false, error: safe.error });
 

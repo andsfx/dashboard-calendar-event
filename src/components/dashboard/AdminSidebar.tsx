@@ -24,12 +24,6 @@ interface AdminSidebarProps {
   onLogout: () => void;
   user?: AuthUser | null;
   permissions: Permissions;
-  onOpenInstagramSettings: () => void;
-  onOpenAlbumManager: () => void;
-  onOpenLetterPicker: () => void;
-  onOpenNewsManager: () => void;
-  onOpenSponsorManager: () => void;
-  onOpenEventAreaManager: () => void;
 }
 
 /**
@@ -54,12 +48,6 @@ export const AdminSidebar = memo(function AdminSidebar({
   onLogout,
   user,
   permissions,
-  onOpenInstagramSettings,
-  onOpenAlbumManager,
-  onOpenLetterPicker,
-  onOpenNewsManager,
-  onOpenSponsorManager,
-  onOpenEventAreaManager,
 }: AdminSidebarProps) {
   const location = useLocation();
   // Handoff §8.8: `/tenant-survey-results` memakai shell ini tetapi tampilannya
@@ -71,14 +59,7 @@ export const AdminSidebar = memo(function AdminSidebar({
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
-  const navGroups = useMemo(() => getDashboardNavGroups(permissions, {
-    onOpenInstagramSettings,
-    onOpenAlbumManager,
-    onOpenLetterPicker,
-    onOpenNewsManager,
-    onOpenSponsorManager,
-    onOpenEventAreaManager,
-  }), [onOpenInstagramSettings, onOpenAlbumManager, onOpenLetterPicker, onOpenNewsManager, onOpenSponsorManager, onOpenEventAreaManager, permissions]);
+  const navGroups = useMemo(() => getDashboardNavGroups(permissions), [permissions]);
 
 
   const closeMobile = useCallback(() => setIsMobileOpen(false), []);

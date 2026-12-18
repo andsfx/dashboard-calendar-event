@@ -191,10 +191,6 @@ export function ExhibitionManager({
   const [editingId, setEditingId] = useState('');
 
   const selected = exhibitions.find(item => item.id === selectedId) || null;
-  const selectedLeads = useMemo(
-    () => (selected ? leads.filter(lead => lead.exhibitionId === selected.id) : []),
-    [leads, selected],
-  );
   const selectedSlots = useMemo(
     () => (selected ? slots.filter(slot => slot.exhibitionId === selected.id) : []),
     [slots, selected],

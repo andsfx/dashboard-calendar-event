@@ -1,12 +1,11 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
-  Loader2, AlertTriangle, Search, ChevronDown, X, Building2, MapPin, Phone,
+  Loader2, AlertTriangle, Search, X,
 } from 'lucide-react';
 import {
   fetchActiveTenants,
   type TenantDropdownOption,
 } from '../../utils/domainApi';
-import { SURVEY_OPTIONS } from '../../constants/survey-options';
 import { cn } from '../../utils/cn';
 import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';

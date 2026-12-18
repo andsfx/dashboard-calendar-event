@@ -393,8 +393,29 @@ async function switchAction(action, req) {
 
     case 'deleteEvent': {
       if (!body.id) return { success: false, error: 'Event belum terpilih. Pilih dulu eventnya lalu ulangi aksinya.' };
-      const { rowCount } = await db.query('DELETE FROM events WHERE id = $1', [body.id]);
-      if (!rowCount) return { success: false, error: 'Event ini tidak ada atau sudah dihapus. Muat ulang daftar event.' };
+      // Baris DB dulu, objek R2 sesudah sukses: kalau DELETE gagal, file tidak
+      // boleh sudah hilang dari storage. event_photos.event_id tidak ber-FK,
+      // jadi baris foto milik event ini harus dihapus eksplisit agar tidak yatim.
+      // Satu baris bisa milik event DAN album (createEventPhoto menerima
+      // album_id): foto ber-album hanya dilepas dari event, tidak dihapus,
+      // karena masih tampil di GET /albums/:slug.
+      const outcome = await db.withTransaction(async (client) => {
+        await client.query(
+          `UPDATE event_photos SET event_id = ''
+            WHERE event_id = $1 AND album_id IS NOT NULL AND album_id <> ''`,
+          [body.id],
+        );
+        const { rows: photos } = await client.query(
+          'DELETE FROM event_photos WHERE event_id = $1 RETURNING url',
+          [body.id],
+        );
+        const deleted = await client.query('DELETE FROM events WHERE id = $1', [body.id]);
+        return { photos, deleted: deleted?.rowCount };
+      });
+      if (!outcome.deleted) return { success: false, error: 'Event ini tidak ada atau sudah dihapus. Muat ulang daftar event.' };
+      if (outcome.photos.length > 0) {
+        await Promise.all(outcome.photos.map((p) => deleteR2File(p.url)));
+      }
       logActivity(auth.user, 'delete_event', 'event', body.id, null, req);
       return { success: true };
     }
@@ -1505,19 +1526,44 @@ async function switchAction(action, req) {
       // Atribusi TIDAK boleh datang dari body: klien yang mengirim createdBy
       // milik user lain akan memalsukan jejak audit. Sumber tunggal = sesi.
       const createdBy = auth.user?.id || null;
-      const { rows } = await db.query(
-        `INSERT INTO generated_letters (event_id, draft_event_id, letter_data, pdf_base64, pdf_url, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-        [
-          body.eventId || null,
-          body.draftEventId || null,
-          JSON.stringify(body.letterData),
-          body.pdfBase64 || null,
-          body.pdfUrl || null,
-          createdBy,
-        ],
-      );
-      const row = rows[0];
+      // Nomor surat dihasilkan klien (`suggestNumber` dari daftar yang ada),
+      // jadi dua admin yang menyimpan hampir bersamaan bisa mendapat nomor
+      // sama. Kunci advisory per (tipe, nomor) di dalam transaksi menyerialkan
+      // pengecekan + INSERT; nomor yang masih aktif ditolak 409, nomor dari
+      // surat yang sudah dihapus (soft delete) boleh dipakai ulang.
+      const nomorSurat = String(body.letterData?.nomorSurat || '').trim();
+      const docType = String(body.letterData?.docType || '').trim();
+      const outcome = await db.withTransaction(async (client) => {
+        if (nomorSurat) {
+          await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`generated-letter:${docType}:${nomorSurat}`]);
+          const { rows: dup } = await client.query(
+            `SELECT id FROM generated_letters
+              WHERE status <> 'deleted'
+                AND letter_data->>'nomorSurat' = $1
+                AND COALESCE(letter_data->>'docType', '') = $2
+              LIMIT 1`,
+            [nomorSurat, docType],
+          );
+          if (dup.length > 0) return { conflict: true };
+        }
+        const { rows } = await client.query(
+          `INSERT INTO generated_letters (event_id, draft_event_id, letter_data, pdf_base64, pdf_url, created_by)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+          [
+            body.eventId || null,
+            body.draftEventId || null,
+            JSON.stringify(body.letterData),
+            body.pdfBase64 || null,
+            body.pdfUrl || null,
+            createdBy,
+          ],
+        );
+        return { row: rows[0] };
+      });
+      if (outcome.conflict) {
+        return { status: 409, error: 'Nomor surat ini sudah dipakai surat lain yang masih aktif. Pilih nomor berikutnya lalu simpan ulang.' };
+      }
+      const row = outcome.row;
       logActivity(auth.user, 'create_letter', 'generated_letter', row?.id || null, { eventId: body.eventId }, req);
       return { success: true, data: row };
     }
@@ -1657,8 +1703,15 @@ async function switchAction(action, req) {
       if ((linked[0]?.total || 0) > 0) {
         return { success: false, error: 'Pameran ini masih menautkan event aktivasi. Lepas tautannya dulu, baru hapus pameran.' };
       }
+      // Simpan cover dulu untuk dibersihkan dari R2 setelah baris terhapus.
+      const { rows: coverRows } = await db.query(
+        'SELECT cover_image_url FROM exhibitions WHERE id = $1',
+        [body.id],
+      );
       const { rowCount } = await db.query('DELETE FROM exhibitions WHERE id = $1', [body.id]);
       if (!rowCount) return { success: false, error: 'Pameran ini tidak ada atau sudah dihapus. Muat ulang daftar pameran.' };
+      const coverUrl = coverRows[0]?.cover_image_url;
+      if (coverUrl) await deleteR2File(coverUrl);
       logActivity(auth.user, 'delete_exhibition', 'exhibition', body.id, null, req);
       return { success: true };
     }
@@ -2109,6 +2162,22 @@ async function switchAction(action, req) {
       if (!isAiEnabled()) {
         // Tidak dikonfigurasi = bukan error; klien menyembunyikan blok ringkasan.
         return { success: true, enabled: false, summary: null };
+      }
+
+      // Kuota harian per user: API AI berbayar per panggilan. Dihitung dari
+      // activity_logs (sudah dicatat di bawah), bukan state di memori, supaya
+      // tetap berlaku setelah container restart. Batas hari memakai WIB
+      // (konvensi repo), bukan tengah malam UTC: created_at TIMESTAMPTZ
+      // dibandingkan dengan awal hari Jakarta yang dikonversi balik ke timestamptz.
+      const DAILY_AI_LIMIT = 50;
+      const { rows: quotaRows } = await db.query(
+        `SELECT COUNT(*)::int AS used FROM activity_logs
+          WHERE user_id = $1 AND action = 'insight_narrative'
+            AND created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta'`,
+        [auth.user?.id || null],
+      );
+      if ((quotaRows[0]?.used || 0) >= DAILY_AI_LIMIT) {
+        return { success: false, error: `Kuota ringkasan AI hari ini sudah habis (${DAILY_AI_LIMIT} panggilan). Coba lagi besok.` };
       }
 
       const result = await generateInsightNarrative(body.insights);

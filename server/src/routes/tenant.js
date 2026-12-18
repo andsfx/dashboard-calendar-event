@@ -55,8 +55,37 @@ function midConfigured() {
   return Boolean(MID_API_KEY);
 }
 
+/**
+ * Cache memori singkat daftar tenant MID: setiap permintaan survei publik
+ * (validasi tenant, picker, roster) akan memukul upstream yang sama, dan
+ * upstream itu lambat/berkuota. TTL pendek supaya data tenant baru tetap
+ * muncul cepat.
+ *
+ * TTL dari env supaya tes bisa mematikan cache (MID_CACHE_TTL_MS=0) dan tidak
+ * saling bocor antar kasus. Yang disimpan adalah PROMISE, bukan hasil: request
+ * paralel bergabung ke satu panggilan upstream, dan kegagalan tidak di-cache
+ * (promise yang ditolak langsung dibuang agar bisa dicoba ulang).
+ */
+const MID_CACHE_TTL_MS = Number(process.env.MID_CACHE_TTL_MS ?? 60_000);
+let midCache = { at: 0, promise: null };
+
+/** Reset cache MID (dipakai tes antar-kasus). */
+export function resetMidCacheForTests() {
+  midCache = { at: 0, promise: null };
+}
+
 /** Fetch tenant aktif dari API loyalitas MID — tanpa PIC. */
 async function fetchMidActiveTenants() {
+  if (midCache.promise && Date.now() - midCache.at < MID_CACHE_TTL_MS) return midCache.promise;
+  const entry = { at: Date.now(), promise: loadMidActiveTenants() };
+  entry.promise.catch(() => {
+    if (midCache.promise === entry.promise) midCache = { at: 0, promise: null };
+  });
+  midCache = entry;
+  return entry.promise;
+}
+
+async function loadMidActiveTenants() {
   const resp = await fetch(MID_API_URL, {
     headers: { 'mid-api-key': MID_API_KEY },
     signal: AbortSignal.timeout(12000),
@@ -68,7 +97,7 @@ async function fetchMidActiveTenants() {
   }
   const json = await resp.json();
   const list = Array.isArray(json.data) ? json.data : [];
-  return list
+  const tenants = list
     .filter((t) => String(t.TENANT_STATUS ?? '').toLowerCase() === 'active')
     .map((t) => ({
       id: String(t.TENANT_ID ?? ''),
@@ -79,6 +108,7 @@ async function fetchMidActiveTenants() {
       logo: String(t.TENANT_LOGO ?? '').trim(),
     }))
     .filter((t) => t.id && t.name);
+  return tenants;
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────
@@ -728,8 +758,10 @@ router.get('/results-analytics', async (req, res, next) => {
       groupClause = `GROUP BY event_id`;
       order = `ORDER BY submitted_surveys DESC`;
     } else {
+      // `tenant_user_id` (UUID akun) sengaja TIDAK dipilih di endpoint publik
+      // ini: cukup nama organisasi yang ditampilkan. GROUP BY tetap memakai
+      // kolom itu agar satu baris tetap = satu tenant.
       select = `
-        tenant_user_id,
         tenant_organization,
         COUNT(*)::int AS total_surveys,
         COUNT(*) FILTER (WHERE status IN ('submitted', 'reviewed'))::int AS submitted_surveys,

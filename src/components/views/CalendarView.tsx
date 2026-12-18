@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, MapPin, CalendarDays, Inbox, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, MapPin, CalendarDays, X } from 'lucide-react';
 import { EventArea, EventItem, HolidayItem } from '../../types';
 import { 
   generateCalendarDays, 
@@ -190,8 +190,6 @@ export function CalendarView({ events, areas = [], holidays, onDetail }: Props) 
     return `${DAY_FULL[date.getDay()]}, ${Number(dayStr)} ${MONTH_ID[Number(monthStr) - 1]} ${yearStr}`;
   })() : '';
   const isDayPopupOpen = !!selectedDate && (selectedDayEvents.length > 0 || selectedDayHolidays.length > 0);
-  const selectedDayMultiDayEvents = selectedDate ? getMultiDayEventsForDate(events, selectedDate) : [];
-  const selectedDaySingleEvents = selectedDate ? getSingleDayEventsForDate(events, selectedDate) : [];
   // Sumber urutan = `selectedDayEvents` yang sudah diurutkan status → jam → nama
   // (`getSingleDayEventsForDate` hanya memfilter). `groupByArea` mempertahankan
   // urutan masuk di dalam grup, jadi memakai daftar unsorted akan mengacak kartu

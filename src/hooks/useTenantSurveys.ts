@@ -8,7 +8,6 @@ import {
 } from '../types';
 import {
   fetchTenantSurveys,
-  fetchTenantSurveyById,
   createTenantSurvey,
   updateTenantSurvey,
   submitTenantSurvey,
@@ -130,10 +129,6 @@ export function useTenantSurveys(
   const remove = useCallback(async (id: string): Promise<void> => {
     await deleteTenantSurvey(id);
     setSurveys(prev => prev.filter(s => s.id !== id));
-  }, []);
-
-  const getSurveyById = useCallback(async (id: string): Promise<TenantEventSurvey> => {
-    return fetchTenantSurveyById(id);
   }, []);
 
   return {

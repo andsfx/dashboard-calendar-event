@@ -41,12 +41,6 @@ describe('AdminSidebar — P1-30(a) mobile drawer SheetTitle & aria-controls', (
           onToggleDark={vi.fn()}
           onLogout={vi.fn()}
           permissions={PERMS}
-          onOpenInstagramSettings={vi.fn()}
-          onOpenAlbumManager={vi.fn()}
-          onOpenLetterPicker={vi.fn()}
-          onOpenNewsManager={vi.fn()}
-          onOpenSponsorManager={vi.fn()}
-          onOpenEventAreaManager={vi.fn()}
         />
       </MemoryRouter>,
     );

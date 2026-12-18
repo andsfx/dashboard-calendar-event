@@ -7,6 +7,7 @@ import { PublicSiteFooter } from '../components/nav/PublicSiteFooter';
 import { Button } from '../components/shadcn/button';
 import { Card } from '../components/shadcn/card';
 import { Input } from '../components/shadcn/input';
+import { Label } from '../components/shadcn/label';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
 import { usePageMeta } from '../utils/pageMeta';
 
@@ -110,7 +111,7 @@ export function TenantDirectoryPage({ isDark, onToggleDark }: Props) {
         {/* Toolbar: search + category pills */}
         {!isLoading && !fetchError && tenants.length > 0 && (
           <Card className="public-form-card mb-8 flex min-w-0 flex-col gap-4 text-[var(--wf-ink)] ring-0">
-            <label htmlFor="tenant-directory-search" className="text-sm font-semibold text-[var(--wf-ink)]">Cari tenant</label>
+            <Label htmlFor="tenant-directory-search" className="text-sm font-semibold text-[var(--wf-ink)]">Cari tenant</Label>
             <div className="relative min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--wf-ink-muted)]" aria-hidden />
               <Input

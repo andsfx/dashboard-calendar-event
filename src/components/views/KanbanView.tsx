@@ -61,7 +61,6 @@ const INTERNAL_DRAFT_COLUMN = {
 
 interface Props {
   events: EventItem[];
-  isAdmin: boolean;
   /** Show legacy Event status=draft column (admin/superadmin only). */
   showInternalDraftColumn?: boolean;
   onEdit?: (ev: EventItem) => void;
@@ -70,9 +69,9 @@ interface Props {
 }
 
 function EventCard({
-  ev, isAdmin, onEdit, onDelete, onDetail, cardBorder,
+  ev, onEdit, onDelete, onDetail, cardBorder,
 }: {
-  ev: EventItem; isAdmin: boolean;
+  ev: EventItem;
   onEdit?: (e: EventItem) => void;
   onDelete?: (e: EventItem) => void;
   onDetail: (e: EventItem) => void;
@@ -171,7 +170,7 @@ function EventCard({
   );
 }
 
-export function KanbanView({ events, isAdmin, showInternalDraftColumn = false, onEdit, onDelete, onDetail }: Props) {
+export function KanbanView({ events, showInternalDraftColumn = false, onEdit, onDelete, onDetail }: Props) {
   // Operational columns only; optional Internal if flag + any legacy draft Event rows
   const hasInternalDraft = showInternalDraftColumn && events.some(e => e.status === 'draft');
   const visibleColumns = hasInternalDraft ? [...COLUMNS, INTERNAL_DRAFT_COLUMN] : COLUMNS;
@@ -227,7 +226,6 @@ export function KanbanView({ events, isAdmin, showInternalDraftColumn = false, o
                   <EventCard
                     key={ev.id}
                     ev={ev}
-                    isAdmin={isAdmin}
                     onEdit={onEdit}
                     onDelete={onDelete}
                     onDetail={onDetail}
