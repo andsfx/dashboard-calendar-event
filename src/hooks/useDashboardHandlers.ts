@@ -7,7 +7,7 @@ import { useThemeHandlers, type ThemeHandlersResult } from './useThemeHandlers';
 import { useRegistrationHandlers, type RegistrationHandlersResult } from './useRegistrationHandlers';
 import { useSiteSettingsHandlers, type SiteSettingsHandlersResult } from './useSiteSettingsHandlers';
 
-import { useConfirmDialog, type ConfirmOptions } from '../components/modals/useConfirmDialog';
+import type { ConfirmOptions } from '../components/modals/useConfirmDialog';
 import type { AdminError } from '../lib/adminError';
 
 type ShowToast = (type: ToastMessage['type'], title: string, message: string) => void;

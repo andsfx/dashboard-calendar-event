@@ -30,8 +30,6 @@ interface EventFormBasicFieldsProps {
 
 export const EventFormBasicFields = memo(function EventFormBasicFields({
   dateStr,
-  dateEnd,
-  editingId,
   areaId,
   areaOptions,
   conflictEvents,

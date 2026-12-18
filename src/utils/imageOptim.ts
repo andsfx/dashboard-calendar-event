@@ -31,7 +31,9 @@ function isR2Url(url: string): boolean {
 /** Normalize R2 URL by removing double slashes in path */
 function normalizeUrl(url: string): string {
   // Fix double slashes in path (e.g. https://cdn.example.com//gallery/... → https://cdn.example.com/gallery/...)
-  return url.replace(/(https?:\/\/)|(\/)+/g, (match, protocol) => protocol || '/');
+  // `_match` = parameter posisional pertama callback replace; wajib ada
+  // (dengan prefiks `_`) supaya `protocol` tetap menerima grup kedua.
+  return url.replace(/(https?:\/\/)|(\/)+/g, (_match, protocol) => protocol || '/');
 }
 
 /**

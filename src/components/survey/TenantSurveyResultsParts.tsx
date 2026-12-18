@@ -5,17 +5,11 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
-  CircleDashed,
   CircleHelp,
-  DollarSign,
   Link2,
   Loader2,
-  MapPin,
   QrCode,
   Search,
-  Store,
-  Tag,
-  TrendingUp,
 } from 'lucide-react';
 import type { EventItem } from '../../types';
 import { Button } from '../shadcn/button';

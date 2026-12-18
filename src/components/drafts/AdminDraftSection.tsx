@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { DraftEventItem, EventItem } from '../../types';
+import { DraftEventItem } from '../../types';
 import { DraftHistoryTable } from './DraftHistoryTable';
 import { DraftQueueTable } from './DraftQueueTable';
 import { Button } from '../shadcn/button';

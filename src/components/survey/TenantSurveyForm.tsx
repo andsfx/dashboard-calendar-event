@@ -1,7 +1,7 @@
-import { useState, useCallback, useMemo, type ReactNode } from 'react';
+import { useState, useCallback } from 'react';
 import {
   Building2, Loader2, AlertTriangle, CheckCircle2, Save, Send,
-  MessageSquare, ChevronLeft, RefreshCw,
+  ChevronLeft, RefreshCw,
   MapPin, Calendar, Phone,
 } from 'lucide-react';
 import type { EventItem, TenantSurveyFormData } from '../../types';

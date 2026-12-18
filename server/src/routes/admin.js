@@ -1519,19 +1519,44 @@ async function switchAction(action, req) {
       // Atribusi TIDAK boleh datang dari body: klien yang mengirim createdBy
       // milik user lain akan memalsukan jejak audit. Sumber tunggal = sesi.
       const createdBy = auth.user?.id || null;
-      const { rows } = await db.query(
-        `INSERT INTO generated_letters (event_id, draft_event_id, letter_data, pdf_base64, pdf_url, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-        [
-          body.eventId || null,
-          body.draftEventId || null,
-          JSON.stringify(body.letterData),
-          body.pdfBase64 || null,
-          body.pdfUrl || null,
-          createdBy,
-        ],
-      );
-      const row = rows[0];
+      // Nomor surat dihasilkan klien (`suggestNumber` dari daftar yang ada),
+      // jadi dua admin yang menyimpan hampir bersamaan bisa mendapat nomor
+      // sama. Kunci advisory per (tipe, nomor) di dalam transaksi menyerialkan
+      // pengecekan + INSERT; nomor yang masih aktif ditolak 409, nomor dari
+      // surat yang sudah dihapus (soft delete) boleh dipakai ulang.
+      const nomorSurat = String(body.letterData?.nomorSurat || '').trim();
+      const docType = String(body.letterData?.docType || '').trim();
+      const outcome = await db.withTransaction(async (client) => {
+        if (nomorSurat) {
+          await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`generated-letter:${docType}:${nomorSurat}`]);
+          const { rows: dup } = await client.query(
+            `SELECT id FROM generated_letters
+              WHERE status <> 'deleted'
+                AND letter_data->>'nomorSurat' = $1
+                AND COALESCE(letter_data->>'docType', '') = $2
+              LIMIT 1`,
+            [nomorSurat, docType],
+          );
+          if (dup.length > 0) return { conflict: true };
+        }
+        const { rows } = await client.query(
+          `INSERT INTO generated_letters (event_id, draft_event_id, letter_data, pdf_base64, pdf_url, created_by)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+          [
+            body.eventId || null,
+            body.draftEventId || null,
+            JSON.stringify(body.letterData),
+            body.pdfBase64 || null,
+            body.pdfUrl || null,
+            createdBy,
+          ],
+        );
+        return { row: rows[0] };
+      });
+      if (outcome.conflict) {
+        return { status: 409, error: 'Nomor surat ini sudah dipakai surat lain yang masih aktif. Pilih nomor berikutnya lalu simpan ulang.' };
+      }
+      const row = outcome.row;
       logActivity(auth.user, 'create_letter', 'generated_letter', row?.id || null, { eventId: body.eventId }, req);
       return { success: true, data: row };
     }

@@ -17,12 +17,6 @@ export interface DashboardShellProps {
   onLogout: () => void;
   user?: AuthUser | null;
   permissions: Permissions;
-  onOpenInstagramSettings: () => void;
-  onOpenAlbumManager: () => void;
-  onOpenLetterPicker: () => void;
-  onOpenNewsManager: () => void;
-  onOpenSponsorManager: () => void;
-  onOpenEventAreaManager: () => void;
   onLoginClick: () => void;
   ongoingCount: number;
   publicSectionItems: SectionNavItem[];
@@ -39,12 +33,6 @@ export function DashboardShell({
   onLogout,
   user,
   permissions,
-  onOpenInstagramSettings,
-  onOpenAlbumManager,
-  onOpenLetterPicker,
-  onOpenNewsManager,
-  onOpenSponsorManager,
-  onOpenEventAreaManager,
   onLoginClick,
   ongoingCount,
   publicSectionItems,
@@ -87,12 +75,6 @@ export function DashboardShell({
           onLogout={onLogout}
           user={user}
           permissions={permissions}
-          onOpenInstagramSettings={onOpenInstagramSettings}
-          onOpenAlbumManager={onOpenAlbumManager}
-          onOpenLetterPicker={onOpenLetterPicker}
-          onOpenNewsManager={onOpenNewsManager}
-          onOpenSponsorManager={onOpenSponsorManager}
-          onOpenEventAreaManager={onOpenEventAreaManager}
         />
       )}
 

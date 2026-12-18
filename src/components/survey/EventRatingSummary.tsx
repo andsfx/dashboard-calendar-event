@@ -39,7 +39,6 @@ export default function EventRatingSummary({ eventId, compact = false }: EventRa
   if (loading || !summary) return null;
 
   const mallOverall = summary.mall_avg?.overall;
-  const eoOverall = summary.eo_avg?.overall;
 
   // Compact: just a badge
   if (compact) {

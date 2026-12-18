@@ -1,8 +1,8 @@
 import { EventCrudActions, EventCrudPosterField } from './EventCrudSections';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Save, Calendar, Image, Trash2, Upload, Repeat } from 'lucide-react';
-import { EventItem, EventModel, DayTimeSlot, EventType, RecurrenceRule, RecurrenceFrequency, EventArea } from '../../types';
-import { parseDateStrLocal, getDateRange, createRecurringEvents, generateRecurringDates, getStatus } from '../../utils/eventUtils';
+import { Calendar, Repeat } from 'lucide-react';
+import { EventItem, EventModel, EventType, RecurrenceRule, RecurrenceFrequency, EventArea } from '../../types';
+import { getDateRange, generateRecurringDates } from '../../utils/eventUtils';
 import { findAreaConflicts } from '../../utils/areaConflict';
 import { uploadToR2 } from '../../utils/domainApi';
 import { ModalWrapper } from './ModalWrapper';
@@ -12,7 +12,6 @@ import { EventFormDetailsFields } from '../forms/EventFormDetailsFields';
 import { EventFormModelFields } from '../forms/EventFormModelFields';
 import { MultiDayEventFields } from '../forms/MultiDayEventFields';
 import { RecurringEventFields } from '../forms/RecurringEventFields';
-import { Button } from '../shadcn/button';
 import { Label } from '../shadcn/label';
 import { Textarea } from '../shadcn/textarea';
 import { Checkbox } from '../shadcn/checkbox';
@@ -57,7 +56,6 @@ function getPlaceholder(values: string[], fallback: string) {
 }
 
 import { EMPTY } from './eventCrudConstants';
-import type { EventFormState } from './eventCrudConstants';
 import { validateEventForm } from './eventCrudValidate';
 import { useEventCrudSubmit } from './eventCrudSubmit';
 

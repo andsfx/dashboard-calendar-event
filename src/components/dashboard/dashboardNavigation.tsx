@@ -42,15 +42,6 @@ export interface DashboardNavGroup {
   items: DashboardNavItem[];
 }
 
-interface DashboardNavCallbacks {
-  onOpenInstagramSettings: () => void;
-  onOpenAlbumManager: () => void;
-  onOpenLetterPicker: () => void;
-  onOpenNewsManager: () => void;
-  onOpenSponsorManager: () => void;
-  onOpenEventAreaManager: () => void;
-}
-
 /** Rute nyata per modul konten: bukan query param yang membuka modal. */
 export const CONTENT_ROUTES = {
   'landing-page': '/dashboard/content/landing',
@@ -130,7 +121,6 @@ interface CommandCenterCardParams {
 
 export function getDashboardNavGroups(
   permissions: Permissions,
-  callbacks: DashboardNavCallbacks,
 ): DashboardNavGroup[] {
   // TR-only accounts: analytics page only (no command center / event ops)
   const isTrOnly = permissions.isTenantRelation && !permissions.canEditEvents;
@@ -195,14 +185,7 @@ export function getDashboardNavGroups(
 }
 
 export function getAllowedDashboardPaths(permissions: Permissions): string[] {
-  const routeItems = getDashboardNavGroups(permissions, {
-    onOpenInstagramSettings: () => undefined,
-    onOpenAlbumManager: () => undefined,
-    onOpenLetterPicker: () => undefined,
-    onOpenNewsManager: () => undefined,
-    onOpenSponsorManager: () => undefined,
-    onOpenEventAreaManager: () => undefined,
-  })
+  const routeItems = getDashboardNavGroups(permissions)
     .flatMap(group => group.items)
     .filter(item => item.action === 'route' && item.route)
     // Standalone routes (not under /dashboard/*) are not dashboard-path keys
