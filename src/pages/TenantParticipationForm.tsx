@@ -1,4 +1,4 @@
-import { type FormEvent, type RefObject } from 'react';
+import { type FormEvent, type RefObject, useState } from 'react';
 import {
   CalendarDays, Check, CheckCircle2, Copy, MapPin, Send, Store, Tag,
 } from 'lucide-react';
@@ -17,6 +17,8 @@ import { Label } from '../components/shadcn/label';
 import { NativeSelect } from '../components/shadcn/native-select';
 import { Textarea } from '../components/shadcn/textarea';
 import { Card } from '../components/shadcn/card';
+import { ModalWrapper } from '../components/modals/ModalWrapper';
+import VoucherTermsModal from '../components/modals/VoucherTermsModal';
 import {
   KIND_OPTIONS, eventDateLabel, fieldErrorClass, focusRing, ghostLinkClass,
   inputClass, labelClass, nativeSelectClass, tenantFieldClass,
@@ -55,6 +57,8 @@ export function TenantParticipationFormCard({
   copied, successRef, onEventSelect, onTenantSelect, onSwitchEntryMode, onSubmit,
   onCopyCode, onReset, onRetryEvents, onCheckStatus,
 }: Props) {
+  // Modal S&K Voucher (A-008): dibuka dari tautan di bagian voucher.
+  const [voucherTermsOpen, setVoucherTermsOpen] = useState(false);
   const includeBooth = form.kind !== 'voucher';
   const includeVoucher = form.kind !== 'booth';
 
@@ -529,9 +533,18 @@ export function TenantParticipationFormCard({
                     : <p id="tp-voucher-quota-hint" className="mt-1 text-xs text-[var(--wf-ink-muted)]">Kosongkan bila tanpa batas kuota.</p>}
                 </div>
                 <div className="sm:col-span-2">
-                  <Label className={labelClass} htmlFor="tp-voucher-terms">
-                    Ketentuan voucher <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
-                  </Label>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <Label className={labelClass} htmlFor="tp-voucher-terms">
+                      Ketentuan voucher <span className="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
+                    </Label>
+                    <button
+                      type="button"
+                      onClick={() => setVoucherTermsOpen(true)}
+                      className="text-xs font-semibold text-[var(--brand-tosca-600)] underline underline-offset-2 hover:text-[var(--brand-tosca)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)]"
+                    >
+                      Baca S&amp;K Voucher
+                    </button>
+                  </div>
                   <Textarea
                     id="tp-voucher-terms"
                     rows={3}
@@ -570,6 +583,17 @@ export function TenantParticipationFormCard({
         </form>
       )}
       </Card>
+
+      <ModalWrapper
+        isOpen={voucherTermsOpen}
+        onClose={() => setVoucherTermsOpen(false)}
+        maxWidth="max-w-2xl"
+        ariaLabel="Syarat dan ketentuan voucher tenant"
+      >
+        <div className="max-h-[85vh] overflow-hidden rounded-[var(--radius-card)] border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5">
+          <VoucherTermsModal onClose={() => setVoucherTermsOpen(false)} />
+        </div>
+      </ModalWrapper>
     </section>
   );
 }

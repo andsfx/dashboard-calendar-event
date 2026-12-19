@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Building2, CalendarDays, ChevronDown, ChevronUp, Mail, MapPin, Phone, Settings2, Store, Tag, Users,
+  Building2, CalendarDays, Check, ChevronDown, ChevronUp, Copy, Mail, MapPin, Phone, Settings2, Store, Tag, Users,
 } from 'lucide-react';
 import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
@@ -181,9 +181,22 @@ export function TenantParticipationManager({
   const [notesDraft, setNotesDraft] = useState<Record<string, { value: string; base: string }>>({});
   const [corrections, setCorrections] = useState<Record<string, CorrectionDraft>>({});
   const [busyId, setBusyId] = useState('');
+  /** Kode pengajuan yang baru disalin (A-008) — umpan balik 2 detik. */
+  const [copiedCode, setCopiedCode] = useState('');
   // Opsi form dinamis (dikelola admin lewat modal); fallback bawaan dipakai
   // sampai daftar server tiba atau bila gagal — dropdown koreksi tetap terisi.
   const [options, setOptions] = useState<TenantParticipationOptionPublic[]>(TENANT_PARTICIPATION_FALLBACK_OPTIONS);
+
+  /** Salin kode TPR ke clipboard dengan umpan balik singkat (A-008). */
+  async function handleCopyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode((v) => (v === code ? '' : v)), 2000);
+    } catch {
+      /* clipboard tidak tersedia (mis. non-HTTPS): abaikan, kode tetap terlihat */
+    }
+  }
   const [optionsOpen, setOptionsOpen] = useState(false);
 
   const loadOptions = () => fetchTenantParticipationOptions();
@@ -432,7 +445,22 @@ export function TenantParticipationManager({
                   </p>
                   <p className="mt-0.5 text-xs text-[var(--wf-ink-muted)]">
                     {item.tenantCategory}
-                    <span className="ml-1 font-mono text-[11px]">· {item.code}</span>
+                    {/* Kode pengajuan TPR dipakai tenant untuk cek status; tombol
+                        salin menghindari salah ketik saat staf mengirim lewat WA/telepon (A-008). */}
+                    <span className="ml-1 inline-flex items-center gap-1 font-mono text-[11px]">
+                      · {item.code}
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyCode(item.code)}
+                        className="inline-flex h-5 w-5 items-center justify-center rounded text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)] hover:text-[var(--wf-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-tosca)]"
+                        title={copiedCode === item.code ? 'Kode tersalin' : `Salin kode ${item.code}`}
+                        aria-label={copiedCode === item.code ? `Kode ${item.code} tersalin` : `Salin kode pengajuan ${item.code}`}
+                      >
+                        {copiedCode === item.code
+                          ? <Check className="h-3 w-3 text-[var(--wf-live)]" aria-hidden />
+                          : <Copy className="h-3 w-3" aria-hidden />}
+                      </button>
+                    </span>
                     {item.tenantId && <span className="ml-1 font-mono text-[11px]">· ID tenant {item.tenantId}</span>}
                     {!item.tenantId && <span className="ml-1">· diisi manual</span>}
                   </p>

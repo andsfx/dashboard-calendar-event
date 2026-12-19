@@ -36,6 +36,21 @@ async function expandCard(user: UserEvent, tenantName = 'Kopi Kenangan') {
   await user.click(screen.getByRole('button', { name: `Lihat detail lengkap - ${tenantName}` }));
 }
 
+describe('TenantParticipationManager — salin kode TPR (A-008)', () => {
+  it('menyalin kode pengajuan ke clipboard dan memberi umpan balik', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(<TenantParticipationManager {...props} />);
+
+    const btn = screen.getByRole('button', { name: 'Salin kode pengajuan TPR-7KQ2MZ' });
+    await user.click(btn);
+
+    expect(writeText).toHaveBeenCalledWith('TPR-7KQ2MZ');
+    expect(await screen.findByRole('button', { name: 'Kode TPR-7KQ2MZ tersalin' })).toBeInTheDocument();
+  });
+});
+
 describe('TenantParticipationManager — kartu ringkas', () => {
   it('menampilkan identitas tenant, event, jenis partisipasi, dan kode pengajuan', () => {
     render(<TenantParticipationManager {...props} />);
