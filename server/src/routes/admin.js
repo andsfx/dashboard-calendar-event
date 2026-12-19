@@ -794,10 +794,19 @@ async function switchAction(action, req) {
 
     case 'setAlbumCover': {
       if (!body.id) return { success: false, error: 'Album belum terpilih. Pilih dulu albumnya lalu ulangi aksinya.' };
+      // A-005: baca cover lama sebelum ditimpa, hapus dari R2 setelah DB sukses.
+      const { rows: oldCoverRows } = await db.query(
+        'SELECT cover_photo_url FROM photo_albums WHERE id = $1',
+        [body.id],
+      );
+      const oldCover = oldCoverRows[0]?.cover_photo_url || '';
       await db.query(
         'UPDATE photo_albums SET cover_photo_url = $1 WHERE id = $2',
         [body.coverPhotoUrl || '', body.id],
       );
+      if (oldCover && oldCover !== body.coverPhotoUrl) {
+        try { await deleteR2File(oldCover); } catch (e) { console.error('[setAlbumCover] R2 delete gagal:', oldCover, e.message); }
+      }
       logActivity(auth.user, 'set_album_cover', 'album', body.id, { coverPhotoUrl: body.coverPhotoUrl }, req);
       return { success: true };
     }
@@ -940,6 +949,16 @@ async function switchAction(action, req) {
     case 'updateEventArea': {
       if (!body.id) return { success: false, error: 'Area belum terpilih. Pilih dulu areanya lalu ulangi aksinya.' };
       const data = body.data || {};
+      // A-005: cover lama dibaca sebelum update; file R2-nya dihapus best-effort
+      // setelah commit bila cover diganti.
+      let oldAreaCover = '';
+      if ('cover_photo_url' in data) {
+        const { rows: oldAreaRows } = await db.query(
+          'SELECT cover_photo_url FROM event_areas WHERE id = $1',
+          [body.id],
+        );
+        oldAreaCover = oldAreaRows[0]?.cover_photo_url || '';
+      }
       const sets = [];
       const values = [];
       for (const key of Object.keys(data)) {
@@ -950,6 +969,9 @@ async function switchAction(action, req) {
       if (sets.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
       values.push(body.id);
       await db.query(`UPDATE event_areas SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      if (oldAreaCover && oldAreaCover !== data.cover_photo_url) {
+        try { await deleteR2File(oldAreaCover); } catch (e) { console.error('[updateEventArea] R2 delete gagal:', oldAreaCover, e.message); }
+      }
       logActivity(auth.user, 'update_event_area', 'event_area', body.id, { fields: Object.keys(data) }, req);
       return { success: true };
     }
@@ -1244,6 +1266,16 @@ async function switchAction(action, req) {
     case 'updateNewsArticle': {
       if (!body.id) return { success: false, error: 'Artikel belum terpilih. Pilih dulu artikelnya lalu ulangi aksinya.' };
       const data = body.data || {};
+      // A-005: cover lama dibaca sebelum update; file R2-nya dihapus best-effort
+      // setelah commit bila cover diganti.
+      let oldNewsCover = '';
+      if ('cover_image_url' in data) {
+        const { rows: oldNewsRows } = await db.query(
+          'SELECT cover_image_url FROM news_articles WHERE id = $1',
+          [body.id],
+        );
+        oldNewsCover = oldNewsRows[0]?.cover_image_url || '';
+      }
       const sets = [];
       const values = [];
       for (const key of Object.keys(data)) {
@@ -1264,6 +1296,9 @@ async function switchAction(action, req) {
       if (sets.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
       values.push(body.id);
       await db.query(`UPDATE news_articles SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      if (oldNewsCover && oldNewsCover !== data.cover_image_url) {
+        try { await deleteR2File(oldNewsCover); } catch (e) { console.error('[updateNewsArticle] R2 delete gagal:', oldNewsCover, e.message); }
+      }
       logActivity(auth.user, 'update_news', 'news', body.id, { fields: Object.keys(data) }, req);
       return { success: true };
     }

@@ -39,6 +39,7 @@ import {
   DEMO_ROLE,
   TENANT_EXPORT_ROLES,
 } from '../auth.js';
+import { createTtlCache } from '../lib/ttlCache.js';
 import { enforceRateLimit, clientIp } from '../lib/rateLimit.js';
 import { jakartaToday, startedOnOrBefore, startedStatusCase } from '../lib/eventWindow.js';
 import { csvEscape } from '../lib/csv.js';
@@ -55,11 +56,11 @@ function midConfigured() {
   return Boolean(MID_API_KEY);
 }
 
-/** Fetch tenant aktif dari API loyalitas MID — tanpa PIC. */
-async function fetchMidActiveTenants() {
+/** Ambil daftar mentah dari API loyalitas MID (satu request, tanpa cache). */
+async function fetchMidTenantList(timeoutMs = 12000) {
   const resp = await fetch(MID_API_URL, {
     headers: { 'mid-api-key': MID_API_KEY },
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!resp.ok) {
     const err = new Error(`MID upstream ${resp.status}`);
@@ -67,7 +68,26 @@ async function fetchMidActiveTenants() {
     throw err;
   }
   const json = await resp.json();
-  const list = Array.isArray(json.data) ? json.data : [];
+  return Array.isArray(json.data) ? json.data : [];
+}
+
+/**
+ * Cache daftar tenant MID (A-004): TTL 20 menit + dedupe in-flight +
+ * stale-while-revalidate. getAllTenants lambat (timeout 12 dtk) dan dipanggil
+ * beberapa endpoint publik, jadi lonjakan traffic tidak boleh menembak upstream
+ * berulang kali. Bila refresh gagal, data terakhir tetap dilayani dan
+ * kegagalannya dicatat ke log.
+ */
+const MID_TENANT_TTL_MS = 20 * 60 * 1000;
+const midTenantCache = createTtlCache({
+  loader: () => fetchMidTenantList(),
+  ttlMs: MID_TENANT_TTL_MS,
+  onError: (err) => console.warn('[tenant] MID refresh gagal, memakai data terakhir:', err?.message ?? err),
+});
+
+/** Fetch tenant aktif dari API loyalitas MID — tanpa PIC (lewat cache). */
+async function fetchMidActiveTenants() {
+  const list = await midTenantCache.get();
   return list
     .filter((t) => String(t.TENANT_STATUS ?? '').toLowerCase() === 'active')
     .map((t) => ({
@@ -470,13 +490,7 @@ router.get('/tenant-detail', async (req, res, next) => {
   if (!midConfigured()) return res.status(500).json({ success: false, error: 'Layanan data tenant belum terhubung. Coba lagi beberapa saat atau hubungi admin.' });
 
   try {
-    const resp = await fetch(MID_API_URL, {
-      headers: { 'mid-api-key': MID_API_KEY },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!resp.ok) return res.status(502).json({ success: false, error: 'Server belum bisa mengambil daftar tenant. Coba lagi sebentar.' });
-    const json = await resp.json();
-    const list = Array.isArray(json.data) ? json.data : [];
+    const list = await midTenantCache.get();
     const t = list.find((x) => String(x.TENANT_ID ?? '') === id);
     if (!t) return res.status(404).json({ success: false, error: 'Tenant ini tidak ada di daftar. Cari ulang dengan nama lain.' });
 

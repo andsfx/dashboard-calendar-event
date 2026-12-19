@@ -8,6 +8,28 @@ import { EXHIBITION_ACTION_SCHEMAS } from './exhibitionSchemas.js';
 import { TENANT_PROPOSAL_ACTION_SCHEMAS } from './tenantProposalSchemas.js';
 import { TENANT_PARTICIPATION_ACTION_SCHEMAS, TENANT_PARTICIPATION_OPTION_ACTION_SCHEMAS } from './tenantParticipationSchemas.js';
 
+/**
+ * Tanggal kalender ISO `YYYY-MM-DD` yang benar-benar ada (A-007).
+ * `date_str` di Postgres bertipe TEXT, jadi tanpa guard nilai seperti
+ * '12 Juli 2026' atau '2026-02-31' lolos zod dan rusak saat di-parse
+ * klien/date picker. String kosong/whitespace sengaja dibiarkan lolos
+ * agar field opsional yang dikosongkan tetap bisa disimpan.
+ */
+const isoDateString = z.string().superRefine((value, ctx) => {
+  const v = value.trim();
+  if (v === '') return;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) {
+    ctx.addIssue({ code: 'custom', message: 'Isi tanggal dengan format YYYY-MM-DD, mis. 2026-07-12.' });
+    return;
+  }
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) {
+    ctx.addIssue({ code: 'custom', message: 'Tanggal ini tidak ada di kalender. Periksa bulan dan hari-nya.' });
+  }
+});
+
 const prioritySchema = z.enum(['high', 'medium', 'low']);
 const eventModelSchema = z.enum(['', 'free', 'bayar', 'support']);
 const eventTypeSchema = z.enum(['single', 'multi_day', 'recurring']);
@@ -26,8 +48,8 @@ const eventAreaSpaceTypeSchema = z.enum(['indoor', 'outdoor'], {
 }).nullable().optional();
 
 const createEventDataSchema = z.object({
-  date_str: z.string().min(1),
-  date_end: z.string().nullable().optional(),
+  date_str: isoDateString.refine((v) => v.trim() !== '', 'Tanggal event belum diisi. Isi dulu ya.'),
+  date_end: isoDateString.nullable().optional(),
   day: z.string().optional().default(''),
   tanggal: z.string().optional().default(''),
   jam: z.string().optional().default(''),
@@ -63,8 +85,8 @@ const createEventDataSchema = z.object({
  * routes/admin.js tetap penjaga terakhir.
  */
 const scalarPatch = {
-  date_str: z.string().optional(),
-  date_end: z.string().nullable().optional(),
+  date_str: isoDateString.optional(),
+  date_end: isoDateString.nullable().optional(),
   day: z.string().optional(),
   tanggal: z.string().optional(),
   jam: z.string().optional(),

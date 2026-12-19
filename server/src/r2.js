@@ -18,6 +18,7 @@ import {
   DeleteObjectCommand,
   HeadObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -220,6 +221,35 @@ export async function deleteR2File(url) {
 export async function deleteR2FileOrThrow(url) {
   const key = publicUrlToKey(url);
   if (!key || !R2_PUBLIC_URL) return;
+  await R2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+}
+
+/**
+ * Daftar object di bawah satu prefix (A-005 orphan sweep). Dipakai sweep
+ * `tenant-proposals/` untuk membandingkan isi bucket dengan referensi DB.
+ * @param {string} prefix  mis. 'tenant-proposals/'
+ * @returns {Promise<Array<{ key: string, lastModified: Date|null, size: number }>>}
+ */
+export async function listR2Objects(prefix) {
+  const out = [];
+  let token;
+  do {
+    const page = await R2.send(new ListObjectsV2Command({
+      Bucket: R2_BUCKET,
+      Prefix: prefix,
+      ContinuationToken: token,
+    }));
+    for (const obj of page.Contents || []) {
+      out.push({ key: obj.Key || '', lastModified: obj.LastModified || null, size: obj.Size || 0 });
+    }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return out;
+}
+
+/** Hapus object berdasarkan KEY mentah (bukan URL) — untuk sweep. */
+export async function deleteR2Key(key) {
+  if (!key) return;
   await R2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
 }
 

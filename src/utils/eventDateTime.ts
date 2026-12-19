@@ -26,11 +26,13 @@ export function parseIsoDateLocal(dateStr: string): Date | null {
   return date;
 }
 
+/**
+ * Tanggal hari ini di Asia/Jakarta (A-007). Nama lama dipertahankan demi
+ * kompatibilitas pemanggil, tetapi zona TIDAK lagi mengikuti mesin: semua
+ * perbandingan "hari ini" untuk MMB harus WIB.
+ */
 export function getTodayIsoLocal(now = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return getTodayIsoWib(now);
 }
 
 /** `en-CA` menghasilkan `YYYY-MM-DD`; zona dikunci ke WIB, bukan zona browser. */
@@ -63,9 +65,10 @@ export function isPastParticipationCutoff(eventDateIso: string, now = new Date()
   if (Number.isNaN(cutoff)) return false;
   return now.getTime() >= cutoff;
 }
-/** ISO besok (lokal, bukan UTC) — untuk preset filter "Besok" di /events. */
+/** ISO besok menurut WIB (bukan UTC/mesin) — untuk preset filter "Besok" di /events. */
 export function getTomorrowIsoLocal(now = new Date()): string {
-  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const wib = toWibWallClock(now);
+  const t = new Date(wib.getFullYear(), wib.getMonth(), wib.getDate() + 1);
   return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
 }
 
@@ -110,8 +113,34 @@ export function parseStartTime(jam: string): StartTime | null {
 }
 
 /** Thin wrapper — canonical logic lives in eventUtils.getStatus (SPEC §3.3). */
+/**
+ * Ubah instan apa pun menjadi Date "jam dinding WIB": komponen tahun/bulan/hari/
+ * jam diambil dari Asia/Jakarta lalu disusun sebagai Date lokal. Dengan begitu
+ * aritmetika tanggal getStatus (yang memakai getFullYear/getHours lokal) selalu
+ * menghitung dalam WIB, sama hasilnya di browser UTC, LA, atau Jakarta (A-007).
+ */
+const WIB_PARTS = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit',
+  hour12: false,
+});
+
+export function toWibWallClock(now: Date = new Date()): Date {
+  const parts: Record<string, string> = {};
+  for (const p of WIB_PARTS.formatToParts(now)) parts[p.type] = p.value;
+  return new Date(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    Number(parts.hour) % 24, // sebagian engine memberi "24" untuk tengah malam
+    Number(parts.minute),
+    Number(parts.second),
+  );
+}
+
 export function getStatus(dateStr: string, jam: string, now = new Date()): EventStatus {
-  return getStatusCanonical(dateStr, jam, undefined, undefined, now);
+  return getStatusCanonical(dateStr, jam, undefined, undefined, toWibWallClock(now));
 }
 
 /**
@@ -130,9 +159,10 @@ export function eventOverlapsWindow(
 
 /** Rentang ISO weekend berjalan/mendatang: Sabtu–Minggu (kalau hari ini Sabtu/Minggu, pakai weekend yang sama). */
 export function getWeekendWindow(now = new Date()): { start: string; end: string } {
-  const day = now.getDay(); // 0 = Minggu, 6 = Sabtu
+  const wib = toWibWallClock(now); // hari kerja dihitung menurut WIB (A-007)
+  const day = wib.getDay(); // 0 = Minggu, 6 = Sabtu
   const offsetToSaturday = day === 6 ? 0 : day === 0 ? -1 : 6 - day;
-  const saturday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetToSaturday);
+  const saturday = new Date(wib.getFullYear(), wib.getMonth(), wib.getDate() + offsetToSaturday);
   const sunday = new Date(saturday.getFullYear(), saturday.getMonth(), saturday.getDate() + 1);
   const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   return { start: fmt(saturday), end: fmt(sunday) };
@@ -157,6 +187,8 @@ export function relativeDayLabel(dateStr: string, now = new Date()): string | nu
 export function countdownLabel(dateStr: string, jam: string, now = new Date()): string | null {
   const start = parseIsoDateLocal(dateStr);
   if (!start) return null;
+  // Hitung mundur relatif terhadap jam dinding WIB, bukan zona mesin (A-007).
+  now = toWibWallClock(now);
   // Rentang dua sisi → jam mulai persis; jam tunggal ("13:00", "13.00 WIB")
   // tetap memberi countdown berbasis jam, bukan selisih hari kalender.
   const range = parseTimeRange(jam) ?? parseStartTime(jam);
