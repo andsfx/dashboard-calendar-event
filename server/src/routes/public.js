@@ -247,7 +247,10 @@ router.post('/drafts', (_req, res) => {
 // ─── GET /letters/:id ─────────────────────────────────────────────
 // Baca surat ter-generate (publik — link dibagikan EO via /letter/:id).
 // Kolom terbatas (tanpa PII pembuat); status deleted/archived → 404.
+// noindex: tautan surat memuat PII peserta/tenant dan bukan halaman yang
+// boleh diindeks mesin pencari; halaman viewer-nya juga menyuntik meta robots.
 router.get('/letters/:id', async (req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   if (!enforceRateLimit(req, res, 'lettersPublic', 30, 60_000)) return;
   try {
     const { rows } = await db.query(
