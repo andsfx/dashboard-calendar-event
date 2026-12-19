@@ -56,6 +56,20 @@ nano .env        # isi DATABASE_URL, JWT_SECRET, R2_* (lihat komentar di file)
 > `COOKIE_DOMAIN` hanya bila cookie perlu lintas-subdomain.
 > `JWT_SECRET` + `POSTGRES_PASSWORD` dari `openssl rand -hex 32`.
 >
+> **Kenapa SameSite=None, bukan Lax:** `www.metmalcommunityspace.web.id`
+> (Vercel) dan `metmal.metmalcommunityspace.web.id` (API VPS) adalah dua
+> **site** berbeda. `Lax` tidak mengirim cookie pada fetch/XHR lintas situs →
+> login sukses tetapi semua request berikutnya 401. `None` hanya sah bersama
+> `Secure` (otomatis true di produksi). Nilai `COOKIE_SAMESITE` yang tidak
+> dikenal **jatuh ke `lax`** (`normalizeSameSite`, `server/src/auth.js`) —
+> salah ketik tidak pernah diteruskan mentah ke browser. Pakai `lax` hanya
+> untuk stack satu origin (nginx mem-proxy `/api/v1`).
+>
+> **Guard mutasi:** selain CORS, server memverifikasi `Origin` (atau `Referer`
+> bila Origin tidak ada) untuk POST/PUT/PATCH/DELETE dan membalas **403** bila
+> originnya di luar allowlist (`mutationOriginGuard`). Request tanpa keduanya
+> (curl, healthcheck, cron) tetap lolos.
+>
 > `CORS_ORIGIN` = daftar dipisah koma; entri ber-`*` adalah pola beranchor
 > (`server/src/lib/corsOrigin.js`). **Setiap origin yang dipakai SPA harus
 > terdaftar** — kalau tidak, browser menolak responsnya (403) dan gejalanya di

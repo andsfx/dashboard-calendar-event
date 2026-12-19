@@ -65,6 +65,24 @@ describe('clientIp — X-Real-IP hanya dari proxy tepercaya', () => {
       .toBe('198.51.100.1');
   });
 
+  it('req.ip berisi IP proxy tepercaya TIDAK membuat X-Real-IP dipercaya (peer = socket)', () => {
+    // trust proxy membuat req.ip bisa berasal dari XFF kiriman klien. Verifikasi
+    // harus memakai peer langsung (socket), bukan req.ip.
+    expect(clientIp(req({ remote: '198.51.100.23', header: '1.2.3.4', ip: COMPOSE_PROXY })))
+      .toBe(COMPOSE_PROXY);
+  });
+
+  it('X-Real-IP bukan IP literal (header rusak) diabaikan', () => {
+    expect(clientIp(req({ remote: COMPOSE_PROXY, header: 'bukan-ip' })))
+      .toBe(COMPOSE_PROXY);
+  });
+
+  it('TRUSTED_PROXY_CIDRS kosong memakai default tepercaya (compose + loopback)', () => {
+    process.env.TRUSTED_PROXY_CIDRS = '';
+    expect(clientIp(req({ remote: COMPOSE_PROXY, header: '203.0.113.7' }))).toBe('203.0.113.7');
+    expect(clientIp(req({ remote: '198.51.100.23', header: '1.2.3.4' }))).toBe('198.51.100.23');
+  });
+
   it('null-safe: req kosong tetap "unknown"', () => {
     expect(clientIp(null)).toBe('unknown');
     expect(clientIp({})).toBe('unknown');

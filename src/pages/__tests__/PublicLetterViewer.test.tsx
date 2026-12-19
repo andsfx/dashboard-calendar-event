@@ -119,4 +119,35 @@ describe('PublicLetterViewer — dokumen SKE vs SIK', () => {
     await vi.waitFor(() => expect(downloadLetterPdf).toHaveBeenCalled());
     expect(downloadSikPdf).not.toHaveBeenCalled();
   });
+
+  it('menyuntik <meta name="robots" content="noindex, nofollow"> saat dibuka', async () => {
+    respondWith(SKE);
+    const { unmount } = renderViewer();
+    await screen.findByText('Surat konfirmasi pelaksanaan event');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content'))
+      .toBe('noindex, nofollow');
+    // Unmount mengembalikan head ke keadaan semula: noindex tidak menempel
+    // ke halaman berikutnya di SPA.
+    unmount();
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it('mempertahankan meta robots lama lalu mengembalikannya saat unmount', async () => {
+    const existing = document.createElement('meta');
+    existing.setAttribute('name', 'robots');
+    existing.setAttribute('content', 'index, follow');
+    document.head.appendChild(existing);
+    try {
+      respondWith(SKE);
+      const { unmount } = renderViewer();
+      await screen.findByText('Surat konfirmasi pelaksanaan event');
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content'))
+        .toBe('noindex, nofollow');
+      unmount();
+      expect(document.querySelector('meta[name="robots"]')?.getAttribute('content'))
+        .toBe('index, follow');
+    } finally {
+      existing.remove();
+    }
+  });
 });

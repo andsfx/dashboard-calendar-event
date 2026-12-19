@@ -206,6 +206,29 @@ function secretKey() {
   return new TextEncoder().encode(secret);
 }
 
+/**
+ * SameSite cookie ternormalisasi. Nilai tak dikenal JATUH ke 'lax' (fallback
+ * aman) — jangan pernah diteruskan mentah ke res.cookie.
+ *
+ * Mengapa produksi memakai 'none': SPA di Vercel (`www.metmalcommunityspace…`)
+ * dan API di VPS (`metmal.metmalcommunityspace…`) adalah DUA SITE berbeda.
+ * 'lax' tidak mengirim cookie pada fetch/XHR lintas situs, sehingga login
+ * tampak berhasil tetapi setiap request berikutnya 401. 'none' WAJIB
+ * berpasangan dengan `Secure` (browser membuang SameSite=None tanpa Secure);
+ * `cookieBase()` sudah memasang Secure di produksi. Untuk stack satu origin
+ * (nginx mem-proxy /api/v1) 'lax' cukup dan lebih ketat.
+ *
+ * Default fungsi tetap 'lax' bila env kosong; compose produksi meneruskan
+ * COOKIE_SAMESITE=none secara eksplisit.
+ *
+ * @param {string} [raw] isi COOKIE_SAMESITE
+ * @returns {'lax'|'strict'|'none'}
+ */
+export function normalizeSameSite(raw) {
+  const value = String(raw || 'lax').trim().toLowerCase();
+  return ['lax', 'strict', 'none'].includes(value) ? value : 'lax';
+}
+
 /** Cookie flags: HttpOnly selalu; Secure kecuali COOKIE_SECURE=false di non-prod.
  *  SameSite: 'lax' default (SPA sama origin). 'none' Wajib utk frontend cross-site
  *  (mis. Vercel → api domain lain) — hanya valid bersama Secure. */
@@ -213,11 +236,9 @@ function cookieBase() {
   const isSecure = process.env.COOKIE_SECURE === undefined
     ? process.env.NODE_ENV === 'production'
     : process.env.COOKIE_SECURE === 'true';
-  const sameSite = String(process.env.COOKIE_SAMESITE || 'lax').toLowerCase();
-  const valid = ['lax', 'strict', 'none'];
   return {
     httpOnly: true,
-    sameSite: valid.includes(sameSite) ? sameSite : 'lax',
+    sameSite: normalizeSameSite(process.env.COOKIE_SAMESITE),
     secure: isSecure,
     domain: process.env.COOKIE_DOMAIN ? process.env.COOKIE_DOMAIN.replace(/^\./, '') : undefined,
   };

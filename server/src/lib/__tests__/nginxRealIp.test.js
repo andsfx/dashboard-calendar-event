@@ -34,4 +34,14 @@ describe('nginx.conf — real_ip_header harus membaca X-Real-IP dari Caddy', () 
     expect(conf).toMatch(/set_real_ip_from\s+172\.19\.0\.1\/32/);
     expect(conf).not.toMatch(/set_real_ip_from\s+172\.16\/12/);
   });
+
+  it('proxy /api/v1 MENIMPA X-Real-IP dari $remote_addr (bukan meneruskan header klien)', () => {
+    // Tanpa baris ini header kiriman klien sampai apa adanya ke backend dan
+    // spoof rate-limit terbuka lagi walau real_ip_header sudah benar.
+    const apiBlock = conf.match(/location \/api\/v1\/ \{[\s\S]*?\n    \}/);
+    expect(apiBlock, 'blok location /api/v1/ harus ada').toBeTruthy();
+    expect(apiBlock[0]).toMatch(/proxy_set_header\s+X-Real-IP\s+\$remote_addr\s*;/);
+    // XFF boleh ditambahkan, tapi tidak boleh jadi sumber X-Real-IP.
+    expect(apiBlock[0]).not.toMatch(/proxy_set_header\s+X-Real-IP\s+\$http_x_real_ip/);
+  });
 });

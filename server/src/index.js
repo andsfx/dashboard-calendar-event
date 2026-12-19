@@ -51,7 +51,7 @@ import extraRouter from './routes/extra.js';
 import exhibitionsRouter from './routes/exhibitions.js';
 import tenantProposalsRouter from './routes/tenantProposals.js';
 import tenantParticipationsRouter from './routes/tenantParticipations.js';
-import { buildOriginMatcher } from './lib/corsOrigin.js';
+import { buildOriginMatcher, corsOptions, mutationOriginGuard } from './lib/corsOrigin.js';
 import { mapPgInputError } from './lib/pgErrors.js';
 
 const app = express();
@@ -69,15 +69,12 @@ app.set('trust proxy', ['loopback', '172.19.0.0/16']);
 // (same-origin, dev server proxy, curl) selalu lolos dan tak terdampak.
 const isAllowedOrigin = buildOriginMatcher(process.env.CORS_ORIGIN);
 
-app.use(cors({
-  origin(origin, cb) {
-    if (isAllowedOrigin(origin)) return cb(null, true);
-    const err = new Error('Origin tidak diizinkan');
-    err.status = 403;
-    return cb(err);
-  },
-  credentials: true,
-}));
+app.use(cors(corsOptions(isAllowedOrigin)));
+// Guard Origin/Referer untuk MUTASI: CORS tidak mencegah browser mengirim
+// POST lintas situs (hanya mencegah membacanya). Origin asing atau Referer
+// asing saat Origin tidak ada → 403 sebelum body/sesi diproses. Request tanpa
+// keduanya (curl, healthcheck, cron) tetap lolos.
+app.use(mutationOriginGuard(isAllowedOrigin));
 // `inflate: false` menolak body ber-`Content-Encoding` (415) alih-alih
 // mengembanginya. Mitigasi GHSA-27r3-jxmh-p828: body-parser 1.20.x rentan DoS
 // lewat byte sisa setelah body terkompresi — kita tidak pernah butuh body

@@ -9,6 +9,7 @@ import { downloadLetterPdf } from '../utils/letterPdfExport';
 import { downloadSikPdf } from '../utils/sikPdfExport';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { Button } from '../components/shadcn/button';
+import { usePageMeta } from '../utils/pageMeta';
 
 interface Props {
   isDark: boolean;
@@ -23,6 +24,10 @@ interface Props {
 export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  // Surat berisi data pribadi peserta/tenant dan hanya dibuka lewat tautan
+  // yang dibagikan EO: jangan pernah masuk indeks mesin pencari. Server juga
+  // mengirim X-Robots-Tag pada GET /letters/:id.
+  usePageMeta({ title: 'Surat - Metropolitan Mall Bekasi', robots: 'noindex, nofollow' });
   const [letter, setLetter] = useState<GeneratedLetter | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
