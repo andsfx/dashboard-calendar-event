@@ -249,6 +249,56 @@ docker compose up -d                # start lagi
 docker compose down -v              # ⚠️ HAPUS volume pgdata — data hilang!
 ```
 
+## Sweep orphan R2 `tenant-proposals/` (cron)
+
+Lampiran pengajuan tenant disimpan di R2 `tenant-proposals/` dan dirujuk
+`tenant_event_proposals.proposal_file_url`. Unggahan yang tidak jadi disubmit
+(presign → PUT → batal) atau file yang ditinggal saat pengajuan dihapus tidak
+punya referensi DB dan menumpuk. `server/scripts/r2-orphan-sweep.mjs` menyapu
+prefix itu: objek dianggap **orphan** bila key-nya tidak direferensikan DB **dan**
+`lastModified` lebih tua dari 24 jam (batas umur melindungi submit yang sedang
+berjalan).
+
+```bash
+# dari /opt/metmal (dry-run = bawaan: daftar objek + total byte, tidak menghapus)
+docker compose -f deploy/vps/docker-compose.yml exec -T api \
+  node server/scripts/r2-orphan-sweep.mjs
+
+# baru menghapus (keputusan operator setelah membaca hasil dry-run)
+docker compose -f deploy/vps/docker-compose.yml exec -T api \
+  node server/scripts/r2-orphan-sweep.mjs --apply
+```
+
+Env yang dibutuhkan: `DATABASE_URL` + `R2_*` (`R2_PUBLIC_URL` wajib — tanpa itu
+referensi DB tidak bisa dipetakan ke key dan skrip berhenti). Semuanya sudah
+ada di container `api`.
+
+Pagar bawaan:
+
+- Tanpa flag = dry-run. Flag tak dikenal (mis. `--aply`) **ditolak** (exit 2),
+  bukan diabaikan.
+- `--apply` dibatalkan (exit 1) bila bucket berisi objek tetapi DB tidak
+  mereferensikan satu pun lampiran — tanda `DATABASE_URL` salah instance.
+- Objek tanpa `lastModified` valid dipertahankan.
+
+Contoh crontab host (dry-run mingguan dulu; `--apply` hanya setelah beberapa
+kali laporan bersih):
+
+```cron
+# Sweep orphan R2 tenant-proposals/ — laporan mingguan, Minggu 03:30
+30 3 * * 0 cd /opt/metmal && docker compose -f deploy/vps/docker-compose.yml exec -T api \
+  node server/scripts/r2-orphan-sweep.mjs >> /var/log/metmal-r2-sweep.log 2>&1
+
+# Setelah hasil dry-run dipercaya, ganti baris di atas dengan --apply:
+# 30 3 * * 0 cd /opt/metmal && docker compose -f deploy/vps/docker-compose.yml exec -T api \
+#   node server/scripts/r2-orphan-sweep.mjs --apply >> /var/log/metmal-r2-sweep.log 2>&1
+```
+
+Log ditulis ke `/var/log/metmal-r2-sweep.log` (cron tidak memutar log sendiri);
+tambahkan entri logrotate bila volume log mulai besar. Setiap baris orphan
+dicetak dengan ukuran dan umurnya, diikuti total byte, sehingga penyimpanan
+yang dibebaskan terlihat di log.
+
 ## Troubleshooting singkat
 
 | Gejala | Cek |

@@ -18,6 +18,7 @@ import {
   DeleteObjectCommand,
   HeadObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -221,6 +222,55 @@ export async function deleteR2FileOrThrow(url) {
   const key = publicUrlToKey(url);
   if (!key || !R2_PUBLIC_URL) return;
   await R2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+}
+
+// ─── Helper sweep orphan (server/scripts/r2-orphan-sweep.mjs) ─────
+//
+// Objek di folder tertentu (mis. `tenant-proposals/`) bisa tertinggal tanpa
+// referensi DB: unggahan yang tidak jadi disubmit, pengajuan yang dihapus, atau
+// file yang diganti. Sweep butuh daftar + hapus per key, dan keduanya sengaja
+// tinggal di sini supaya konfigurasi bucket/klien tetap satu sumber.
+
+/**
+ * Daftar SEMUA objek di bawah `prefix` (paginasi ContinuationToken).
+ *
+ * @param {string} prefix mis. 'tenant-proposals/'
+ * @returns {Promise<Array<{key: string, size: number, lastModified: Date|null}>>}
+ */
+export async function listR2Objects(prefix) {
+  const objects = [];
+  let continuationToken;
+  do {
+    const page = await R2.send(new ListObjectsV2Command({
+      Bucket: R2_BUCKET,
+      Prefix: prefix,
+      ContinuationToken: continuationToken,
+    }));
+    for (const item of page.Contents || []) {
+      if (!item.Key) continue;
+      objects.push({
+        key: item.Key,
+        size: Number(item.Size || 0),
+        lastModified: item.LastModified ? new Date(item.LastModified) : null,
+      });
+    }
+    continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (continuationToken);
+  return objects;
+}
+
+/**
+ * Hapus satu objek R2 berdasarkan key (bukan URL).
+ * Melempar saat gagal — pemanggil (sweep) yang memutuskan lanjut atau berhenti.
+ *
+ * @param {string} key
+ */
+export async function deleteR2Key(key) {
+  const clean = String(key || '').replace(/^\/+/, '');
+  if (!clean || clean.includes('..') || clean.includes('\0')) {
+    throw new Error(`Key R2 tidak valid: ${key}`);
+  }
+  await R2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: clean }));
 }
 
 /** Cap ukuran file proposal sponsor (sinkron SponsorManagerModal.MAX_FILE_SIZE = 20MB). */
