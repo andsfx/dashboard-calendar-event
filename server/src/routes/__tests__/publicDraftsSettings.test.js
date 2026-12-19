@@ -1,11 +1,10 @@
 /**
- * `POST /drafts` (pengajuan event publik) dan `GET /settings/:key`.
+ * `POST /drafts` (pensiun, A-001) dan `GET /settings/:key`.
  *
- * Dua celah yang dikunci di sini:
- *   1. Tanpa validasi, `date_str` non-ISO sampai ke kolom DATE dan Postgres
- *      membalas 500 (22008), sementara teks bisa sepanjang apa pun.
- *   2. `GET /settings/:key` dulu pembaca JSONB generik untuk SELURUH isi
- *      `site_settings` — sekarang hanya key yang dikonsumsi halaman publik.
+ * Yang dikunci di sini:
+ *   1. `POST /drafts` publik sudah ditutup: selalu 410 Gone tanpa menyentuh DB.
+ *   2. `GET /settings/:key` hanya membuka key yang dikonsumsi halaman publik,
+ *      bukan pembaca JSONB generik untuk SELURUH isi `site_settings`.
  *
  * @vitest-environment node
  */
@@ -66,72 +65,21 @@ async function call(method, path, body = undefined, query = {}, params = {}) {
   return { status: res.statusCode, body: res._body };
 }
 
-const VALID_DRAFT = {
-  acara: 'Bazar Ramadan',
-  date_str: '2026-05-03',
-  lokasi: 'Main Atrium',
-  eo: 'EO Contoh',
-  pic: 'Budi',
-  phone: '081234567890',
-  categories: ['Bazar'],
-  priority: 'high',
-};
+const VALID_DRAFT = { acara: 'Bazar Ramadan', date_str: '2026-05-03' };
 
 beforeEach(() => {
   dbState.rows = [];
   dbState.queries = [];
 });
 
-describe('POST /drafts — validasi input publik', () => {
-  it('menerima pengajuan valid dan menyimpannya sebagai draft', async () => {
+describe('POST /drafts — sudah dipensiunkan (A-001)', () => {
+  it('membalas 410 Gone tanpa menulis ke database', async () => {
     const { status, body } = await call('POST', '/drafts', VALID_DRAFT);
 
-    expect(status).toBe(201);
-    expect(body.success).toBe(true);
-    const insert = dbState.queries.find((q) => q.sql.includes('INSERT INTO draft_events'));
-    expect(insert).toBeTruthy();
-    expect(insert.params).toContain('Bazar Ramadan');
-    expect(insert.params).toContain('2026-05-03');
-  });
-
-  it('menolak tanggal bukan ISO dengan 400 (bukan 500 dari Postgres)', async () => {
-    const { status, body } = await call('POST', '/drafts', { ...VALID_DRAFT, date_str: '12 Juli 2026' });
-
-    expect(status).toBe(400);
-    expect(body.details.date_str).toBeTruthy();
+    expect(status).toBe(410);
+    expect(body.success).toBe(false);
+    expect(body.error).toMatch(/\/daftar/);
     expect(dbState.queries).toHaveLength(0);
-  });
-
-  it('menolak tanggal mustahil (2026-02-31) dengan 400', async () => {
-    const { status } = await call('POST', '/drafts', { ...VALID_DRAFT, date_str: '2026-02-31' });
-    expect(status).toBe(400);
-    expect(dbState.queries).toHaveLength(0);
-  });
-
-  it('menolak nama acara kosong, too-long text, dan priority asing', async () => {
-    const cases = [
-      { ...VALID_DRAFT, acara: '' },
-      { ...VALID_DRAFT, acara: 'x'.repeat(201) },
-      { ...VALID_DRAFT, lokasi: 'x'.repeat(201) },
-      { ...VALID_DRAFT, keterangan: 'x'.repeat(2001) },
-      { ...VALID_DRAFT, priority: 'urgent' },
-      { ...VALID_DRAFT, categories: Array.from({ length: 11 }, (_, i) => `c${i}`) },
-    ];
-    for (const payload of cases) {
-      const { status } = await call('POST', '/drafts', payload);
-      expect(status, JSON.stringify(payload).slice(0, 60)).toBe(400);
-    }
-    expect(dbState.queries).toHaveLength(0);
-  });
-
-  it('menyimpan day_time_slots sebagai JSONB', async () => {
-    const slots = [{ date: '2026-05-03', jam: '10:00-12:00' }];
-    const { status } = await call('POST', '/drafts', { ...VALID_DRAFT, day_time_slots: slots });
-
-    expect(status).toBe(201);
-    const insert = dbState.queries.find((q) => q.sql.includes('INSERT INTO draft_events'));
-    expect(insert.sql).toContain('day_time_slots');
-    expect(insert.params).toContain(JSON.stringify(slots));
   });
 });
 

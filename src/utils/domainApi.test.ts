@@ -122,31 +122,6 @@ describe('domainApi', () => {
   });
 
   // -------------------------------------------------------
-  // createDraftEvent — public submission via POST /drafts (tanpa RETURNING)
-  // -------------------------------------------------------
-  describe('createDraftEvent (public)', () => {
-    const draftData = { acara: 'Pameran Seni', tanggal: '15 Agustus 2025', dateStr: '2025-08-15' };
-
-    it('posts draft row without id and returns empty id', async () => {
-      mockFetchRoutes({ '/api/v1/drafts': { body: { success: true } } });
-      const result = await domainApi.createDraftEvent(draftData as any, 'public');
-      expect(result.id).toBe('');
-      const [url, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
-      expect(url).toBe('/api/v1/drafts');
-      const sent = JSON.parse(String(init.body));
-      expect(sent.data.acara).toBe('Pameran Seni');
-      // Insert publik tanpa RETURNING — row id tidak dikirim
-      expect(sent.data).not.toHaveProperty('id');
-    });
-
-    it('throws ApiError on server error', async () => {
-      mockFetchRoutes({ '/api/v1/drafts': { status: 400, body: { success: false, error: 'Nama acara wajib diisi' } } });
-      await expect(domainApi.createDraftEvent(draftData as any, 'public'))
-        .rejects.toThrow(/Nama acara wajib diisi/);
-    });
-  });
-
-  // -------------------------------------------------------
   // fetchSiteSettings — GET /settings/:key
   // -------------------------------------------------------
   describe('fetchSiteSettings', () => {

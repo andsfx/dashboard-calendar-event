@@ -19,10 +19,8 @@
  * Kolom PII (pic/phone/email dsb) TIDAK pernah dikirim ke publik.
  */
 import { Router } from 'express';
-import { z } from 'zod';
 import { db } from '../db.js';
 import { stripPii } from '../auth.js';
-import { toTextArray, toJsonb } from '../lib/pgValues.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
 import { jakartaToday, safeDate } from '../lib/eventWindow.js';
 import { buildCalendarFeed } from '../lib/ics.js';
@@ -96,12 +94,14 @@ router.get('/events/:id', async (req, res, next) => {
 router.get('/calendar.ics', async (_req, res, next) => {
   try {
     const { rows } = await db.query(`
-      SELECT id, date_str, date_end, jam, acara, lokasi, keterangan, day_time_slots
-      FROM events
-      WHERE status <> 'draft'
-        AND ${safeDate('date_str')} IS NOT NULL
-        AND GREATEST(${safeDate('date_str')}, COALESCE(date_end, ${safeDate('date_str')})) >= $1::date
-      ORDER BY date_str ASC, jam ASC
+      SELECT e.id, e.date_str, e.date_end, e.jam, e.acara,
+             COALESCE(ea.name, e.lokasi) AS lokasi, e.keterangan, e.day_time_slots
+      FROM events e
+      LEFT JOIN event_areas ea ON ea.id = e.area_id
+      WHERE e.status <> 'draft'
+        AND ${safeDate('e.date_str')} IS NOT NULL
+        AND GREATEST(${safeDate('e.date_str')}, COALESCE(e.date_end, ${safeDate('e.date_str')})) >= $1::date
+      ORDER BY e.date_str ASC, e.jam ASC
     `, [jakartaToday()]);
 
     const feed = buildCalendarFeed(rows);
@@ -232,121 +232,16 @@ router.get('/areas', async (_req, res, next) => {
 });
 
 // ─── POST /drafts ────────────────────────────────────────────────
-// Pengajuan event publik (tanpa login) — strip PII tidak relevan (insert
-// saja, tanpa RETURNING — mirror alur RLS anon insert-only legacy).
-// Kolom yang diizinkan: field publik dari EventSubmissionPage.
-const DRAFT_PUBLIC_COLUMNS = new Set([
-  'date_str', 'date_end', 'day', 'tanggal', 'jam', 'lokasi', 'area_id',
-  'acara', 'eo', 'pic', 'phone', 'keterangan', 'month', 'category',
-  'categories', 'priority', 'event_model', 'event_nominal', 'event_model_notes',
-  'day_time_slots',
-]);
-
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Tanggal kalender yang benar-benar ada (menolak 2026-02-31 dan 2026-13-01). */
-function isRealIsoDate(value) {
-  if (!ISO_DATE_RE.test(value)) return false;
-  const [year, month, day] = value.split('-').map(Number);
-  const dt = new Date(Date.UTC(year, month - 1, day));
-  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
-}
-
-const isoDateSchema = z
-  .string()
-  .regex(ISO_DATE_RE, 'Isi tanggal dengan format YYYY-MM-DD, mis. 2026-07-12.')
-  .refine(isRealIsoDate, 'Tanggal ini tidak ada di kalender. Periksa bulan dan hari-nya.');
-
-/**
- * Batas input publik POST /drafts. Tanpa ini klien bisa mengirim teks sepanjang
- * apa pun (atau tanggal mustahil) dan baru meledak sebagai 500 di Postgres —
- * `date_str` bertipe DATE, jadi '12 Juli 2026' gagal dengan 22008.
- */
-const draftSubmissionSchema = z.object({
-  date_str: isoDateSchema,
-  date_end: isoDateSchema.nullable().optional(),
-  day: z.string().max(20).optional(),
-  tanggal: z.string().max(40).optional(),
-  jam: z.string().max(100).optional(),
-  lokasi: z.string().max(200).optional(),
-  area_id: z.string().max(100).nullable().optional(),
-  acara: z.string().trim().min(1, 'Nama acara belum diisi. Isi dulu ya.').max(200, 'Nama acara terlalu panjang, maksimal 200 huruf.'),
-  eo: z.string().max(100).optional(),
-  pic: z.string().max(100).optional(),
-  phone: z.string().max(20).optional(),
-  keterangan: z.string().max(2000).optional(),
-  month: z.string().max(20).optional(),
-  category: z.string().max(50).optional(),
-  categories: z.array(z.string().max(50)).max(10).optional(),
-  priority: z.enum(['high', 'medium', 'low']).optional(),
-  event_model: z.string().max(20).optional(),
-  event_nominal: z.string().max(50).optional(),
-  event_model_notes: z.string().max(2000).optional(),
-  day_time_slots: z
-    .array(z.object({ date: z.string().max(20), jam: z.string().max(100) }))
-    .max(62)
-    .nullable()
-    .optional(),
-});
-
-router.post('/drafts', async (req, res, next) => {
-  if (!enforceRateLimit(req, res, 'draft-submit', 15, 15 * 60 * 1000)) return;
-
-  const body = req.body || {};
-  const raw = (typeof body.data === 'object' && body.data !== null) ? body.data : body;
-
-  const parsed = draftSubmissionSchema.safeParse(raw);
-  if (!parsed.success) {
-    const details = {};
-    for (const issue of parsed.error.issues) {
-      const key = issue.path[0];
-      if (typeof key === 'string' && !details[key]) details[key] = issue.message;
-    }
-    return res.status(400).json({
-      success: false,
-      error: 'Beberapa isian belum benar. Perbaiki kolom yang ditandai lalu kirim ulang.',
-      details,
-    });
-  }
-  const data = parsed.data;
-  const acara = data.acara;
-
-  // Bangun row hanya dari kolom yang diizinkan (tidak pernah spread body mentah).
-  const row = {};
-  for (const key of DRAFT_PUBLIC_COLUMNS) {
-    if (data[key] !== undefined && data[key] !== null) {
-      row[key] = (key === 'categories')
-        ? toTextArray(data[key])
-        : key === 'day_time_slots'
-          ? toJsonb(data[key])
-          : data[key];
-    }
-  }
-  if (!row.tanggal) row.tanggal = '';
-  if (!row.month) row.month = '';
-
-  try {
-    // Tanpa RETURNING (publik tidak butuh id; mirror alur legacy RLS insert-only).
-    await db.query(
-      `INSERT INTO draft_events
-        (date_str, date_end, day, tanggal, jam, lokasi, area_id, acara, eo, pic, phone,
-         keterangan, month, category, categories, priority, event_model, event_nominal, event_model_notes,
-         day_time_slots, progress)
-       VALUES
-        ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
-      [
-        row.date_str, row.date_end ?? null, row.day ?? '', row.tanggal, row.jam ?? '',
-        row.lokasi ?? '', row.area_id ?? null, acara, row.eo ?? '', row.pic ?? '',
-        row.phone ?? '', row.keterangan ?? '', row.month, row.category ?? 'Umum',
-        toTextArray(row.categories ?? []), row.priority ?? 'medium',
-        row.event_model ?? '', row.event_nominal ?? '', row.event_model_notes ?? '',
-        toJsonb(row.day_time_slots ?? null), 'draft',
-      ],
-    );
-    return res.status(201).json({ success: true });
-  } catch (err) {
-    return next(err);
-  }
+// Pensiun (A-001): pengajuan event publik pindah ke /daftar (pendaftaran
+// organisasi). Endpoint lama ditutup permanen dengan 410 Gone supaya klien
+// lama tidak diam-diam tetap menyisipkan draft, dan tidak ada jalur tulis
+// publik tanpa identitas. Admin tetap membuat draft via POST /admin/action
+// (createDraft), bukan lewat rute publik ini.
+router.post('/drafts', (_req, res) => {
+  res.status(410).json({
+    success: false,
+    error: 'Pengajuan event lewat halaman ini sudah ditutup. Silakan daftar lewat /daftar.',
+  });
 });
 
 // ─── GET /letters/:id ─────────────────────────────────────────────

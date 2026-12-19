@@ -106,6 +106,9 @@ describe('GET /calendar.ics', () => {
     expect(query.sql).toContain('GREATEST');
     expect(query.sql).toMatch(/date_str ~ '\^\[0-9\]\{4\}/);
     expect(query.sql).not.toMatch(/\bpic\b|\bphone\b|\bemail\b/);
+    // Nama Area kanonis (A-002): join event_areas dan utamakan ea.name.
+    expect(query.sql).toContain('LEFT JOIN event_areas');
+    expect(query.sql).toContain('COALESCE(ea.name, e.lokasi)');
     expect(query.params).toHaveLength(1);
   });
 

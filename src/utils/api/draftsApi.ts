@@ -2,24 +2,14 @@ import {
   adminAction,
   draftItemToDbRow,
 } from './_shared';
-import { apiPost, ApiError, rewrapApiError } from '../../lib/rest';
+import { ApiError } from '../../lib/rest';
 import type { DraftEventItem } from '../../types';
 
 export async function createDraftEvent(
   draftData: Omit<DraftEventItem, 'id' | 'sheetRow' | 'rowIndex' | 'published' | 'publishedAt' | 'deleted' | 'deletedAt'>,
-  proxyKind: 'admin' | 'public' = 'admin'
 ): Promise<{ row: number; id: string }> {
-  if (proxyKind === 'public') {
-    // POST /drafts publik — insert tanpa RETURNING (mirror alur RLS
-    // anon insert-only legacy; publik tidak butuh id). Data dikirim via
-    // adminAction-style { data } agar server zod menerima.
-    try {
-      await apiPost<{ success: boolean; error?: string }>('/drafts', { data: draftItemToDbRow(draftData) });
-    } catch (err) {
-      throw rewrapApiError(err, 'Gagal membuat draf');
-    }
-    return { row: 0, id: '' };
-  }
+  // Jalur publik (POST /drafts) dipensiunkan di A-001 — hanya admin yang
+  // membuat draft, lewat aksi admin `createDraft`.
   const result = await adminAction<{ success: boolean; error?: string; id?: string }>('createDraft', { data: draftItemToDbRow(draftData) });
   if (!result.success) throw new ApiError(result.error || 'Gagal membuat draf');
   return { row: 0, id: result.id || '' };

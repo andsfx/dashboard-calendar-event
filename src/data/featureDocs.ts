@@ -183,7 +183,7 @@ export const DOC_SECTIONS: DocSection[] = [
               'Buka kartu acara untuk detail lengkap, lalu tambahkan ke kalender atau bagikan lewat WhatsApp.',
               'Telusuri dokumentasi acara di /gallery dan kabar terbaru di /news.',
               'Cari tenant di /tenants atau organisasi yang pernah tampil di /community.',
-              'Ingin mengadakan acara? Isi pendaftaran di /daftar atau ajukan langsung di /ajukan-event.',
+              'Ingin mengadakan acara? Isi pendaftaran di /daftar.',
               'Punya brand atau komunitas? Tawarkan dukungan di /sponsor atau ikut kolaborasi di /pameran.',
               'Punya tenant di mall? Ajukan event kerja sama di /kolaborasi-tenant, atau ikut memeriahkan event yang sudah terjadwal lewat booth terbuka dan voucher di /partisipasi-tenant.',
               'Untuk acara yang sudah lewat, bagikan penilaian lewat survei kepuasan.',
@@ -953,22 +953,18 @@ export const DOC_SECTIONS: DocSection[] = [
           },
           {
             id: 'ajukan-event',
-            name: 'Pengajuan event',
+            name: 'Pengajuan event (dipensiunkan)',
             path: '/ajukan-event',
             audience: 'Publik',
             summary:
-              'Form pengajuan event untuk EO dan komunitas. Kiriman masuk ke antrian Draf dashboard tanpa perlu login.',
+              'Alamat lama ini sudah dipensiunkan dan otomatis dialihkan ke halaman pendaftaran /daftar.',
             steps: [
-              'Buka /ajukan-event.',
-              'Isi Nama Acara (maksimal 120 karakter) dan Tanggal Mulai (wajib).',
-              'Lengkapi Tanggal Selesai, Jam, Lokasi, Kategori, dan Keterangan bila perlu.',
-              'Isi Nama Organisasi/EO, Nama PIC, dan No. HP/WhatsApp (wajib).',
-              'Klik "Kirim pengajuan" dan lihat konfirmasi "Pengajuan terkirim!".',
+              'Buka /ajukan-event, lalu Anda diarahkan ke /daftar.',
+              'Gunakan formulir pendaftaran di /daftar untuk mengajukan acara atau organisasi.',
             ],
             notes: [
-              'Tanggal Selesai tidak boleh lebih awal dari Tanggal Mulai.',
-              'Form dilengkapi penyaring anti-spam otomatis (honeypot), jadi tidak perlu diisi manual.',
-              'Pengajuan tidak langsung menjadi event; admin meninjaunya dulu di Antrian draf.',
+              'Formulir pengajuan lama tidak lagi menerima kiriman.',
+              'Pengajuan yang sudah masuk sebelumnya tetap tersimpan di Antrian draf.',
             ],
           },
           {
