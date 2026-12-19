@@ -9,6 +9,18 @@ import { TENANT_PROPOSAL_ACTION_SCHEMAS } from './tenantProposalSchemas.js';
 import { TENANT_PARTICIPATION_ACTION_SCHEMAS, TENANT_PARTICIPATION_OPTION_ACTION_SCHEMAS } from './tenantParticipationSchemas.js';
 
 const prioritySchema = z.enum(['high', 'medium', 'low']);
+
+/**
+ * Snapshot PDF surat (base64) untuk `createLetter`/`updateLetter`.
+ * Cap 2 MB per dokumen: PDF SKE/SIK normal ± 30 KB, jadi batas ini hanya
+ * menolak payload raksasa yang membengkakkan `generated_letters` dan
+ * respons API. Pesan sengaja berbahasa Indonesia karena tampil ke user.
+ */
+export const LETTER_PDF_BASE64_MAX = 2 * 1024 * 1024;
+const letterPdfBase64Schema = z
+  .string()
+  .max(LETTER_PDF_BASE64_MAX, 'PDF surat terlalu besar. Maksimal 2 MB per dokumen.')
+  .nullish();
 const eventModelSchema = z.enum(['', 'free', 'bayar', 'support']);
 const eventTypeSchema = z.enum(['single', 'multi_day', 'recurring']);
 const dayTimeSlotSchema = z.object({ date: z.string(), jam: z.string() });
@@ -223,7 +235,7 @@ const ACTION_SCHEMAS = {
     eventId: z.string().nullish(),
     draftEventId: z.string().nullish(),
     letterData: z.record(z.string(), z.unknown()),
-    pdfBase64: z.string().max(2_500_000).nullish(),
+    pdfBase64: letterPdfBase64Schema,
     pdfUrl: z.string().nullish(),
     createdBy: z.string().nullish(),
   }),
@@ -234,7 +246,7 @@ const ACTION_SCHEMAS = {
       .object({
         letterData: z.record(z.string(), z.unknown()).optional(),
         pdfUrl: z.string().nullish(),
-        pdfBase64: z.string().max(2_500_000).nullish(),
+        pdfBase64: letterPdfBase64Schema,
         status: z.enum(['active', 'archived', 'deleted']).optional(),
       })
       .refine((u) => Object.keys(u).length > 0, { message: 'Tidak ada isian yang dikirim untuk diubah. Isi minimal satu kolom.' }),

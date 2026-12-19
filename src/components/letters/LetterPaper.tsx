@@ -1,12 +1,15 @@
+import type { CSSProperties } from 'react';
 import type { LetterRequestItem } from '../../types';
 import { EditableText, EditableArea } from '../ui/Editable';
 import { formatTanggalSurat } from './letterDates';
-import { LETTER_PAGE, LETTER_BASE_FONT_SIZE, LINE_RATIO } from '../pdf/letterLayout';
-// A2 (footer blok identitas PT). SVG aset ini dipakai di seluruh aplikasi;
-// di sini diimpor langsung — Vite mengubahnya menjadi URL yang aman dipakai
-// di <img>. Jika implementasi aset terbukti bermasalah saat build, fallback
-// blok teks PT di bawah sudah mencakup seluruh isi identitas.
-import mallLogo from '../../assets/brand/LOGOMETMAL2016-01.svg';
+import { LETTER_PAGE, LETTER_BASE_FONT_SIZE, LETTER_LABEL_W_PT, LINE_RATIO } from '../pdf/letterLayout';
+// A2 (footer blok identitas PT). Logo memakai aset raster yang SAMA dengan
+// PDF (`PDF_LOGO_DATA_URL`, krop rapat ke bbox alpha + latar putih, rasio
+// 1000×289). SVG `LOGOMETMAL2016-01.svg` tidak punya `viewBox` dan kanvasnya
+// 3508×2480 (rasio A4 landscape) dengan bidang kosong di sekitar artwork,
+// sehingga pada tinggi yang sama logo kertas tampil jauh lebih kecil daripada
+// kop PDF. Satu aset untuk keduanya = kop kertas dan kop PDF identik.
+import { PDF_LOGO_DATA_URL } from '../pdf/pdfTheme';
 
 interface LetterPaperProps {
   letter: LetterRequestItem;
@@ -45,7 +48,19 @@ function LabeledText({
     <div className="min-w-0">
       <div className={`flex gap-1 max-sm:flex-wrap ${bold ? 'font-bold' : ''}`}>
         {label != null && (
-          <span className="shrink-0 whitespace-nowrap text-[var(--wf-ink-muted)]">{label}</span>
+          <span
+            className="shrink-0 whitespace-nowrap text-[var(--wf-ink-muted)] w-[var(--letter-label-w)] max-sm:w-auto"
+            // Kolom label selebar LETTER_LABEL_W_PT dalam satuan `pt` (satuan
+            // fisik CSS) — angka yang sama dipakai buildLetterPdf, sehingga ":"
+            // semua baris jatuh di satu kolom dan tidak lagi terdorong ke ujung
+            // kanan kertas oleh input yang `flex-1`.
+            style={{ '--letter-label-w': `${LETTER_LABEL_W_PT}pt` } as CSSProperties}
+          >
+            {label}
+          </span>
+        )}
+        {label != null && (
+          <span className="shrink-0 text-[var(--wf-ink-muted)]">:</span>
         )}
         <EditableText
           value={value}
@@ -56,9 +71,6 @@ function LabeledText({
           ariaLabel={label ?? placeholder}
           className="min-w-0 flex-1 max-sm:min-w-11"
         />
-        {label != null && (
-          <span className="shrink-0 text-[var(--wf-ink-muted)] max-sm:hidden">:</span>
-        )}
       </div>
       <FieldError message={errors} id={`${id}-error`} />
     </div>
@@ -94,7 +106,7 @@ export function LetterPaper({ letter, onChange, readOnly = false, errors = {} }:
         >
           {/* A1 — kop: logo MetLand saja, tanpa nama mall/divisi/alamat */}
           <header className="shrink-0">
-            <img src={mallLogo} alt="MetLand" className="h-12 w-auto" />
+            <img src={PDF_LOGO_DATA_URL} alt="MetLand" className="h-12 w-auto" />
           </header>
 
           {/* A3 — meta kiri atas tanpa label */}
@@ -277,8 +289,9 @@ export function LetterPaper({ letter, onChange, readOnly = false, errors = {} }:
             <p>Demikian kami sampaikan, atas perhatian dan kerjasamanya kami ucapkan terima kasih.</p>
           </div>
 
-          {/* A10/A11 — dua kolom tanda tangan: mall kiri, EO kanan */}
-          <div className="mt-10 flex grow justify-between">
+          {/* A10/A11 — dua kolom tanda tangan: mall kiri, EO kanan.
+              `break-inside-avoid` menjaga blok ini tidak terbelah saat cetak. */}
+          <div className="mt-10 flex grow justify-between break-inside-avoid">
             <div className="w-1/2 pr-4 max-sm:pr-1">
               <p>Hormat kami,</p>
               <div className="h-14" />
@@ -326,7 +339,7 @@ export function LetterPaper({ letter, onChange, readOnly = false, errors = {} }:
               ekstrak pita sebagai aset gambar dan tambahkan di sini + di PDF. */}
           <footer className="mt-8 shrink-0 border-t border-[var(--wf-rule)] pt-2">
             <div className="flex items-start gap-3 text-[8px] leading-snug text-[var(--wf-ink-muted)]">
-              <img src={mallLogo} alt="Metropolitan Mall Bekasi" className="h-10 w-auto shrink-0" />
+              <img src={PDF_LOGO_DATA_URL} alt="Metropolitan Mall Bekasi" className="h-10 w-auto shrink-0" />
               <div className="min-w-0">
                 <p className="font-bold text-[var(--wf-ink)]">PT. Metropolitan Land Tbk.</p>
                 <p>

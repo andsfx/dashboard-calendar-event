@@ -259,7 +259,21 @@ export function buildLetterPdf(letter: LetterRequestItem, logoDataUrl = PDF_LOGO
 
   // ── A10/A11 — dua kolom tanda tangan: mall kiri (`Pimpinan Unit`),
   //     EO kanan (`Menyetujui,` + nama + organisasi) ──
-  const signatureHeight = 14 * LINE_RATIO * 2 + 20;
+  // Tinggi dicadangkan dari jumlah baris NYATA: nama/jabatan panjang dibungkus
+  // oleh `maxWidth`, jadi reservasi tetap (2 baris) bisa membuat baris terakhir
+  // masuk ke area footer atau menimpa baris lain.
+  const SIG_COL_W = CONTENT_W / 2 - 16;
+  const sigLineH = 14 * LINE_RATIO;
+  const countLines = (text: string | undefined, style: 'normal' | 'bold'): number => {
+    if (!text) return 0;
+    doc.setFont(FONT, style);
+    doc.setFontSize(11);
+    return doc.splitTextToSize(text, SIG_COL_W).length;
+  };
+  const namaLines = Math.max(1, countLines(letter.penandatanganNama, 'bold'), countLines(letter.menyetujuiNama, 'bold'));
+  const jabatanLines = Math.max(1, countLines(letter.penandatanganJabatan, 'normal'), countLines(letter.menyetujuiOrg, 'normal'));
+  // Baris "Hormat kami," + ruang tanda tangan 16 + nama + jeda 4 + jabatan.
+  const signatureHeight = sigLineH + 16 + namaLines * sigLineH + 4 + jabatanLines * sigLineH;
   y = ensureSpaceLocal(doc, y, signatureHeight);
 
   const leftX = MARGIN_X;
@@ -270,24 +284,24 @@ export function buildLetterPdf(letter: LetterRequestItem, logoDataUrl = PDF_LOGO
   doc.setTextColor(PDF_BRAND.text);
   doc.text('Hormat kami,', leftX, y);
   doc.text('Menyetujui,', rightX, y);
-  y += 14 * LINE_RATIO + 16;
+  y += sigLineH + 16;
 
   if (letter.penandatanganNama) {
     doc.setFont(FONT, 'bold');
-    doc.text(letter.penandatanganNama, leftX, y, { maxWidth: CONTENT_W / 2 - 16 });
+    doc.text(letter.penandatanganNama, leftX, y, { maxWidth: SIG_COL_W });
   }
   if (letter.menyetujuiNama) {
     doc.setFont(FONT, 'bold');
-    doc.text(letter.menyetujuiNama, rightX, y, { maxWidth: CONTENT_W / 2 - 16 });
+    doc.text(letter.menyetujuiNama, rightX, y, { maxWidth: SIG_COL_W });
   }
-  y += 14 * LINE_RATIO + 4;
+  y += namaLines * sigLineH + 4;
 
   doc.setFont(FONT, 'normal');
   if (letter.penandatanganJabatan) {
-    doc.text(letter.penandatanganJabatan, leftX, y, { maxWidth: CONTENT_W / 2 - 16 });
+    doc.text(letter.penandatanganJabatan, leftX, y, { maxWidth: SIG_COL_W });
   }
   if (letter.menyetujuiOrg) {
-    doc.text(letter.menyetujuiOrg, rightX, y, { maxWidth: CONTENT_W / 2 - 16 });
+    doc.text(letter.menyetujuiOrg, rightX, y, { maxWidth: SIG_COL_W });
   }
 
   const totalPages = doc.getNumberOfPages();

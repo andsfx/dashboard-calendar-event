@@ -178,6 +178,49 @@ describe('buildLetterPdf — kop & paginasi', () => {
     expect(fallback).toContain('Metland');
   });
 
+  it('nama/jabatan panjang: baris terbungkus tidak menimpa baris jabatan', () => {
+    // Regresi paritas #6b: dulu jarak setelah nama tetap satu baris walau nama
+    // terbungkus 3 baris → baris terakhir nama menimpa baris jabatan.
+    const doc = buildLetterPdf(makeLetter({
+      penandatanganNama: 'Budi Santoso Wijaya Kusumawardhana Pradipta Nagara Putra Wijayakusuma',
+    }));
+    const ops = ((doc.internal as unknown as { pages: string[][] }).pages.slice(1)[0] ?? []).join('\n');
+    const yOfOp = (needle: string): number | null => {
+      const m = ops.match(new RegExp(`-?[\\d.]+\\s+(-?[\\d.]+)\\s+T[dDm][^()]*?\\((?:\\\\.|[^\\\\()])*?${needle}`));
+      return m ? Number(m[1]) : null;
+    };
+    const yNama = yOfOp('Budi Santoso');
+    const yJabatan = yOfOp('Pimpinan Unit');
+    expect(yNama).not.toBeNull();
+    expect(yJabatan).not.toBeNull();
+    // jsPDF menggambar baris terbungkus ke bawah dengan jarak fontSize × 1.15 =
+    // 12.65 pt; baseline jabatan harus di bawah baris terakhir nama.
+    const barisNama = 3;
+    expect(yJabatan!).toBeLessThan(yNama! - (barisNama - 1) * 12.65);
+  });
+
+  it('blok tanda tangan tidak terpecah antar halaman pada dokumen panjang', () => {
+    // Regresi paritas #6: dulu `Hormat kami,` digambar tanpa cek ruang sehingga
+    // baris itu tertinggal di dasar halaman 1 dan nama/jabatan pindah ke halaman 2.
+    // Kontrak: seluruh blok tanda tangan (dua kolom) selalu satu halaman.
+    const doc = buildLetterPdf(makeLetter({
+      alamatEO: 'Jl. KH. Noer Ali No. 123 Blok C Kavling 12, Pekayon Jaya, Bekasi Selatan, Jawa Barat 17148. '.repeat(20),
+      namaEvent: 'Pameran Foto Kota dan Festival Kuliner Nusantara Bersama Komunitas Kreatif Bekasi Raya 2026',
+    }));
+    const pages = (doc.internal as unknown as { pages: string[][] }).pages;
+    const pageOf = (needle: string) =>
+      pages.findIndex((ops) => (ops ?? []).join('\n').includes(needle));
+    const indices = [
+      'Hormat kami,', 'Menyetujui,', 'Budi Santoso Wijaya', 'Daniel Tito', 'Pimpinan Unit',
+    ].map(pageOf);
+    expect(indices.every((i) => i > 0)).toBe(true);
+    expect(new Set(indices).size).toBe(1);
+    // Footer identitas PT dicetak ulang di SETIAP halaman.
+    for (let p = 1; p < pages.length; p++) {
+      expect((pages[p] ?? []).join('\n')).toContain('PT. Metropolitan Land Tbk.');
+    }
+  });
+
   it('surat normal muat dalam satu halaman A4', () => {
     expect(buildLetterPdf(makeLetter()).getNumberOfPages()).toBe(1);
   });

@@ -77,6 +77,22 @@ describe('LetterWorkspace — opens directly', () => {
     expect(screen.getByRole('tab', { name: /Surat konfirmasi event/ })).toHaveAttribute('aria-selected', 'true');
   });
 
+  // Regresi T3: `useEvents` polling tiap 30 detik mengembalikan objek event BARU
+  // dengan `id` sama. Dulu efek inisialisasi bergantung pada identitas objek →
+  // setiap polling menimpa editan pengguna. Kontrak sekarang: inisialisasi
+  // dikunci per `event.id`, jadi objek baru dengan id sama tidak mereset apa pun.
+  it('objek event baru dengan id sama (polling 30 detik) tidak mereset editan', () => {
+    const { rerender } = render(<LetterWorkspace events={[makeEvent()]} readOnly={false} />);
+    const eoInput = document.getElementById('letter-nama-eo') as HTMLInputElement;
+    fireEvent.change(eoInput, { target: { value: 'EO Diketik Pengguna' } });
+    expect(eoInput).toHaveValue('EO Diketik Pengguna');
+
+    // Polling: array baru, objek baru, id sama.
+    rerender(<LetterWorkspace events={[makeEvent({ acara: 'Nama Baru Dari Server' })]} readOnly={false} />);
+    expect(document.getElementById('letter-nama-eo')).toHaveValue('EO Diketik Pengguna');
+    expect(screen.queryByText('Nama Baru Dari Server')).toBeNull();
+  });
+
   it('nomor otomatis terisi dan tetap bisa ditimpa pengguna', () => {
     render(<LetterWorkspace events={[makeEvent()]} readOnly={false} />);
     const nomor = screen.getAllByDisplayValue(/\/\d{4}$/).find((el) => (el as HTMLInputElement).value.includes('/MMB/'));
@@ -159,6 +175,39 @@ describe('LetterWorkspace — opens directly', () => {
     saveDraft(published);
     render(<LetterWorkspace events={[makeEvent()]} readOnly={false} />);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Bagikan surat' })).toBeEnabled());
+  });
+
+  // Regresi T4: `handleShare` dulu menyalin closure `generatedLetter` yang masih
+  // null setelah `await handleSave()` → tombol tidak pernah berhasil. Sekarang
+  // tautan dibangun dari id hasil simpan (savedRef + publishedIds).
+  it('Bagikan setelah simpan pertama menyalin DUA tautan SKE dan SIK', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const complete = pair({
+      ske: {
+        ...EMPTY_SKE, tanggalSurat: '2026-11-08', nomorSurat: '041/MMB/VII/2026',
+        namaEO: 'PT Kreasi', penanggungJawab: 'Rani', alamatEO: 'Bekasi',
+        namaEvent: 'Lomba', lokasi: 'Panggung', hariTanggalPelaksanaan: 'Sabtu, 9 Mei 2026',
+        menyetujuiNama: 'Rani',
+      },
+      sik: {
+        ...EMPTY_SIK, tanggalSurat: '2026-11-08', nomorSurat: '041A/MMB/MKT.SIKI/VII/2026',
+        namaEO: 'PT Kreasi', penanggungJawab: 'Rani', nomorHp: '0812',
+        jenisKegiatan: 'Loading', tanggalMulai: '9 Mei 2026', waktu: '10.00', lokasi: 'Panggung',
+      },
+    });
+    saveDraft(complete);
+    render(<LetterWorkspace events={[makeEvent()]} readOnly={false} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Terbitkan surat' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Terbitkan surat' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Bagikan surat' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Bagikan surat' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const copied = writeText.mock.calls[0]![0] as string;
+    expect(copied).toContain('Surat konfirmasi event:');
+    expect(copied).toContain('Surat Izin Kerja:');
+    expect(copied).toContain('/letter/srv-ske');
+    expect(copied).toContain('/letter/srv-sik');
   });
 });
 
