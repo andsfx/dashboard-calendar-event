@@ -181,6 +181,52 @@ describe('LetterPaper — edit inline (always-on)', () => {
   });
 });
 
+describe('LetterPaper — paritas kertas ↔ PDF (metrik bersama)', () => {
+  // Enam cacat paritas dari 5 dokumen contoh (PRD generator surat §12):
+  // titik dua, `u.p.`, logo kop, alamat multibaris, footer, paginasi tanda tangan.
+  it('kop memakai aset logo yang sama dengan PDF, bukan SVG kanvas A4-landscape', () => {
+    renderPaper();
+    const kop = screen.getByAltText('MetLand') as HTMLImageElement;
+    // PDF menyematkan `logo-metmal-pdf.jpg` (krop rapat, rasio 1000×289). Kalau
+    // kertas memakai SVG 3508×2480, logo tercetak kecil di pojok kanvas kosong.
+    expect(kop.src).toContain('data:image/jpeg');
+    expect(kop.src).not.toContain('.svg');
+  });
+
+  it('titik dua duduk tepat setelah kolom label tetap, bukan di ujung kanan', () => {
+    renderPaper();
+    const row = screen.getByText('Hari / Tanggal Pelaksanaan').parentElement!;
+    // Urutan DOM: label → ":" → input. Titik dua tidak lagi margin-left:auto /
+    // di ujung kanan baris flex.
+    const children = Array.from(row.children);
+    const colonIndex = children.findIndex((el) => el.textContent === ':');
+    const inputIndex = children.findIndex((el) => el.tagName === 'SPAN' && el.querySelector('input') != null);
+    expect(colonIndex).toBeGreaterThan(-1);
+    expect(colonIndex).toBeLessThan(inputIndex);
+    // Label memakai lebar bersama LETTER_LABEL_W_PT (150 pt) seperti PDF.
+    const label = screen.getByText('Hari / Tanggal Pelaksanaan');
+    expect(label.className).toContain('w-[var(--letter-label-w)]');
+    expect((label as HTMLElement).style.getPropertyValue('--letter-label-w')).toBe('150pt');
+  });
+
+  it('alamat multibaris tercetak sebagai blok pre-wrap, tidak luruh jadi satu baris', () => {
+    const multiline = 'Jl. Ahmad Yani No. 12\nBekasi Selatan\nIndonesia';
+    const { utils } = renderPaper({ alamatEO: multiline }, { readOnly: true });
+    // Mode baca (pratinjau cetak) = teks polos; newline harus dipertahankan
+    // lewat `whitespace-pre-wrap` supaya alamat 3 baris tidak jadi 1 baris.
+    const preWrap = utils.container.querySelector('.whitespace-pre-wrap');
+    expect(preWrap).toBeTruthy();
+    expect(preWrap!.textContent).toBe(multiline);
+  });
+
+  it('footer identitas PT memakai logo yang sama dengan kop', () => {
+    renderPaper();
+    const logos = screen.getAllByAltText(/MetLand|Metropolitan Mall Bekasi/) as HTMLImageElement[];
+    expect(logos.length).toBeGreaterThanOrEqual(2);
+    for (const logo of logos) expect(logo.src).toContain('data:image/jpeg');
+  });
+});
+
 describe('LetterPaper — galat per field', () => {
   it('menampilkan pesan galat nomor surat', () => {
     renderPaper({ nomorSurat: '' }, { errors: { nomorSurat: 'Nomor surat wajib diisi' } });
