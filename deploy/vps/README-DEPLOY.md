@@ -249,6 +249,47 @@ docker compose up -d                # start lagi
 docker compose down -v              # ⚠️ HAPUS volume pgdata — data hilang!
 ```
 
+## Deploy rilis (release.sh) — pengganti scp manual
+
+`/opt/metmal` dulu diperbarui dengan menyalin file satuan via `scp`, sehingga isinya bisa
+menyimpang diam-diam dari repo. Sekarang deploy memakai `deploy/vps/release.sh`, dijalankan
+dari checkout repo yang bersih di VPS:
+
+```bash
+cd /home/ubuntu/dashboard-calendar-event && git fetch && git checkout <commit rilis>
+./deploy/vps/release.sh --dry-run   # lihat file yang akan berubah, tanpa aksi
+./deploy/vps/release.sh             # backup -> rsync -> restart api -> healthcheck -> rollback otomatis bila gagal
+```
+
+Kontraknya: working tree harus bersih (kecuali `--allow-dirty`), `server/src` lama dibackup
+ke `/opt/metmal/_backups/server-src-<ts>-<commit>`, lalu `metmal-api` di-restart dan
+`/healthz` dipoll sampai `status: ok`. Bila healthcheck gagal, backup dipulihkan dan api
+di-restart lagi. `deploy/vps/.env` dan `docker-compose.yml` tidak pernah disentuh.
+
+Frontend (`dist/`) tetap disinkronkan dari artifact Vercel live dengan
+`node deploy/vps/sync-dist-from-live.mjs` (lihat alasan hash-identik di header skrip itu).
+
+## SOP single-writer Postgres (batch import & migrasi)
+
+Hanya SATU proses yang boleh menulis ke database produksi pada satu waktu. Untuk impor
+massal CSV pakai `deploy/vps/batch-import.sh`:
+
+```bash
+./deploy/vps/batch-import.sh --table tenants --file tenants.csv --dry-run  # validasi kolom + tampilkan SQL
+./deploy/vps/batch-import.sh --table tenants --file tenants.csv            # backup pre-write -> import transaksional
+```
+
+Yang dijalankan skrip: validasi kolom terhadap `information_schema`, `pg_dump` pre-write ke
+`/opt/metmal/backups`, lalu satu transaksi berisi `pg_advisory_xact_lock` (mengunci penulis
+lain), staging `TEMP ... ON COMMIT DROP`, `INSERT ... SELECT`, dan baris `activity_logs`.
+Baris rusak = seluruh import rollback. **Google Sheets adalah mirror downstream**, bukan
+sumber kebenaran: kirim data ke Sheets hanya setelah skrip sukses, dan jangan pernah
+menjadikan Sheets input langsung ke sql (selalu lewat CSV tervalidasi ini).
+
+Larangan selama import/migrasi: jangan menjalankan admin dashboard yang menulis ke tabel yang
+sama, jangan `docker compose down -v`, dan jangan memulai import kedua sebelum yang pertama
+selesai (lock akan menahannya, tapi lebih jelas tidak antre).
+
 ## Troubleshooting singkat
 
 | Gejala | Cek |
