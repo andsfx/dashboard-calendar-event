@@ -124,7 +124,8 @@ function validateEmail(value) {
   const sanitized = sanitizeString(value, 254);
   if (sanitized.length < 5) return { valid: false, error: 'Email terlalu pendek, minimal 5 huruf.' };
   if (!EMAIL_REGEX.test(sanitized)) return { valid: false, error: 'Email belum sesuai format. Contoh yang benar: nama@email.com.' };
-  return { valid: true, value: sanitized };
+  // Disimpan lowercase; kunci unik registrations memakai lower(trim(email)).
+  return { valid: true, value: sanitized.toLowerCase() };
 }
 
 function validateInstagram(value) {
@@ -449,7 +450,7 @@ router.post('/registrations', async (req, res, next) => {
     if (String(err?.code) === '23505') {
       return res.status(409).json({
         success: false,
-        error: 'Pendaftaran dengan email dan nomor telepon ini sudah pernah dikirim. Tim kami akan menghubungi lewat WhatsApp.',
+        error: 'Pendaftaran dengan email, nomor telepon, dan tanggal acara yang sama sudah pernah dikirim. Tim kami akan menghubungi lewat WhatsApp.',
       });
     }
     if (String(err?.code) === '23514') {

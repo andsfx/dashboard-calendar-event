@@ -167,7 +167,19 @@ CREATE INDEX IF NOT EXISTS idx_registrations_org_type ON community_registrations
 CREATE INDEX IF NOT EXISTS idx_registrations_org_name ON community_registrations (organization_name);
 -- UNIQUE: handler POST /registrations membalas 409 pada 23505 untuk dedupe
 -- (migrasi 2026-12-20-registrations-dedupe-unique.sql untuk DB yang sudah ada).
-CREATE UNIQUE INDEX IF NOT EXISTS idx_registrations_email_phone ON community_registrations (email, phone) WHERE email != '' AND phone != '';
+-- Kunci = (email lowercase, nomor telepon kanonik 62…, tanggal acara) supaya
+-- organisasi yang sama tetap bisa mengajukan acara di tanggal berbeda.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_registrations_email_phone
+  ON community_registrations (
+    lower(trim(email)),
+    (CASE
+      WHEN regexp_replace(trim(phone), '[^0-9]', '', 'g') LIKE '0%'
+        THEN '62' || substr(regexp_replace(trim(phone), '[^0-9]', '', 'g'), 2)
+      ELSE regexp_replace(trim(phone), '[^0-9]', '', 'g')
+    END),
+    trim(preferred_date)
+  )
+  WHERE lower(trim(email)) <> '' AND trim(phone) <> '' AND trim(preferred_date) <> '';
 CREATE INDEX IF NOT EXISTS idx_community_registrations_created_at ON community_registrations (created_at);
 CREATE INDEX IF NOT EXISTS idx_community_registrations_status ON community_registrations (status);
 CREATE INDEX IF NOT EXISTS idx_community_registrations_preferred_area_id
