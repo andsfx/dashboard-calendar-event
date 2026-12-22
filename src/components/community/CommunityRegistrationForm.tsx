@@ -616,7 +616,7 @@ export function RegistrationForm({ areas: providedAreas }: RegistrationFormProps
             <>
               <p className="text-sm font-bold text-[var(--wf-ink)]">Pengajuan serupa sudah pernah masuk</p>
               <p className="mt-1 text-sm leading-6 text-[var(--wf-ink-muted)]">
-                Kami mencatat pengajuan dengan judul acara dan tanggal yang sama dari nomor WhatsApp ini sudah terdaftar. Jika ingin mengubah detail pengajuan sebelumnya, langsung hubungi tim kami lewat WhatsApp saja ya.
+                Sudah ada pengajuan dengan email, nomor WhatsApp, dan tanggal acara yang sama. Jika ingin mengubah detail pengajuan sebelumnya, langsung hubungi tim kami lewat WhatsApp saja ya.
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <a

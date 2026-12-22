@@ -265,19 +265,16 @@ docker compose -f deploy/vps/docker-compose.yml exec -T postgres \
 docker compose -f deploy/vps/docker-compose.yml up -d --force-recreate api
 ```
 
-### Tertunda — butuh prasyarat data manual
+### Migrasi 2026-12-20 (sudah dijalankan 2026-12-22)
 
-Jangan jalankan keduanya sebagai langkah buta dalam deploy ini:
-
-- `server/migrations/2026-12-20-registrations-dedupe-unique.sql` — **belum
-  siap**. Produksi per 2026-12-20 punya 2 grup duplikat
-  (`karerinagallery14@gmail.com`/`081328828688` ×3 dan
-  `deramartatiani3925@gmail.com`/`085888019019` ×2) yang harus diekspor/digabung
-  admin **dulu**; `CREATE UNIQUE INDEX` akan abort bila duplikat masih ada.
-- `server/migrations/2026-12-20-schema-parity-and-survey-fks.sql` — objek
-  indeks/trigger di produksi sudah ada (no-op), tetapi pemasangan FK survey →
-  events mensyaratkan pemeriksaan/pembersihan baris yatim setelah diekspor.
-  Jangan anggap migrasi ini otomatis aman begitu saja tanpa cek data yatim.
+- `server/migrations/2026-12-20-schema-parity-and-survey-fks.sql` — sudah
+  dijalankan setelah pre-check baris yatim survey = 0.
+- `server/migrations/2026-12-20-registrations-dedupe-unique.sql` — sudah
+  dijalankan. Kunci unik `idx_registrations_email_phone` memakai
+  `(lower(trim(email)), nomor telepon kanonik 62…, trim(preferred_date))`
+  dengan predikat ketiga kolom tidak kosong; pengajuan acara berbeda oleh
+  organisasi yang sama tetap lolos, dan pre-check duplikat = 0 sebelum indeks
+  dibuat.
 
 ## Operasional sehari-hari
 
