@@ -2,9 +2,8 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useEvents } from '../useEvents';
 import { fetchEvents, fetchAdminEvents, fetchThemesAndHolidays, createEvent, updateEvent, deleteEvent, batchCreateEvents } from '../../utils/domainApi';
-import { recalculateStatuses } from '../../utils/eventUtils';
 import { ApiError } from '../../lib/rest';
-import { EventItem } from '../../types';
+import { EventItem, AnnualTheme, HolidayItem } from '../../types';
 
 // Mock the dependencies
 vi.mock('../../utils/domainApi', () => ({
@@ -146,7 +145,7 @@ describe('useEvents', () => {
     expect(success).toBe(true);
     expect(createEvent).toHaveBeenCalledTimes(1);
     expect(result.current.events.length).toBe(1);
-    expect(result.current.events[0].id).toBe('2'); // ID updated from mock
+    expect(result.current.events[0]?.id).toBe('2'); // ID updated from mock
   });
 
   it('addRecurringEvents meneruskan flag overrideConflicts ke batchCreateEvents', async () => {
@@ -171,7 +170,7 @@ describe('useEvents', () => {
 
     expect(success).toBe(true);
     expect(batchCreateEvents).toHaveBeenCalledTimes(1);
-    const args = vi.mocked(batchCreateEvents).mock.calls[0];
+    const args = vi.mocked(batchCreateEvents).mock.calls[0]!;
     expect(args[0]).toHaveLength(2);
     expect(args[1]).toEqual({ overrideConflicts: true });
   });
@@ -424,7 +423,7 @@ describe('useEvents', () => {
     // Saat poll masih terbang, mulai addEvent optimistik
     let addPromise!: Promise<boolean>;
     act(() => {
-      addPromise = result.current.addEvent({ ...mockEvents[0], id: 'temp-1', acara: 'Optimistic' });
+      addPromise = result.current.addEvent(createMockEvent({ id: 'temp-1', acara: 'Optimistic' }));
     });
     expect(result.current.events.some(e => e.id === 'temp-1')).toBe(true);
 

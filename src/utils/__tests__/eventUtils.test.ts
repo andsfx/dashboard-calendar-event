@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { sortEvents, recalculateStatuses, parseDateStrLocal, generateRecurringDates, getStatus, collapseRecurringSeries, recurringScheduleLabel } from '../eventUtils'
 import type { EventItem, RecurrenceRule } from '../../types'
 
@@ -12,9 +12,10 @@ describe('eventUtils', () => {
       ]
       
       const sorted = sortEvents(events)
-      expect(sorted[0].status).toBe('ongoing')
-      expect(sorted[1].status).toBe('upcoming')
-      expect(sorted[2].status).toBe('past')
+      // Fixture di atas menjamin tiga elemen ada.
+      expect(sorted[0]!.status).toBe('ongoing')
+      expect(sorted[1]!.status).toBe('upcoming')
+      expect(sorted[2]!.status).toBe('past')
     })
 
     it('sorts by date within same status', () => {
@@ -24,8 +25,8 @@ describe('eventUtils', () => {
       ]
       
       const sorted = sortEvents(events)
-      expect(sorted[0].dateStr).toBe('2024-02-01')
-      expect(sorted[1].dateStr).toBe('2024-02-15')
+      expect(sorted[0]!.dateStr).toBe('2024-02-01')
+      expect(sorted[1]!.dateStr).toBe('2024-02-15')
     })
   })
 
@@ -51,7 +52,7 @@ describe('eventUtils', () => {
       ]
       
       const updated = recalculateStatuses(events)
-      expect(updated[0].status).toBe('past')
+      expect(updated[0]!.status).toBe('past')
     })
 
     it('preserves draft status', () => {
@@ -60,7 +61,7 @@ describe('eventUtils', () => {
       ]
       
       const updated = recalculateStatuses(events)
-      expect(updated[0].status).toBe('draft')
+      expect(updated[0]!.status).toBe('draft')
     })
   })
 
@@ -107,6 +108,12 @@ describe('eventUtils', () => {
   })
 
   describe('getStatus - multi-day events', () => {
+    // vi.setSystemTime mengubah Date global; tanpa restore di afterEach (bukan
+    // hanya di akhir tes), satu assertion gagal membuat tes berikutnya
+    // berjalan pada waktu palsu 3 Mei 2026.
+    afterEach(() => {
+      vi.useRealTimers()
+    })
     it('marks multi-day event as past after end time on last day', () => {
       // Mock current time: 3 Mei 2026, 18:00 (6 PM)
       const mockDate = new Date('2026-05-03T18:00:00+07:00')

@@ -4,7 +4,7 @@ import type { AuthUser } from '../../types/auth';
 import { renderHook } from '@testing-library/react';
 
 function user(role: AuthUser['role']): AuthUser {
-  return { id: 'u1', email: `${role}@test.local`, display_name: role, role };
+  return { id: 'u1', email: `${role}@test.local`, displayName: role, role };
 }
 
 describe('usePermission matrix (SPEC §2.1 / T-004)', () => {

@@ -1,5 +1,6 @@
 import type { EventInsight } from '../../types';
 import { adminAction } from './_shared';
+import { ApiError } from '../../lib/rest';
 
 export interface InsightNarrativeResult {
   /** false bila server belum dikonfigurasi (`AI_BASE_URL`/`AI_API_KEY` kosong). */
@@ -24,9 +25,10 @@ export async function fetchInsightNarrative(insights: EventInsight[]): Promise<I
     ...(insight.metric ? { metric: insight.metric } : {}),
   }));
 
-  const result = await adminAction<{ success: boolean; enabled?: boolean; summary?: string | null }>(
+  const result = await adminAction<{ success: boolean; error?: string; enabled?: boolean; summary?: string | null }>(
     'getInsightNarrative',
     { insights: payload },
   );
+  if (!result.success) throw new ApiError(result.error || 'Gagal menyusun ringkasan insight.');
   return { enabled: result.enabled !== false, summary: result.summary ?? null };
 }

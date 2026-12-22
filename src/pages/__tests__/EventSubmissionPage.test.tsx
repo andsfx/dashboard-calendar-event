@@ -50,7 +50,7 @@ describe('EventSubmissionPage', () => {
     await waitFor(() => {
       expect(createDraftEventMock).toHaveBeenCalledTimes(1);
     });
-    const [payload, proxyKind] = createDraftEventMock.mock.calls[0];
+    const [payload, proxyKind] = createDraftEventMock.mock.calls[0]!;
     expect(proxyKind).toBe('public');
     expect(payload.progress).toBe('draft');
     expect(payload.acara).toBe('Workshop Batik Modern');

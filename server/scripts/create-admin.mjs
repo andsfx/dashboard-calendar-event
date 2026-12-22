@@ -94,7 +94,7 @@ async function main() {
   const result = await pool.query(
     `INSERT INTO users (email, display_name, role, is_active, password_hash, created_at, updated_at)
      VALUES ($1, $2, 'superadmin', true, $3, NOW(), NOW())
-     ON CONFLICT (email) DO NOTHING
+     ON CONFLICT DO NOTHING
      RETURNING id`,
     [email, displayName, hash],
   );

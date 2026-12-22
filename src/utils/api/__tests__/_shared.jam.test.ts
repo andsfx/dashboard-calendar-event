@@ -108,6 +108,43 @@ describe('dbDraftToDraftItem — jam historis dinormalkan saat baca', () => {
   });
 });
 
+// Flag lifecycle menentukan tombol Pulihkan di Riwayat Draft
+// (DraftHistoryTable) dan status terbit di antrean aktif: salah petakan =
+// draft hilang/muncul salah tempat setelah reload.
+describe('lifecycle draft dipetakan saat baca, tidak pernah saat tulis', () => {
+  it('membawa published/deleted beserta timestamp-nya', () => {
+    const item = dbDraftToDraftItem(makeDraftRow({
+      published: true, published_at: '2026-10-01T08:00:00Z',
+      deleted: true, deleted_at: '2026-10-02T09:00:00Z',
+    }), 0);
+    expect(item.published).toBe(true);
+    expect(item.publishedAt).toBe('2026-10-01T08:00:00Z');
+    expect(item.deleted).toBe(true);
+    expect(item.deletedAt).toBe('2026-10-02T09:00:00Z');
+  });
+
+  it('null dari DB menjadi default aman (false / string kosong)', () => {
+    const item = dbDraftToDraftItem(makeDraftRow({ published: false, published_at: null, deleted: false, deleted_at: null }), 0);
+    expect(item.published).toBe(false);
+    expect(item.publishedAt).toBe('');
+    expect(item.deleted).toBe(false);
+    expect(item.deletedAt).toBe('');
+  });
+
+  it('flag lifecycle tidak ikut dikirim saat tulis (hanya aksi khusus yang mengubahnya)', () => {
+    const row = draftItemToDbRow({
+      id: 'd1', acara: 'Bazaar',
+      published: true, publishedAt: '2026-10-01T08:00:00Z',
+      deleted: true, deletedAt: '2026-10-02T09:00:00Z',
+    });
+    expect(row.acara).toBe('Bazaar');
+    expect('published' in row).toBe(false);
+    expect('published_at' in row).toBe(false);
+    expect('deleted' in row).toBe(false);
+    expect('deleted_at' in row).toBe(false);
+  });
+});
+
 // ─── Roundtrip baca → tulis: satu aturan, tidak boleh menghapus data ──
 // Jalur nyata: EventCrudModal mem-prefill form dari item hasil baca, lalu
 // mengirim ulang SELURUH objek saat admin mengubah field apa pun.

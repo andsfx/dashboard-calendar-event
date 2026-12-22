@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { jsPDF } from 'jspdf';
+import type { LetterRequestItem } from '../../../types';
 import { buildLetterPdf } from '../buildLetterPdf';
 import { letterSignerBlock } from '../../letters/letterDates';
 import { extractPdfStrings, extractPdfText } from '../../../test/pdfText';

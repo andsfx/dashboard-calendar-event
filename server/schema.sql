@@ -165,7 +165,9 @@ END $$;
 
 CREATE INDEX IF NOT EXISTS idx_registrations_org_type ON community_registrations (organization_type);
 CREATE INDEX IF NOT EXISTS idx_registrations_org_name ON community_registrations (organization_name);
-CREATE INDEX IF NOT EXISTS idx_registrations_email_phone ON community_registrations (email, phone) WHERE email != '' AND phone != '';
+-- UNIQUE: handler POST /registrations membalas 409 pada 23505 untuk dedupe
+-- (migrasi 2026-12-20-registrations-dedupe-unique.sql untuk DB yang sudah ada).
+CREATE UNIQUE INDEX IF NOT EXISTS idx_registrations_email_phone ON community_registrations (email, phone) WHERE email != '' AND phone != '';
 CREATE INDEX IF NOT EXISTS idx_community_registrations_created_at ON community_registrations (created_at);
 CREATE INDEX IF NOT EXISTS idx_community_registrations_status ON community_registrations (status);
 CREATE INDEX IF NOT EXISTS idx_community_registrations_preferred_area_id
@@ -317,6 +319,22 @@ CREATE INDEX IF NOT EXISTS idx_users_role ON users (role);
 CREATE INDEX IF NOT EXISTS idx_users_is_active ON users (is_active);
 CREATE INDEX IF NOT EXISTS idx_users_eo_org ON users (eo_organization) WHERE eo_organization != '';
 
+-- Sesi refresh token: setiap refresh JWT membawa jti + fam (family_id).
+-- Rotasi menandai rotated_at; reuse jti lama di luar grace window mencabut
+-- seluruh family (revoked_at) + menaikkan users.token_version.
+CREATE TABLE IF NOT EXISTS refresh_sessions (
+  jti TEXT PRIMARY KEY,
+  family_id TEXT NOT NULL,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  rotated_at TIMESTAMPTZ,
+  revoked_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_refresh_sessions_family ON refresh_sessions (family_id);
+CREATE INDEX IF NOT EXISTS idx_refresh_sessions_user ON refresh_sessions (user_id);
+CREATE INDEX IF NOT EXISTS idx_refresh_sessions_user_active
+  ON refresh_sessions (user_id) WHERE revoked_at IS NULL;
+
 -- ============================================================================
 -- 6. ANNUAL THEMES
 -- ============================================================================
@@ -445,7 +463,9 @@ CREATE TABLE IF NOT EXISTS site_settings (
 
 CREATE TABLE IF NOT EXISTS survey_config (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  event_id TEXT NOT NULL UNIQUE,
+  -- FK CASCADE: event yang dihapus tidak boleh meninggalkan config/survey yatim
+  -- (migrasi 2026-12-20-schema-parity-and-survey-fks.sql untuk DB yang sudah ada).
+  event_id TEXT NOT NULL UNIQUE REFERENCES events(id) ON DELETE CASCADE,
   is_active BOOLEAN DEFAULT FALSE,
   auto_activate_after_event BOOLEAN DEFAULT TRUE,
   activated_at TIMESTAMPTZ,
@@ -462,7 +482,7 @@ CREATE INDEX IF NOT EXISTS idx_survey_config_active ON survey_config (is_active)
 
 CREATE TABLE IF NOT EXISTS survey_responses (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  event_id TEXT NOT NULL,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   survey_type TEXT NOT NULL CHECK (survey_type IN ('organizer', 'public')),
   respondent_name TEXT DEFAULT '',
   respondent_email TEXT DEFAULT '',
@@ -497,7 +517,7 @@ CREATE INDEX IF NOT EXISTS idx_survey_resp_created ON survey_responses (created_
 
 CREATE TABLE IF NOT EXISTS tenant_survey_config (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  event_id TEXT NOT NULL UNIQUE,
+  event_id TEXT NOT NULL UNIQUE REFERENCES events(id) ON DELETE CASCADE,
   is_active BOOLEAN DEFAULT true,
   activated_at TIMESTAMPTZ,
   deactivated_at TIMESTAMPTZ,
@@ -513,7 +533,7 @@ CREATE INDEX IF NOT EXISTS idx_tsc_is_active ON tenant_survey_config (is_active)
 
 CREATE TABLE IF NOT EXISTS tenant_event_surveys (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  event_id TEXT NOT NULL,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   tenant_user_id UUID REFERENCES users(id) ON DELETE SET NULL,   -- VPS: public.users (bukan auth.users)
   tenant_name TEXT DEFAULT '',
   tenant_organization TEXT DEFAULT '',

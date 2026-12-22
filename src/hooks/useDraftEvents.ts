@@ -21,6 +21,7 @@ export function useDraftEvents(enabled = false) {
   const mutationErrorRef = useRef<string | null>(null);
   const requestEpochRef = useRef(0);
   const inFlightMutationsRef = useRef(0);
+  const mutationSeqRef = useRef<Map<string, number>>(new Map());
   const reportMutationError = useCallback((message: string) => {
     mutationErrorRef.current = message;
     setMutationError(message);
@@ -49,7 +50,7 @@ export function useDraftEvents(enabled = false) {
       console.error('Draft fetch error:', err);
       setError('Gagal memuat draf event.');
     } finally {
-      if (!opts?.silent && epoch === requestEpochRef.current) setIsLoading(false);
+      if (epoch === requestEpochRef.current) setIsLoading(false);
     }
   }, [enabled]);
 
@@ -116,6 +117,8 @@ export function useDraftEvents(enabled = false) {
     const previous = draftEvents.find(item => item.id === draft.id);
     inFlightMutationsRef.current += 1;
     requestEpochRef.current += 1;
+    const seq = (mutationSeqRef.current.get(draft.id) ?? 0) + 1;
+    mutationSeqRef.current.set(draft.id, seq);
     setDraftEvents(prev => prev.map(item => item.id === draft.id ? draft : item));
     if (!draft.id) {
       inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
@@ -133,7 +136,7 @@ export function useDraftEvents(enabled = false) {
     } catch (err) {
       console.error('Error updating draft:', err);
       reportMutationError(err instanceof Error ? err.message : 'Gagal memperbarui draf.');
-      if (previous) {
+      if (previous && mutationSeqRef.current.get(draft.id) === seq) {
         setDraftEvents(prev => prev.map(item => item.id === draft.id ? previous : item));
       }
       return false;
@@ -158,6 +161,8 @@ export function useDraftEvents(enabled = false) {
 
     inFlightMutationsRef.current += 1;
     requestEpochRef.current += 1;
+    const seq = (mutationSeqRef.current.get(id) ?? 0) + 1;
+    mutationSeqRef.current.set(id, seq);
     setDraftEvents(prev => prev.map(item => item.id === id ? nextTarget : item));
     if (!target?.id) {
       inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
@@ -170,7 +175,7 @@ export function useDraftEvents(enabled = false) {
     } catch (err) {
       console.error('Error deleting draft:', err);
       reportMutationError(err instanceof Error ? err.message : 'Gagal memindahkan draf ke Riwayat.');
-      setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
+      if (mutationSeqRef.current.get(id) === seq) setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
       return false;
     } finally {
       inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
@@ -221,6 +226,8 @@ export function useDraftEvents(enabled = false) {
 
     inFlightMutationsRef.current += 1;
     requestEpochRef.current += 1;
+    const seq = (mutationSeqRef.current.get(id) ?? 0) + 1;
+    mutationSeqRef.current.set(id, seq);
     setDraftEvents(prev => prev.map(item => item.id === id ? restoredDraft : item));
 
     try {
@@ -229,7 +236,7 @@ export function useDraftEvents(enabled = false) {
     } catch (err) {
       console.error('Error restoring draft:', err);
       reportMutationError(err instanceof Error ? err.message : 'Gagal memulihkan draf.');
-      setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
+      if (mutationSeqRef.current.get(id) === seq) setDraftEvents(prev => prev.map(item => item.id === id ? target : item));
       return false;
     } finally {
       inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);

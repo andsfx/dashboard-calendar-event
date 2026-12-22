@@ -49,7 +49,18 @@ export function useExhibitions(enabled: boolean) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      // Sesi berubah/role dicabut: jangan tinggalkan data pameran/lead lama
+      // di state yang dipakai ulang oleh role berikutnya (mis. demo).
+      setExhibitions([]);
+      setLeads([]);
+      setActivations([]);
+      setSlots([]);
+      setError('');
+      setLoadError('');
+      setIsLoading(false);
+      return;
+    }
     void reload();
   }, [enabled, reload]);
 

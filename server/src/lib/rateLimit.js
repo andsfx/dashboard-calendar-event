@@ -34,6 +34,15 @@ export function rateLimitBucketCountForTests() {
 // diabaikan (config salah tidak boleh membuat semua header dipercaya).
 let trustedCidrs = null;
 let trustedCidrsEnv = '';
+/**
+ * Daftar proxy tepercaya yang sudah divalidasi (entri non-IP/non-prefix dibuang).
+ * Dipakai juga oleh `app.set('trust proxy', ...)` di index.js: Express/proxy-addr
+ * MELEMPAR TypeError untuk entri tidak valid, jadi satu typo di
+ * TRUSTED_PROXY_CIDRS tidak boleh meng-crash API saat boot.
+ */
+export function getTrustedProxyCidrs() {
+  return trustedProxyCidrs();
+}
 function trustedProxyCidrs() {
   const raw = process.env.TRUSTED_PROXY_CIDRS || '127.0.0.1/32, ::1/128, 172.19.0.0/16';
   if (trustedCidrs && trustedCidrsEnv === raw) return trustedCidrs;

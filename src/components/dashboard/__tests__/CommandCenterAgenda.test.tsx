@@ -22,7 +22,7 @@ const event = (id: string, acara: string, lokasi: string, dateStr: string, jam: 
   category: 'Pameran',
   categories: ['Pameran'],
   priority: 'medium',
-  eventModel: 'Paid',
+  eventModel: 'bayar',
   eventNominal: '',
   eventModelNotes: '',
   tanggal: dateStr,

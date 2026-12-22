@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import type { TenantParticipation } from '../../../types';
+import type { TenantParticipationPatch } from '../../../utils/api/tenantParticipationsApi';
 import { TenantParticipationManager } from '../TenantParticipationManager';
 
 function makeParticipation(overrides: Partial<TenantParticipation> = {}): TenantParticipation {
@@ -120,7 +121,7 @@ describe('TenantParticipationManager — review dan koreksi', () => {
 
   it('koreksi isian mengirim patch field yang berubah saja', async () => {
     const user = userEvent.setup();
-    const onSaveCorrection = vi.fn(async () => true);
+    const onSaveCorrection = vi.fn(async (_id: string, _patch: TenantParticipationPatch) => true);
     render(<TenantParticipationManager {...props} onSaveCorrection={onSaveCorrection} />);
     await expandCard(user);
 

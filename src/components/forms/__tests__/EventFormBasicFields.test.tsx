@@ -1,7 +1,41 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import '@testing-library/jest-dom'
+import type { EventArea, EventItem } from '../../../types'
 import { EventFormBasicFields } from '../EventFormBasicFields'
+
+function makeArea(overrides: Partial<EventArea> & Pick<EventArea, 'id' | 'name'>): EventArea {
+  return {
+    description: '',
+    coverPhotoUrl: '',
+    sortOrder: 0,
+    isActive: true,
+    ...overrides,
+  }
+}
+
+function makeEvent(overrides: Partial<EventItem> & Pick<EventItem, 'id' | 'acara' | 'dateStr'>): EventItem {
+  return {
+    rowIndex: 0,
+    tanggal: overrides.dateStr,
+    day: 'Senin',
+    jam: '10:00',
+    lokasi: 'Main Hall',
+    eo: '',
+    pic: '',
+    phone: '',
+    keterangan: '',
+    month: 'Januari',
+    category: '',
+    categories: [],
+    priority: 'medium',
+    eventModel: '',
+    eventNominal: '',
+    eventModelNotes: '',
+    status: 'upcoming',
+    ...overrides,
+  }
+}
 
 describe('EventFormBasicFields', () => {
   const mockProps = {
@@ -10,8 +44,8 @@ describe('EventFormBasicFields', () => {
     editingId: undefined,
     areaId: '',
     areaOptions: [
-      { id: 'era_1', name: 'Atrium Utama' },
-      { id: 'era_2', name: 'Panggung Lt. 3' },
+      makeArea({ id: 'era_1', name: 'Atrium Utama' }),
+      makeArea({ id: 'era_2', name: 'Panggung Lt. 3', sortOrder: 1 }),
     ],
     conflictEvents: [],
     overrideAck: false,
@@ -78,7 +112,7 @@ describe('EventFormBasicFields', () => {
     const propsWithConflict = {
       ...mockProps,
       areaId: 'era_1',
-      conflictEvents: [{ id: 'evt_9', acara: 'Bazar Kuliner', dateStr: '2024-01-15', dateEnd: undefined }],
+      conflictEvents: [makeEvent({ id: 'evt_9', acara: 'Bazar Kuliner', dateStr: '2024-01-15', dateEnd: undefined })],
     }
     render(<EventFormBasicFields {...propsWithConflict} />)
     // Peringatan konflik = `role="status"` (polite); `role="alert"` hanya untuk

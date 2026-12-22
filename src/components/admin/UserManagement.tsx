@@ -5,8 +5,7 @@ import {
   Crown, BarChart3,
 } from 'lucide-react';
 import { useConfirmDialog } from '../modals/useConfirmDialog';
-import { apiPost } from '../../lib/rest';
-import { fetchAdminUsers, setAdminUserActive, deactivateAdminUser, type AdminUser } from '../../utils/api/usersApi';
+import { createOrInviteAdminUser, fetchAdminUsers, setAdminUserActive, deactivateAdminUser, type AdminUser } from '../../utils/api/usersApi';
 import { ROLE_DISPLAY_NAMES } from '../../utils/roleDisplay';
 import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
@@ -95,25 +94,18 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
     setFormError('');
     setFormSuccess('');
 
-    const path = showForm === 'invite' ? '/users-invite' : '/users-create';
-    const body: Record<string, string> = {
-      email: formData.email,
-      role: formData.role,
-      display_name: formData.displayName,
-      eo_organization: formData.eoOrganization,
-    };
-    if (showForm === 'create') body.password = formData.password;
-
     try {
-      const json = await apiPost<{ success: boolean; error?: string }>(path, body);
-      if (json.success) {
-        setFormSuccess(showForm === 'invite' ? 'Undangan terkirim!' : 'User berhasil dibuat!');
-        setFormData({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '' });
-        fetchUsers();
-        setTimeout(() => { setShowForm(null); setFormSuccess(''); }, 2000);
-      } else {
-        setFormError(json.error || 'Gagal');
-      }
+      await createOrInviteAdminUser(showForm === 'invite' ? 'invite' : 'create', {
+        email: formData.email,
+        password: formData.password,
+        role: formData.role,
+        displayName: formData.displayName,
+        eoOrganization: formData.eoOrganization,
+      });
+      setFormSuccess(showForm === 'invite' ? 'Undangan terkirim!' : 'User berhasil dibuat!');
+      setFormData({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '' });
+      fetchUsers();
+      setTimeout(() => { setShowForm(null); setFormSuccess(''); }, 2000);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal terhubung ke server');
     } finally {

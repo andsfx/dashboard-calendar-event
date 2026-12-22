@@ -377,9 +377,8 @@ describe('P2-4 — Route & R2 hardening', () => {
   it('GET /areas hanya mengembalikan area_photos milik area aktif', async () => {
     const { default: publicRouter } = await import('../public.js');
     dbState.handler = async (sql) => {
-      if (/FROM event_areas/i.test(sql)) {
-        return { rows: [{ id: 'era_active', name: 'Atrium', is_active: true }], rowCount: 1 };
-      }
+      // Query area_photos kini membawa subquery `FROM event_areas`; cek
+      // area_photos lebih dulu agar tidak salah cocok ke cabang event_areas.
       if (/FROM area_photos/i.test(sql)) {
         return {
           rows: [
@@ -388,6 +387,9 @@ describe('P2-4 — Route & R2 hardening', () => {
           ],
           rowCount: 2,
         };
+      }
+      if (/FROM event_areas/i.test(sql)) {
+        return { rows: [{ id: 'era_active', name: 'Atrium', is_active: true }], rowCount: 1 };
       }
       return { rows: [], rowCount: 0 };
     };
@@ -409,7 +411,7 @@ describe('P2-4 — Route & R2 hardening', () => {
     });
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('private, no-store');
-    expect(res.headers['x-robots-tag']).toBe('noindex');
+    expect(res.headers['x-robots-tag']).toBe('noindex, nofollow');
   });
 
   it('POST /r2/delete mencatat logActivity r2_delete setelah objek dihapus', async () => {

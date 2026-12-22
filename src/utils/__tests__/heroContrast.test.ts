@@ -35,8 +35,11 @@ const contrastRatio = (a: RGB, b: RGB): number => {
 };
 
 /** Composite a foreground at `alpha` over an opaque background. */
-const over = (fg: RGB, alpha: number, bg: RGB): RGB =>
-  [0, 1, 2].map((i) => alpha * fg[i] + (1 - alpha) * bg[i]) as RGB;
+const over = (fg: RGB, alpha: number, bg: RGB): RGB => [
+  alpha * fg[0] + (1 - alpha) * bg[0],
+  alpha * fg[1] + (1 - alpha) * bg[1],
+  alpha * fg[2] + (1 - alpha) * bg[2],
+];
 
 const WHITE: RGB = [255, 255, 255];
 const SMALL_TEXT_AA = 4.5;
@@ -53,11 +56,12 @@ const tokensCss = readFileSync(resolve(__dirname, '../../styles/tokens.css'), 'u
 /** The `linear-gradient(...)` stop list of a named class, as [fraction, rgb]. */
 function readGradientStops(className: string): Array<{ at: number; rgb: RGB }> {
   const block = gradientsCss.match(new RegExp(`\\.${className}\\s*\\{([\\s\\S]*?)\\}`));
-  if (!block) throw new Error(`${className} not found in gradients.css`);
-  const stops = [...block[1].matchAll(/(#[0-9a-f]{6})\s+([\d.]+)%/gi)].map((m) => ({
-    at: Number(m[2]) / 100,
-    rgb: hexToRgb(m[1]),
-  }));
+  const source = block?.[1];
+  if (!source) throw new Error(`${className} not found in gradients.css`);
+  const stops = [...source.matchAll(/(#[0-9a-f]{6})\s+([\d.]+)%/gi)].flatMap((m) => {
+    const hex = m[1];
+    return hex ? [{ at: Number(m[2]) / 100, rgb: hexToRgb(hex) }] : [];
+  });
   if (stops.length < 2) throw new Error(`${className} has no usable stops`);
   return stops;
 }
@@ -66,14 +70,20 @@ function readGradientStops(className: string): Array<{ at: number; rgb: RGB }> {
 function sampleLinearGradient(stops: Array<{ at: number; rgb: RGB }>, t: number): RGB {
   const first = stops[0];
   const last = stops[stops.length - 1];
+  if (!first || !last) throw new Error('gradient has no stops');
   if (t <= first.at) return first.rgb;
   if (t >= last.at) return last.rgb;
   for (let i = 0; i < stops.length - 1; i += 1) {
     const a = stops[i];
     const b = stops[i + 1];
+    if (!a || !b) continue;
     if (t >= a.at && t <= b.at) {
       const f = b.at === a.at ? 0 : (t - a.at) / (b.at - a.at);
-      return [0, 1, 2].map((k) => a.rgb[k] + f * (b.rgb[k] - a.rgb[k])) as RGB;
+      return [
+        a.rgb[0] + f * (b.rgb[0] - a.rgb[0]),
+        a.rgb[1] + f * (b.rgb[1] - a.rgb[1]),
+        a.rgb[2] + f * (b.rgb[2] - a.rgb[2]),
+      ];
     }
   }
   return last.rgb;
@@ -100,12 +110,14 @@ describe('hero gradient holds AA under the hero copy', () => {
 
   it('the 8-stop dark→cream seam is preserved', () => {
     expect(stops).toHaveLength(8);
-    expect(stops[0].at).toBe(0);
-    expect(stops[stops.length - 1].at).toBe(1);
+    const firstStop = stops[0];
+    const lastStop = stops[stops.length - 1];
+    expect(firstStop?.at).toBe(0);
+    expect(lastStop?.at).toBe(1);
     // Cream end is load-bearing for the seam into the section below the hero.
-    expect(stops[stops.length - 1].rgb).toEqual(hexToRgb('#f8f7f0'));
+    expect(lastStop?.rgb).toEqual(hexToRgb('#f8f7f0'));
     // Dark tosca opens the hero.
-    expect(stops[0].rgb).toEqual(hexToRgb('#003230'));
+    expect(firstStop?.rgb).toEqual(hexToRgb('#003230'));
   });
 
   it('every sample inside the copy region clears 4.5:1 for white/65 and /75', () => {

@@ -267,20 +267,20 @@ export function DashboardPage({
    * Daftar event untuk modul Survey Kepuasan.
    *
    * `eo_tenant` hanya boleh melihat event yang ditugaskan padanya
-   * (`assigned_events` dari `/auth/me`), bukan seluruh event mall. Staf dan
+   * (`assignedEvents` dari `/auth/me`), bukan seluruh event mall. Staf dan
    * viewer tetap melihat semuanya. Tombol CSV tidak dirender untuk eo karena
    * ekspor global bukan haknya (lihat `canExportSurvey`).
    */
   const surveyEvents = useMemo(() => {
     const base = events.events.map(e => ({ id: e.id, acara: e.acara, status: e.status }));
     if (auth.user?.role !== 'eo_tenant') return base;
-    const assigned = new Set(auth.user.assigned_events ?? []);
+    const assigned = new Set(auth.user.assignedEvents ?? []);
     return base.filter(e => assigned.has(e.id));
   }, [events.events, auth.user]);
 
   const tenantSurveyEvents = useMemo(() => {
     if (auth.user?.role !== 'eo_tenant') return events.events;
-    const assigned = new Set(auth.user.assigned_events ?? []);
+    const assigned = new Set(auth.user.assignedEvents ?? []);
     return events.events.filter(e => assigned.has(e.id));
   }, [events.events, auth.user]);
 

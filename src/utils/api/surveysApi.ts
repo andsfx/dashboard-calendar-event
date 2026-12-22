@@ -652,6 +652,22 @@ export async function fetchPublicTenantSurveyEvent(eventId: string): Promise<Pub
   }
 }
 
+interface DbPublicTenantEventRow {
+  id: string; acara: string; tanggal: string; lokasi: string; eo: string; status: string;
+}
+
+/** Baris GET /tenant/events (snake server: id, acara, tanggal, lokasi, eo, status). */
+function dbPublicTenantEventToInfo(row: DbPublicTenantEventRow): PublicTenantSurveyEventInfo {
+  return {
+    id: String(row.id),
+    acara: String(row.acara || ''),
+    tanggal: String(row.tanggal || ''),
+    lokasi: String(row.lokasi || ''),
+    eo: String(row.eo || ''),
+    status: String(row.status || ''),
+  };
+}
+
 export async function fetchPublicTenantSurveyEvents(): Promise<PublicTenantSurveyEventInfo[]> {
   const data = await apiGet<unknown>('/tenant/events');
   // /tenant/events mengembalikan array; saat tanpa config aktif data = { events: [] }.
@@ -661,7 +677,9 @@ export async function fetchPublicTenantSurveyEvents(): Promise<PublicTenantSurve
     rows = Array.isArray(rec.events) ? rec.events : [];
   }
   if (!Array.isArray(rows)) return [];
-  return rows as PublicTenantSurveyEventInfo[];
+  // Nama field event publik memang sudah camel-proof (id/acara/...), tetapi
+  // mapping tetap eksplisit di boundary seperti modul API lain.
+  return (rows as DbPublicTenantEventRow[]).map(dbPublicTenantEventToInfo);
 }
 
 export interface TenantDropdownOption {
@@ -766,7 +784,6 @@ export async function fetchPublicCommunityDirectory(): Promise<{
   try {
     return await apiGet<{ organizations: CommunityDirectoryOrganization[]; categories: OrganizationType[] }>('/directory');
   } catch (err) {
-    if (err instanceof ApiError) throw new ApiError(err.message || 'Gagal memuat direktori organisasi');
-    throw err;
+    throw rewrapApiError(err, 'Gagal memuat direktori organisasi');
   }
 }

@@ -27,6 +27,11 @@
     }
   },
   "include": ["src"],
+  // Tes dikecualikan dari cek tipe aplikasi tetapi TETAP dicek lewat
+  // ./tsconfig.test.json (`npm run typecheck:tests`, dijalankan CI setelah tsc
+  // aplikasi). Tanpa itu error tipe di file tes hanya ketahuan saat vitest
+  // jalan. Sengaja bukan project reference di sini: tes bergantung pada
+  // aplikasi, bukan sebaliknya.
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

@@ -40,6 +40,8 @@ export type DashboardHandlersDeps = {
   dashboardPath: string;
   /** True hanya di `/dashboard/*`; lihat useRegistrationHandlers untuk alasannya. */
   isDashboardRoute: boolean;
+  /** Prefetch konten publik; matikan di rute formulir survei anonim. */
+  prefetchPublic?: boolean;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   draftError: string | null;
 };
@@ -54,7 +56,7 @@ export function useDashboardHandlers(deps: DashboardHandlersDeps) {
     draftEvents, addDraft, updateDraft, deleteDraft,
     publishDraft, restoreDraft, getMutationError,
     confirm,
-    canViewRegistrations, dashboardPath, isDashboardRoute, draftError,
+    canViewRegistrations, dashboardPath, isDashboardRoute, prefetchPublic, draftError,
   } = deps;
 
   const event: EventHandlersResult = useEventHandlers({
@@ -94,6 +96,7 @@ export function useDashboardHandlers(deps: DashboardHandlersDeps) {
     // Hanya dashboard: hook ini hidup juga di halaman publik, dan pengunjung
     // landing tidak boleh menerima toast error pengaturan admin.
     showLoadErrors: isDashboardRoute,
+    prefetch: prefetchPublic ?? true,
   });
 
   useEffect(() => {

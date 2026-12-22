@@ -77,12 +77,22 @@ export interface Permissions {
  * Role hierarchy:
  *   superadmin > admin > viewer > eo_tenant | tenant_relation
  */
+const KNOWN_ROLES: Record<string, true> = {
+  superadmin: true,
+  admin: true,
+  viewer: true,
+  eo_tenant: true,
+  tenant_relation: true,
+  demo: true,
+};
+
 export function usePermission(user: AuthUser | null): Permissions {
   return useMemo(() => {
     const role = user?.role || '';
 
-    // Not authenticated
-    if (!role) {
+    // Not authenticated — atau role tak dikenal: fail-closed, jangan beri
+    // canViewDashboard true untuk string role yang salah ketik/baru.
+    if (!role || !KNOWN_ROLES[role]) {
       return {
         canViewDashboard: false,
         canEditEvents: false,

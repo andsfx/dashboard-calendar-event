@@ -456,18 +456,20 @@ export function EventRailCard({
               `text-base`/`sm:text-lg`): kartu berjudul pendek tidak menyusut,
               sehingga tinggi kartu dan `top` meta tidak bergantung data. */}
           <h4 className="min-h-[2lh] text-base font-bold leading-tight text-[var(--wf-ink)] sm:text-lg">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onDetail(event)}
               aria-label={event.acara}
               aria-haspopup="dialog"
-              className="block w-full overflow-visible text-left ui-focus-ring rounded-sm after:absolute after:inset-0 after:content-['']"
+              className="block h-auto w-full overflow-visible whitespace-normal rounded-sm p-0 text-left text-inherit ui-focus-ring after:absolute after:inset-0 after:content-[''] hover:bg-transparent active:translate-y-0"
             >
               {/* Clamp di span, bukan di tombol: `overflow: hidden` milik
                   `line-clamp` akan memotong overlay `after:inset-0` sehingga
                   area klik menyusut jadi seukuran judul. */}
               <span className="line-clamp-2">{event.acara}</span>
-            </button>
+            </Button>
           </h4>
           {/* Meta = jam saja; lokasi sudah dipindahkan ke judul grup area.
               Sisa tinggi baris jatuh di antara judul dan meta, bukan di

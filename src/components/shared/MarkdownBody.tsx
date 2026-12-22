@@ -2,6 +2,9 @@ import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { visit } from 'unist-util-visit';
 import type { Parent, PhrasingContent, Root, Text } from 'mdast';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '../shadcn/table';
 
 interface Props {
   /** Isi markdown mentah (dari kolom `content` berita, dsb.). */
@@ -115,13 +118,17 @@ const components: Components = {
     </pre>
   ),
   table: ({ children }) => (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-sm">{children}</table>
-    </div>
+    <Table tableLabel="Tabel" className="my-0 border-collapse text-sm">{children}</Table>
   ),
-  thead: ({ children }) => <thead className="border-b border-[var(--wf-rule-strong)]">{children}</thead>,
-  th: ({ children }) => <th className="px-3 py-2 text-left font-semibold text-[var(--wf-ink)]">{children}</th>,
-  td: ({ children }) => <td className="border-b border-[var(--wf-rule)] px-3 py-2 align-top text-[var(--wf-ink-muted)]">{children}</td>,
+  thead: ({ children }) => <TableHeader className="border-b border-[var(--wf-rule-strong)]">{children}</TableHeader>,
+  tbody: ({ children }) => <TableBody>{children}</TableBody>,
+  tr: ({ children }) => <TableRow className="border-b border-[var(--wf-rule)] hover:bg-transparent">{children}</TableRow>,
+  th: ({ children }) => (
+    <TableHead className="h-auto px-3 py-2 text-left align-top font-semibold text-[var(--wf-ink)]">{children}</TableHead>
+  ),
+  td: ({ children }) => (
+    <TableCell className="px-3 py-2 align-top text-[var(--wf-ink-muted)]">{children}</TableCell>
+  ),
 };
 
 export function MarkdownBody({ content, className }: Props) {

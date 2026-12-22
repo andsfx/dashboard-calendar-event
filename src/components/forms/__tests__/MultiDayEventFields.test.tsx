@@ -52,7 +52,9 @@ describe('MultiDayEventFields', () => {
   it('calls onDayTimeSlotChange when time changes', () => {
     render(<MultiDayEventFields {...mockProps} />)
     const timeInputs = screen.getAllByPlaceholderText(mockProps.jamPlaceholder)
-    fireEvent.change(timeInputs[0], { target: { value: '11:00' } })
+    const firstTimeInput = timeInputs[0]
+    if (!firstTimeInput) throw new Error('input jam hari pertama tidak dirender')
+    fireEvent.change(firstTimeInput, { target: { value: '11:00' } })
     expect(mockProps.onDayTimeSlotChange).toHaveBeenCalledWith(0, '11:00')
   })
 

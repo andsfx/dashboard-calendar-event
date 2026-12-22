@@ -18,6 +18,7 @@
  * Env: JWT_SECRET (wajib utk login/me; tanpa ini endpoint auth menolak 503
  * bersih), COOKIE_DOMAIN (opsional), COOKIE_SECURE (default: produksi).
  */
+import { randomUUID } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 import { db } from './db.js';
 import { clientIp } from './lib/rateLimit.js';
@@ -26,6 +27,17 @@ export const ACCESS_TOKEN_TTL = 60 * 60;          // 1 jam
 const REFRESH_TOKEN_TTL = 60 * 60 * 24 * 30;      // 30 hari
 const ACCESS_COOKIE = 'sb-access-token';
 const REFRESH_COOKIE = 'sb-refresh-token';
+/**
+ * Grace window untuk refresh token yang baru diputar. SPA menembak beberapa
+ * request paralel saat boot (polling + /auth/me), jadi dua refresh dengan jti
+ * lama dalam jendela singkat ini normal. Reuse di luar jendela = indikasi
+ * token dicuri → seluruh family sesi dicabut.
+ */
+const REFRESH_REUSE_GRACE_MS = 10_000;
+function refreshGraceMs() {
+  const n = Number(process.env.REFRESH_REUSE_GRACE_MS ?? REFRESH_REUSE_GRACE_MS);
+  return Number.isFinite(n) && n >= 0 ? n : REFRESH_REUSE_GRACE_MS;
+}
 
 export const STAFF_ROLES = ['superadmin', 'admin'];
 export const ANALYTICS_READ_ROLES = ['superadmin', 'admin', 'tenant_relation'];
@@ -209,6 +221,29 @@ function secretKey() {
   return new TextEncoder().encode(secret);
 }
 
+/**
+ * SameSite cookie ternormalisasi. Nilai tak dikenal JATUH ke 'lax' (fallback
+ * aman) — jangan pernah diteruskan mentah ke res.cookie.
+ *
+ * Mengapa produksi memakai 'none': SPA di Vercel (`www.metmalcommunityspace…`)
+ * dan API di VPS (`metmal.metmalcommunityspace…`) adalah DUA SITE berbeda.
+ * 'lax' tidak mengirim cookie pada fetch/XHR lintas situs, sehingga login
+ * tampak berhasil tetapi setiap request berikutnya 401. 'none' WAJIB
+ * berpasangan dengan `Secure` (browser membuang SameSite=None tanpa Secure);
+ * `cookieBase()` sudah memasang Secure di produksi. Untuk stack satu origin
+ * (nginx mem-proxy /api/v1) 'lax' cukup dan lebih ketat.
+ *
+ * Default fungsi tetap 'lax' bila env kosong; compose produksi meneruskan
+ * COOKIE_SAMESITE=none secara eksplisit.
+ *
+ * @param {string} [raw] isi COOKIE_SAMESITE
+ * @returns {'lax'|'strict'|'none'}
+ */
+export function normalizeSameSite(raw) {
+  const value = String(raw || 'lax').trim().toLowerCase();
+  return ['lax', 'strict', 'none'].includes(value) ? value : 'lax';
+}
+
 /** Cookie flags: HttpOnly selalu; Secure kecuali COOKIE_SECURE=false di non-prod.
  *  SameSite: 'lax' default (SPA sama origin). 'none' Wajib utk frontend cross-site
  *  (mis. Vercel → api domain lain) — hanya valid bersama Secure. */
@@ -216,11 +251,9 @@ function cookieBase() {
   const isSecure = process.env.COOKIE_SECURE === undefined
     ? process.env.NODE_ENV === 'production'
     : process.env.COOKIE_SECURE === 'true';
-  const sameSite = String(process.env.COOKIE_SAMESITE || 'lax').toLowerCase();
-  const valid = ['lax', 'strict', 'none'];
   return {
     httpOnly: true,
-    sameSite: valid.includes(sameSite) ? sameSite : 'lax',
+    sameSite: normalizeSameSite(process.env.COOKIE_SAMESITE),
     secure: isSecure,
     domain: process.env.COOKIE_DOMAIN ? process.env.COOKIE_DOMAIN.replace(/^\./, '') : undefined,
   };
@@ -277,13 +310,82 @@ export async function signAccess(user) {
     .sign(secretKey());
 }
 
-export async function signRefresh(userId, tokenVersion = 0) {
-  return new SignJWT({ typ: 'refresh', ver: normalizeTokenVersion(tokenVersion) })
+export async function signRefresh(userId, tokenVersion = 0, session = {}) {
+  const payload = { typ: 'refresh', ver: normalizeTokenVersion(tokenVersion) };
+  if (session?.jti) {
+    payload.jti = String(session.jti);
+    payload.fam = String(session.familyId || session.jti);
+  }
+  const jwt = new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(String(userId))
     .setIssuedAt()
-    .setExpirationTime(`${REFRESH_TOKEN_TTL}s`)
-    .sign(secretKey());
+    .setExpirationTime(`${REFRESH_TOKEN_TTL}s`);
+  if (session?.jti) jwt.setJti(String(session.jti));
+  return jwt.sign(secretKey());
+}
+
+/**
+ * Terbitkan refresh token dengan jti + family_id sesi baru dan catat di
+ * `refresh_sessions`. Family yang sama dipakai ulang saat rotasi sehingga
+ * reuse jti lama bisa mencabut seluruh rantai.
+ */
+export async function createRefreshSession(user, familyId = randomUUID()) {
+  const jti = randomUUID();
+  await db.query(
+    'INSERT INTO refresh_sessions (jti, family_id, user_id) VALUES ($1, $2, $3)',
+    [jti, familyId, user.id],
+  );
+  const token = await signRefresh(user.id, user.token_version, { jti, familyId });
+  return { token, jti, familyId };
+}
+
+/** Cabut seluruh family + naikkan token_version (access token ikut mati). */
+async function revokeRefreshFamily(familyId, userId) {
+  try {
+    await db.query(
+      'UPDATE refresh_sessions SET revoked_at = NOW() WHERE family_id = $1 AND revoked_at IS NULL',
+      [familyId],
+    );
+    await db.query(
+      'UPDATE users SET token_version = token_version + 1 WHERE id = $1',
+      [userId],
+    );
+  } catch (err) {
+    console.error('[auth] gagal mencabut family refresh:', err?.code || err?.message || err);
+  }
+}
+
+/**
+ * Validasi jti refresh terhadap tabel sesi.
+ * @returns {Promise<{ familyId: string | null } | null>}
+ */
+async function validateRefreshSession(user, payload) {
+  // Token legacy (sebelum kolom/tabel sesi ada) tidak punya jti: tetap
+  // diizinkan sampai diputar, lalu rotasinya otomatis membuat sesi baru.
+  if (!payload?.jti) return { familyId: null };
+
+  const jti = String(payload.jti);
+  const { rows } = await db.query(
+    'SELECT jti, family_id, user_id, rotated_at, revoked_at FROM refresh_sessions WHERE jti = $1 LIMIT 1',
+    [jti],
+  );
+  const session = rows[0];
+  if (!session) return null;
+  if (String(session.user_id) !== String(user.id)) return null;
+  if (session.revoked_at) {
+    await revokeRefreshFamily(String(session.family_id), user.id);
+    return null;
+  }
+  if (session.rotated_at) {
+    const rotatedAt = new Date(session.rotated_at).getTime();
+    const withinGrace = Number.isFinite(rotatedAt) && Date.now() - rotatedAt <= refreshGraceMs();
+    if (!withinGrace) {
+      await revokeRefreshFamily(String(session.family_id), user.id);
+      return null;
+    }
+  }
+  return { familyId: String(session.family_id) };
 }
 
 /**
@@ -377,14 +479,34 @@ export async function authenticate(req, res, { rotateCookies = true } = {}) {
   if (!user || !user.is_active) return null;
   if (!tokenVersionMatches(refreshPayload, user)) return null;
 
+  let session;
+  try {
+    session = await validateRefreshSession(user, refreshPayload);
+  } catch (err) {
+    // Tabel belum dimigrasi / DB bermasalah: fail-closed, jangan terbitkan
+    // cookie baru tanpa validasi family.
+    console.error('[auth] validasi sesi refresh gagal:', err?.code || err?.message || err);
+    return null;
+  }
+  if (!session) return null;
+
   if (rotateCookies) {
     try {
-      const [accessToken, refreshToken] = await Promise.all([
-        signAccess(user),
-        signRefresh(user.id, user.token_version),
-      ]);
-      setAuthCookies(res, accessToken, refreshToken);
-    } catch {
+      // Rotasi: tandai jti lama sudah diputar DULU, baru terbitkan jti baru
+      // di family yang sama. Urutan ini memastikan kegagalan insert tidak
+      // meninggalkan jti lama yang masih tampak belum pernah dipakai; bila
+      // insert gagal, retry masih bisa memakai jti lama selama grace window.
+      if (refreshPayload.jti) {
+        await db.query(
+          'UPDATE refresh_sessions SET rotated_at = NOW() WHERE jti = $1 AND rotated_at IS NULL',
+          [String(refreshPayload.jti)],
+        );
+      }
+      const next = await createRefreshSession(user, session.familyId || undefined);
+      const accessToken = await signAccess(user);
+      setAuthCookies(res, accessToken, next.token);
+    } catch (err) {
+      console.error('[auth] rotasi refresh gagal:', err?.code || err?.message || err);
       return null;
     }
   }

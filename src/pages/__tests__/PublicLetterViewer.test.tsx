@@ -34,7 +34,7 @@ vi.mock('../../lib/download', () => ({
 }));
 
 import { PublicLetterViewer } from '../PublicLetterViewer';
-import type { LetterRequestItem, SikRequestItem } from '../../types';
+import type { LetterDocument, LetterRequestItem } from '../../types';
 
 const SKE: LetterRequestItem = {
   tanggalSurat: '2026-02-05', nomorSurat: '097/MMB/MKT.MC/II/2026',
@@ -43,10 +43,11 @@ const SKE: LetterRequestItem = {
   lokasi: 'Area Metropolitan Mall Bekasi', hariTanggalPelaksanaan: '8 Februari 2026',
   waktuPelaksanaan: '10.00 - 17.00 WIB', nomorTelepon: '08118421227',
   hariTanggalLoading: '', waktuLoading: '', tempatSurat: 'Bekasi',
+  menyetujuiNama: 'Daniel Tito', menyetujuiOrg: 'PT. Kasih Karunia Film',
   penandatanganNama: 'Rachael Ernest', penandatanganJabatan: 'Pimpinan Unit',
 };
 
-const SIK: SikRequestItem = {
+const SIK: LetterDocument = {
   tanggalSurat: '2026-01-30', nomorSurat: '097A/MMB/MKT.SIKI/2026',
   namaEO: 'PT. Kasih Karunia Film', penanggungJawab: 'Daniel Tito',
   nomorHp: '08118421227', jenisKegiatan: 'Loading & Unloading Meet & Greet Film',

@@ -25,7 +25,7 @@ import {
   publicUser,
   logActivity,
   signAccess,
-  signRefresh,
+  createRefreshSession,
 } from '../auth.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
 
@@ -78,11 +78,11 @@ router.post('/login', async (req, res, next) => {
 
     // Update last_login_at + cookie (rotasi access/refresh pasangan).
     await db.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [userRow.id]).catch(() => {});
-    const [accessToken, refreshToken] = await Promise.all([
+    const [accessToken, refresh] = await Promise.all([
       signAccess(userRow),
-      signRefresh(userRow.id, userRow.token_version),
+      createRefreshSession(userRow),
     ]);
-    setAuthCookies(res, accessToken, refreshToken);
+    setAuthCookies(res, accessToken, refresh.token);
 
     // Nama kolom saja — email TIDAK masuk details (PII; kebijakan sama dengan
     // users-update di extra.js). Identitas sudah ada di kolom user_email.

@@ -103,7 +103,7 @@ Selesai bila tim implementasi bisa mengerjakan satu irisan tanpa menebak maksud 
 2. Terapkan per irisan kecil yang tetap bisa dibangun. Gunakan `src/components/shadcn` untuk tabel, keadaan kosong, dialog, tombol, dan kontrol form.
 3. Pertahankan perilaku: gating `getAllowedDashboardPaths(permissions)`, entri rail dan kartu Insight yang disembunyikan untuk peran `demo`, polling hook (`useEvents` 30 detik, `useDraftEvents` dan `useTenantSurveys` 60 detik), serta seluruh kontrak API.
 4. Jangan mengubah animasi masuk `useGsapEntrance` tanpa alasan yang terukur. `DashboardShell` memakai `refreshKey` yang memuat `isLoading` karena `<main>` baru terpasang setelah `/auth/me` selesai; menghapus dependensi itu membuat seksi tertahan pada pre-state `opacity: 0`.
-5. Kartu Kanban dan Timeline saat ini berupa `Button` yang membungkus tombol aksi. Perbaikan yang benar adalah pola overlay (`div` relatif, satu `Button` `absolute inset-0`, tombol aksi di atasnya dengan `z-*`), dan harus dikerjakan bersama tes `src/components/views/__tests__`.
+5. Kartu Kanban dan Timeline sudah memakai pola overlay (`div` relatif, satu `Button` `absolute inset-0` untuk aksi kartu, tombol aksi di atasnya dengan `z-*`); pertahankan pola ini agar `nested-interactive` tidak muncul kembali (dijaga tes `src/components/views/__tests__`).
 6. Jangan membungkus subtree interaktif dengan `RevealSection`. Pemindahan node mencabut fokus elemen aktif tanpa memicu `blur`, sehingga ketikan pertama hilang.
 7. Untuk kerja lokal, ikuti `docs/agents/local-development.md`. Untuk verifikasi data produksi, ikuti batas read-only di `docs/agents/vps-db-access.md`.
 

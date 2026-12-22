@@ -18,6 +18,9 @@ const adminPermissions: Permissions = {
   canViewSurvey: true,
   canViewTenantSurveyResults: false,
   canExportTenantSurveyAnalytics: false,
+  canExportSurvey: true,
+  canExportTenantSurveyCsv: true,
+  canViewTenantParticipations: true,
   canViewRegistrations: true,
   canManageSponsorship: true,
   canManageSettings: true,
@@ -122,14 +125,7 @@ describe('Insight Cerdas vs role: demo disembunyikan, viewer & admin tetap', () 
   };
 
   const navItemIds = (permissions: Permissions) =>
-    getDashboardNavGroups(permissions, {
-      onOpenInstagramSettings: () => undefined,
-      onOpenAlbumManager: () => undefined,
-      onOpenLetterPicker: () => undefined,
-      onOpenNewsManager: () => undefined,
-      onOpenSponsorManager: () => undefined,
-      onOpenEventAreaManager: () => undefined,
-    }).flatMap(group => group.items.map(item => item.id));
+    getDashboardNavGroups(permissions).flatMap(group => group.items.map(item => item.id));
 
   it('demo: tidak ada entri insight di rail maupun register, dan default path-nya bukan insight', () => {
     expect(navItemIds(demoPermissions)).not.toContain('insights');
@@ -363,6 +359,7 @@ describe('getCommandCenterCards: register Pusat Komando (ADR-009)', () => {
         canViewThemes: false,
         canViewExhibitions: false,
         canViewTenantProposals: false,
+        canViewTenantParticipations: false,
         canViewRegistrations: false,
         canViewSurvey: false,
         canViewTenantSurveys: false,

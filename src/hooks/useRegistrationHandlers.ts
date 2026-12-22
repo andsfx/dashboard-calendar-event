@@ -60,6 +60,9 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
     }
   }, [canViewRegistrations, showToast]);
 
+  const shouldLoadRegistrations = isDashboardRoute && canViewRegistrations
+    && (dashboardPath === '/registrations' || dashboardPath === '/');
+
   useEffect(() => {
     // Pusat Komando (`/dashboard`) juga menampilkan antrian pendaftaran
     // (baris di register "Perlu tindakan"), jadi data ini harus dimuat di sana
@@ -69,10 +72,19 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
     // `isDashboardRoute` wajib: dashboardPath untuk halaman publik `/` juga
     // bernilai `/`, sehingga tanpa pembeda ini fetch ikut jalan di landing page
     // pengunjung dan kegagalannya memunculkan toast admin di halaman publik.
-    if (isDashboardRoute && canViewRegistrations && (dashboardPath === '/registrations' || dashboardPath === '/')) {
+    if (shouldLoadRegistrations) {
       refreshRegistrations();
+      return;
     }
-  }, [isDashboardRoute, dashboardPath, canViewRegistrations, refreshRegistrations]);
+    // Role/sesi/route berubah: data pendaftaran (PII) tidak boleh tertinggal
+    // untuk role berikutnya di SPA yang sama. Pakai functional update agar
+    // state yang sudah bersih tidak memicu render (dan efek) berulang saat
+    // identity dependency berubah.
+    setCommunityRegistrations(prev => (prev.length === 0 ? prev : []));
+    setSelectedRegistration(prev => (prev === null ? prev : null));
+    setShowRegDetail(prev => (prev ? false : prev));
+    setIsRegLoading(prev => (prev ? false : prev));
+  }, [shouldLoadRegistrations, refreshRegistrations]);
 
   const handleRegDetail = useCallback((reg: CommunityRegistration) => {
     setSelectedRegistration(reg);
@@ -86,8 +98,12 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
       const statusLabel: Record<RegistrationStatus, string> = { pending: 'Menunggu', reviewed: 'Ditinjau', approved: 'Disetujui', rejected: 'Ditolak' };
       showToast('success', 'Status diperbarui', `Pendaftaran berhasil diubah ke ${statusLabel[status]}.`);
       return true;
-    } catch {
-      showToast('error', 'Gagal memperbarui', 'Status pendaftaran belum berubah.');
+    } catch (err) {
+      showToast(
+        'error',
+        'Gagal memperbarui',
+        err instanceof Error && err.message ? err.message : 'Status pendaftaran belum berubah.',
+      );
       return false;
     }
   }, [refreshRegistrations, showToast]);

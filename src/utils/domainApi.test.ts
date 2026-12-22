@@ -64,7 +64,7 @@ describe('domainApi', () => {
       const fetches = vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
       expect(fetches).toEqual(expect.arrayContaining(['/api/v1/events', '/api/v1/themes', '/api/v1/holidays']));
       expect(result.events).toHaveLength(1);
-      expect(result.events[0].category).toBe('Bazaar');
+      expect(result.events[0]?.category).toBe('Bazaar');
     });
 
     it('throws when events endpoint errors', async () => {
@@ -100,9 +100,9 @@ describe('domainApi', () => {
         '/api/v1/holidays': { body: { success: true, data: [] } },
       });
       const result = await domainApi.fetchEvents();
-      expect(result.events[0].category).toBe('Workshop');
-      expect(result.events[1].category).toBe('Bazaar');
-      expect(result.events[2].category).toBe('Olahraga');
+      expect(result.events[0]?.category).toBe('Workshop');
+      expect(result.events[1]?.category).toBe('Bazaar');
+      expect(result.events[2]?.category).toBe('Olahraga');
     });
 
     it('maps themes and holidays', async () => {
@@ -115,9 +115,9 @@ describe('domainApi', () => {
       });
       const result = await domainApi.fetchEvents();
       expect(result.themes).toHaveLength(1);
-      expect(result.themes[0].name).toBe('Ramadhan');
+      expect(result.themes[0]?.name).toBe('Ramadhan');
       expect(result.holidays).toHaveLength(1);
-      expect(result.holidays[0].name).toBe('Merdeka');
+      expect(result.holidays[0]?.name).toBe('Merdeka');
     });
   });
 

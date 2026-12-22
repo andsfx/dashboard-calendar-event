@@ -135,11 +135,11 @@ describe('F-03 — validasi mengikuti aksi URL', () => {
 });
 
 describe('F-12 — guard published pada aksi draft', () => {
-  it('restoreDraft memakai WHERE published = false', async () => {
+  it('restoreDraft memakai guard atomik published IS NOT TRUE', async () => {
     dbState.rows = [];
     await callAction('restoreDraft', 'restoreDraft', { id: 'drf_1' });
     const q = dbState.queries.find((x) => /UPDATE draft_events SET progress = 'draft'/i.test(x.sql));
-    expect(q?.sql).toContain('published = false');
+    expect(q?.sql).toContain('published IS NOT TRUE');
   });
 
   it('deleteDraft memakai guard atomik published IS NOT TRUE', async () => {

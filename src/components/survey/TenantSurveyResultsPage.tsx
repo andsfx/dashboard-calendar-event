@@ -1206,7 +1206,11 @@ export default function TenantSurveyResultsPage({
                 </article>
               ))}
               {agg.rows.length === 0 && (
-                <p className="px-3 py-8 text-center text-xs text-[var(--wf-ink-muted)]">Tidak ada respons</p>
+                <Empty className="px-3 py-8">
+                  <EmptyHeader>
+                    <EmptyTitle className="text-xs font-medium text-[var(--wf-ink-muted)]">Tidak ada respons</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
               )}
             </div>
             <div className="hidden max-h-[28rem] overflow-auto sm:block">

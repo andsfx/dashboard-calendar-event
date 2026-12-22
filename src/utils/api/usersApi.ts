@@ -70,3 +70,25 @@ export async function deactivateAdminUser(userId: string): Promise<void> {
   const result = await apiPost<{ success: boolean; error?: string }>('/users-delete', { user_id: userId });
   if (!result.success) throw new ApiError(result.error || 'Gagal menonaktifkan user');
 }
+
+/**
+ * Buat user baru atau undang lewat email. Nama field body tetap snake_case
+ * karena itu kontrak POST /users-create dan /users-invite.
+ */
+export async function createOrInviteAdminUser(
+  mode: 'create' | 'invite',
+  input: { email: string; password?: string; role: string; displayName: string; eoOrganization: string },
+): Promise<void> {
+  const body: Record<string, string> = {
+    email: input.email,
+    role: input.role,
+    display_name: input.displayName,
+    eo_organization: input.eoOrganization,
+  };
+  if (mode === 'create' && input.password !== undefined) body.password = input.password;
+  const result = await apiPost<{ success: boolean; error?: string }>(
+    mode === 'invite' ? '/users-invite' : '/users-create',
+    body,
+  );
+  if (!result.success) throw new ApiError(result.error || 'Gagal menyimpan user');
+}

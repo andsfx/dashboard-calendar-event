@@ -41,10 +41,14 @@ interface CommunityLandingProps {
   albums?: PhotoAlbum[];
   areas?: EventArea[];
   isLoading?: boolean;
+  /** Pesan galat fetch jadwal; bila terisi, section jadwal merender status error + aksi coba lagi. */
+  error?: string | null;
+  /** Dipanggil tombol "Coba lagi" pada status error (di-wire ke refreshEvents). */
+  onRetry?: () => void;
   stats?: CommunityStats;
 }
 
-export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, events = [], onEventDetail, heroImageUrl, albums = [], areas = [], isLoading = false, stats }: CommunityLandingProps) {
+export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, events = [], onEventDetail, heroImageUrl, albums = [], areas = [], isLoading = false, error = null, onRetry, stats }: CommunityLandingProps) {
   usePageMeta({
     title: 'Venue Event Gratis & Jadwal Acara - Metropolitan Mall Bekasi',
     description: 'Bikin acaramu di venue dan area gratis Metropolitan Mall Bekasi. Cek jadwal event terbaru dan ajukan konsep acaramu di sini.',
@@ -118,7 +122,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
             CTA tidak menutupinya. */}
         <div ref={sentinelRef} className="h-px w-px" aria-hidden="true" />
         <CommunitySocialProof totalCompleted={stats?.completed} totalOrganizers={stats?.organizers} isLoading={isLoading} />
-        <CommunityUpcomingEvents events={featuredUpcomingEvents} albums={albums} onDetail={onEventDetail} isLoading={isLoading} />
+        <CommunityUpcomingEvents events={featuredUpcomingEvents} albums={albums} onDetail={onEventDetail} isLoading={isLoading} error={error} onRetry={onRetry} />
         <CommunityBenefits />
         <CommunityFacilities />
         <CommunitySponsor posts={cachedIgPosts} isLoading={isLoadingIgPosts} hasError={hasIgError} />

@@ -4,13 +4,18 @@ import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 
 const useAuthMock = vi.fn();
+const useEventsMock = vi.fn();
 
 vi.mock('../hooks/useAuth', () => ({
   useAuth: () => useAuthMock(),
 }));
 
 vi.mock('../hooks/useEvents', () => ({
-  useEvents: () => ({
+  useEvents: () => useEventsMock(),
+}));
+
+/** Nilai default useEvents; tes tertentu menimpanya (mis. error fetch). */
+const eventsValue = {
     events: [],
     filteredEvents: [],
     searchQuery: '',
@@ -38,8 +43,7 @@ vi.mock('../hooks/useEvents', () => ({
     error: null,
     getLastError: () => null,
     refreshEvents: vi.fn(),
-  }),
-}));
+};
 
 vi.mock('../hooks/useDraftEvents', () => ({
   useDraftEvents: () => ({
@@ -101,6 +105,7 @@ vi.mock('../pages/AdminLoginPage', () => ({
 describe('App — P1-23 & P1-24', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useEventsMock.mockReturnValue(eventsValue);
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: true,
       status: 200,
@@ -131,6 +136,34 @@ describe('App — P1-23 & P1-24', () => {
     fireEvent.click(adminBtn);
 
     expect(await screen.findByText('Login Admin')).toBeInTheDocument();
+  });
+
+  it('meneruskan error fetch jadwal ke section landing (bukan tampil sebagai kosong)', async () => {
+    useAuthMock.mockReturnValue({
+      user: null,
+      isLoading: false,
+      isAuthenticated: false,
+      isAdmin: false,
+      isSuperadmin: false,
+      sessionError: null,
+      login: vi.fn(async () => ({ ok: true })),
+      logout: vi.fn(async () => ({ ok: true })),
+    });
+    // Regresi: App.tsx dulu tidak meneruskan `error` ke CommunityUpcomingEvents,
+    // sehingga server mati tampil sebagai "Jadwal baru sedang disiapkan".
+    useEventsMock.mockReturnValue({
+      ...eventsValue,
+      error: 'Gagal memuat data event. Periksa koneksi, lalu coba lagi.',
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Gagal memuat jadwal')).toBeInTheDocument();
+    expect(screen.queryByText('Jadwal baru sedang disiapkan')).not.toBeInTheDocument();
   });
 
   it('tidak mem-flash AdminLoginPage di /dashboard/* selama auth.isLoading === true (P1-24)', async () => {

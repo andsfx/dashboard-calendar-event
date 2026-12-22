@@ -73,6 +73,9 @@ services:
       # berpasangan dengan Secure. SPA satu origin (nginx proxy /api/v1)
       # cukup memakai 'lax'.
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-none}
+      # Grace window (ms) refresh token reuse detection. Reuse jti lama di luar
+      # jendela ini mencabut seluruh family sesi + menaikkan token_version.
+      REFRESH_REUSE_GRACE_MS: ${REFRESH_REUSE_GRACE_MS:-10000}
       # Secure flag cookie. Default true (produksi di balik TLS Caddy).
       # Compose lokal via HTTP polos WAJIB set COOKIE_SECURE=false, kalau tidak
       # browser membuang cookie dan login tampak "berhasil" tapi sesi hilang.
@@ -90,6 +93,10 @@ services:
       # Proxy roster tenant MID (apiloyalty). Kosong = endpoint /tenant/roster
       # fail-closed 500 dengan pesan 'Konfigurasi server tidak lengkap'.
       MID_API_KEY: ${MID_API_KEY:-}
+      # TTL cache roster MID (ms). Default server 60000; dipakai juga oleh tes
+      # (0 = matikan cache). Diteruskan di sini supaya .env benar-benar sampai
+      # ke container.
+      MID_CACHE_TTL_MS: ${MID_CACHE_TTL_MS:-60000}
       # Scrape Instagram (POST /api/v1/instagram-sync, staff). Kosong = 500
       # 'APIFY_API_TOKEN belum dikonfigurasi'. Wajib diteruskan di sini —
       # tanpa baris ini nilainya TIDAK pernah sampai ke container, sekalipun

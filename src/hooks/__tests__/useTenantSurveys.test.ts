@@ -18,6 +18,7 @@ vi.mock('../../utils/domainApi', () => ({
 }));
 
 import { useTenantSurveys, useTenantSurveyAnalytics, useTenantSurveyDuplicate } from '../useTenantSurveys';
+import type { TenantEventSurvey } from '../../types';
 import {
   fetchTenantSurveys,
   createTenantSurvey,
@@ -29,30 +30,30 @@ import {
   checkTenantSurveyDuplicate,
 } from '../../utils/domainApi';
 
-const mockSurvey = {
+const mockSurvey: TenantEventSurvey = {
   id: 'survey-1',
-  event_id: 'evt-1',
-  tenant_user_id: 'user-1',
-  tenant_name: 'Test EO',
-  tenant_organization: 'Test Org',
-  tenant_email: 'test@example.com',
-  tenant_phone: '081234567890',
-  business_category: 'other' as const,
-  business_subcategory: '',
-  venue_rating: 4,
-  management_rating: 4,
-  event_organization_rating: 4,
-  booth_facility_rating: 4,
-  overall_rating: 4,
-  feedback_comment: 'Good event',
-  improvement_suggestion: 'More parking',
-  status: 'submitted' as const,
-  submitted_at: '2026-01-01T00:00:00Z',
-  reviewed_by: null,
-  reviewed_at: null,
-  review_notes: '',
-  created_at: '2026-01-01T00:00:00Z',
-  updated_at: '2026-01-01T00:00:00Z',
+  eventId: 'evt-1',
+  tenantUserId: 'user-1',
+  tenantName: 'Test EO',
+  tenantOrganization: 'Test Org',
+  tenantEmail: 'test@example.com',
+  tenantPhone: '081234567890',
+  businessCategory: 'other',
+  businessSubcategory: '',
+  venueRating: 4,
+  managementRating: 4,
+  eventOrganizationRating: 4,
+  boothFacilityRating: 4,
+  overallRating: 4,
+  feedbackComment: 'Good event',
+  improvementSuggestion: 'More parking',
+  status: 'submitted',
+  submittedAt: '2026-01-01T00:00:00Z',
+  reviewedBy: null,
+  reviewedAt: null,
+  reviewNotes: '',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
 };
 
 describe('useTenantSurveys', () => {
@@ -72,7 +73,7 @@ describe('useTenantSurveys', () => {
     });
 
     expect(result.current.surveys).toHaveLength(1);
-    expect(result.current.surveys[0].id).toBe('survey-1');
+    expect(result.current.surveys[0]?.id).toBe('survey-1');
     expect(result.current.error).toBeNull();
   });
 
@@ -136,7 +137,7 @@ describe('useTenantSurveys', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.surveys[0].status).toBe('submitted');
+      expect(result.current.surveys[0]?.status).toBe('submitted');
     });
     expect(submitTenantSurvey).toHaveBeenCalledWith('survey-1');
   });
@@ -146,7 +147,7 @@ describe('useTenantSurveys', () => {
     const reviewed = {
       ...mockSurvey,
       status: 'reviewed' as const,
-      review_notes: 'OK',
+      reviewNotes: 'OK',
     };
 
     vi.mocked(fetchTenantSurveys).mockResolvedValueOnce([submitted]);
@@ -163,7 +164,7 @@ describe('useTenantSurveys', () => {
     });
 
     await waitFor(() => {
-      expect(result.current.surveys[0].status).toBe('reviewed');
+      expect(result.current.surveys[0]?.status).toBe('reviewed');
     });
     expect(reviewTenantSurvey).toHaveBeenCalledWith('survey-1', 'OK');
   });
@@ -262,7 +263,7 @@ describe('useTenantSurveyAnalytics', () => {
     });
 
     expect(result.current.analytics).toHaveLength(1);
-    expect(result.current.analytics[0].avgOverallRating).toBe(4.1);
+    expect(result.current.analytics[0]?.avgOverallRating).toBe(4.1);
   });
 });
 

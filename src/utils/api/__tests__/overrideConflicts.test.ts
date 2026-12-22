@@ -86,8 +86,8 @@ describe('override_conflicts wiring klien', () => {
     );
     const rows = sentRows(fetchMock);
     expect(rows).toHaveLength(2);
-    expect(rows[0].override_conflicts).toBe(true);
-    expect(rows[1].override_conflicts).toBe(true);
+    expect(rows[0]?.override_conflicts).toBe(true);
+    expect(rows[1]?.override_conflicts).toBe(true);
   });
 
   it('batchCreateEvents tanpa opts → row TIDAK memuat key override_conflicts', async () => {
@@ -95,6 +95,6 @@ describe('override_conflicts wiring klien', () => {
     await batchCreateEvents([{ acara: 'A', dateStr: '2026-11-20', areaId: 'area-1' } as never]);
     const rows = sentRows(fetchMock);
     expect(rows).toHaveLength(1);
-    expect('override_conflicts' in rows[0]).toBe(false);
+    expect(rows[0] && 'override_conflicts' in rows[0]).toBe(false);
   });
 });

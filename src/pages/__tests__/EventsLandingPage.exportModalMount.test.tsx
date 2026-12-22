@@ -33,7 +33,10 @@ const sampleEvent: EventItem = {
   status: 'upcoming',
   category: 'Umum',
   categories: ['Umum'],
-  priority: 'normal',
+  priority: 'medium',
+  eventModel: 'free',
+  eventNominal: '',
+  eventModelNotes: '',
 };
 
 describe('EventsLandingPage — modal ekspor tetap ter-mount setelah ditutup (P1-29)', () => {

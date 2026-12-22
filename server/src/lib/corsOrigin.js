@@ -45,3 +45,79 @@ export function buildOriginMatcher(raw) {
   // daftar kosong = default-deny untuk request ber-browser lintas-origin.
   return (origin) => !origin || exact.has(origin) || patterns.some((re) => re.test(origin));
 }
+
+/**
+ * Opsi middleware `cors()` Express: allowlist ketat + credentials.
+ *
+ * `origin` sengaja callback, BUKAN `'*'`: dengan `credentials: true` browser
+ * menolak `Access-Control-Allow-Origin: *`, dan `*` juga membuka API ke semua
+ * situs. Origin yang lolos dipantulkan apa adanya (satu origin per respons,
+ * plus `Vary: Origin` dari library); yang tidak lolos menjadi error 403 yang
+ * diteruskan ke error handler Express (envelope JSON, bukan HTML).
+ *
+ * @param {(origin?: string) => boolean} isAllowedOrigin hasil buildOriginMatcher
+ */
+export function corsOptions(isAllowedOrigin) {
+  return {
+    origin(origin, cb) {
+      if (isAllowedOrigin(origin)) return cb(null, true);
+      const err = new Error('Origin tidak diizinkan');
+      err.status = 403;
+      return cb(err);
+    },
+    credentials: true,
+  };
+}
+
+/** Metode yang mengubah state — guard Origin/Referer hanya berlaku di sini. */
+const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+function rejectForeignOrigin(res) {
+  return res.status(403).json({
+    success: false,
+    error: 'Permintaan ditolak: origin pengirim tidak dikenali.',
+  });
+}
+
+/**
+ * Middleware verifikasi Origin/Referer untuk endpoint MUTASI.
+ *
+ * CORS hanya mengatur apa yang boleh DIBACA browser; ia tidak mencegah browser
+ * MENGIRIM request mutasi (form POST lintas situs tetap berangkat, cookie ikut
+ * bila SameSite mengizinkan). Guard ini menutup celah itu:
+ *   - `Origin` ada → wajib cocok allowlist, selain itu 403.
+ *   - `Origin` tidak ada → `Referer` diperiksa; origin dari Referer wajib
+ *     cocok allowlist, selain itu 403.
+ *   - keduanya tidak ada → lolos: curl/CLI/healthcheck bukan vektor CSRF
+ *     karena browser selalu mengirim `Origin` untuk POST lintas-origin.
+ *
+ * Origin `null` (sandbox iframe / file://) tidak pernah cocok kecuali ditulis
+ * eksplisit di CORS_ORIGIN. Referer yang tidak bisa diparse diperlakukan asing.
+ *
+ * @param {(origin?: string) => boolean} isAllowedOrigin hasil buildOriginMatcher
+ */
+export function mutationOriginGuard(isAllowedOrigin) {
+  return (req, res, next) => {
+    if (!MUTATION_METHODS.has(String(req.method || '').toUpperCase())) return next();
+    const headers = req.headers || {};
+
+    const origin = String(headers.origin || '').trim();
+    if (origin) {
+      return isAllowedOrigin(origin) ? next() : rejectForeignOrigin(res);
+    }
+
+    const referer = String(headers.referer || '').trim();
+    if (!referer) return next();
+
+    let refererOrigin = '';
+    try {
+      refererOrigin = new URL(referer).origin;
+    } catch {
+      refererOrigin = '';
+    }
+    if (refererOrigin && refererOrigin !== 'null' && isAllowedOrigin(refererOrigin)) {
+      return next();
+    }
+    return rejectForeignOrigin(res);
+  };
+}
