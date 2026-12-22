@@ -71,7 +71,7 @@ export async function submitSponsorLead(data: SponsorLeadInput): Promise<void> {
 }
 
 /** Upcoming (masa depan) events with embedded proposals (REST publik).
- *  Server filter date_str >= CURRENT_DATE (UTC) — client tetap guard ulang
+ *  Server memakai helper eventWindow (tanggal WIB) — client tetap guard ulang
  *  dengan getTodayIsoLocal() (Asia/Jakarta) supaya event lampau tak bocor
  *  ke landing sponsor. */
 export async function fetchSponsorEventsWithProposals(): Promise<EventProposalEvent[]> {

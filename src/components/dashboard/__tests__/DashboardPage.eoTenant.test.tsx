@@ -84,31 +84,72 @@ describe('DashboardPage — eo_tenant assigned_events filtering (P1-21b)', () =>
             user: {
               id: 'u-eo',
               email: 'eo@example.com',
-              display_name: 'EO',
+              displayName: 'EO',
               role: 'eo_tenant',
-              assigned_events: ['ev-1'],
+              assignedEvents: ['ev-1'],
             },
             isSuperadmin: false,
             login: vi.fn(async () => ({ ok: true })),
           }}
           events={{
             events: [ev1, ev2],
-            filteredEvents: [ev1, ev2],
-            annualThemes: [],
-            holidays: [],
-            error: null,
+            publicEvents: [],
+            visibleEvents: [ev1, ev2],
             visibleStats: { total: 2, ongoing: 1, upcoming: 1, past: 0 },
-            refreshEvents: vi.fn(),
+            ongoingEvents: [ev1],
+            upcomingEvents: [ev2],
+            holidays: [],
+            annualThemes: [],
+            error: null,
           }}
           drafts={{
-            draftEvents: [],
             activeDrafts: [],
-            error: null,
-            refreshDrafts: vi.fn(),
+            draftHistory: [],
+            draftEvents: [],
+            isDraftLoading: false,
+            draftError: null,
           }}
-          exhibitions={{ leads: [], error: null, updateLeadStatus: vi.fn(async () => true), updateLeadNotes: vi.fn(async () => true), publishLeadToEvent: vi.fn(async () => ({ ok: false })), refresh: vi.fn() }}
-          tenantProposals={{ proposals: [], error: null, updateProposalStatus: vi.fn(async () => true), updateProposalNotes: vi.fn(async () => true), deleteProposal: vi.fn(async () => true), refresh: vi.fn() }}
-          tenantParticipations={{ participations: [], error: null, updateStatus: vi.fn(async () => true), updateNotes: vi.fn(async () => true), deleteParticipation: vi.fn(async () => true), refresh: vi.fn() }}
+          exhibitions={{
+            exhibitions: [],
+            leads: [],
+            activations: [],
+            slots: [],
+            isLoading: false,
+            error: '',
+            loadError: '',
+            onRetry: vi.fn(),
+            onSave: vi.fn(async () => true),
+            onDelete: vi.fn(async () => true),
+            onTogglePublication: vi.fn(async () => true),
+            onReviewLead: vi.fn(async () => true),
+            onPublishLead: vi.fn(async () => true),
+            onSaveSlot: vi.fn(async () => true),
+            onDeleteSlot: vi.fn(async () => true),
+            onGenerateSlots: vi.fn(async () => true),
+            onLinkActivation: vi.fn(async () => true),
+            onUnlinkActivation: vi.fn(async () => true),
+          }}
+          tenantProposals={{
+            proposals: [],
+            isLoading: false,
+            error: '',
+            loadError: '',
+            onRetry: vi.fn(),
+            onReview: vi.fn(async () => true),
+            onSaveNotes: vi.fn(async () => true),
+            onDelete: vi.fn(async () => true),
+          }}
+          tenantParticipations={{
+            participations: [],
+            isLoading: false,
+            error: '',
+            loadError: '',
+            onRetry: vi.fn(),
+            onReview: vi.fn(async () => true),
+            onSaveNotes: vi.fn(async () => true),
+            onSaveCorrection: vi.fn(async () => true),
+            onDelete: vi.fn(async () => true),
+          }}
           filters={{
             searchQuery: '',
             setSearchQuery: vi.fn(),
@@ -120,6 +161,8 @@ describe('DashboardPage — eo_tenant assigned_events filtering (P1-21b)', () =>
             setActivePriority: vi.fn(),
             activeMonth: 'Semua',
             setActiveMonth: vi.fn(),
+            visibleCategories: [],
+            visibleMonths: [],
           }}
           view={{ viewMode: 'table', setViewMode: vi.fn() }}
           handlers={{
@@ -165,6 +208,7 @@ describe('DashboardPage — eo_tenant assigned_events filtering (P1-21b)', () =>
             setShowDraftHistory: vi.fn(),
             showThemeModal: false,
             setShowThemeModal: vi.fn(),
+            openConfirm: vi.fn(async () => true),
           }}
           modalData={{
             editingEvent: null,
@@ -187,7 +231,6 @@ describe('DashboardPage — eo_tenant assigned_events filtering (P1-21b)', () =>
             setShowRegDetail: vi.fn(),
             selectedRegistration: null,
             setSelectedRegistration: vi.fn(),
-            refreshRegistrations: vi.fn(),
           }}
           siteSettings={{
             instagramPosts: [],

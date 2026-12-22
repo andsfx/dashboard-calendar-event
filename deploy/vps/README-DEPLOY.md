@@ -181,7 +181,7 @@ docker compose exec -T postgres psql -U metmal -d metmal -c "select 1"  # cek hi
 docker compose exec -e DATABASE_URL="postgres://metmal:PASSWORD@postgres:5432/metmal" \
   api node scripts/migrate/seed-vps.mjs --apply
 ```
-Verifikasi cepat: `curl -s localhost/api/v1/events | head`.
+Verifikasi cepat: `curl -s http://127.0.0.1:8080/api/v1/events | head` (nginx bind ke loopback :8080; lihat catatan di atas).
 
 ### 6b. Akun admin — ✅ SUDAH DIJALANKAN (2026-09-08: 4 akun berfungsi login)
 Riwayat langkah (ulangi hanya untuk akun baru / reset password). **Password
@@ -231,8 +231,9 @@ curl -s https://metmal.metmalcommunityspace.web.id/api/v1/events | head -c 200  
 curl -s https://metmal.metmalcommunityspace.web.id/events/<id> | grep -o 'og:title[^>]*'
 docker compose ps                                    # postgres + api healthy
 ```
-Catatan: `/healthz` TIDAK diproxy nginx (jatuh ke SPA fallback → HTML 200).
-Healthcheck nyata: healthcheck container (`/api/v1/events`) atau
+Catatan: `/healthz` diproxy nginx (`location = /healthz` → `api:3001`, lihat
+`nginx.conf`) dan membalas JSON `{ success, data: { status, db } }`.
+Healthcheck container juga memakai endpoint itu; statusnya bisa dicek dengan
 `docker inspect --format '{{.State.Health.Status}}' metmal-api`.
 
 ## Estimasi RAM (target: shared box ~1.0Gi available)
@@ -247,6 +248,36 @@ Healthcheck nyata: healthcheck container (`/api/v1/events`) atau
 Target VM-2-245 memiliki sisa ~1.0Gi — stack ini muat, tetapi TIDAK ada ruang
 untuk beban tambahan. Pantau dengan `docker stats`, dan jangan tambah service
 berat di box ini.
+
+## Migrasi database sebelum update API
+
+### Wajib untuk deploy ini
+
+Login memakai tabel `refresh_sessions`; bila migrasi
+`2026-12-22-refresh-sessions.sql` belum dijalankan, `POST /auth/login` gagal 500
+(fail-closed). Migrasi ini hanya `CREATE TABLE/INDEX IF NOT EXISTS` sehingga
+aman dijalankan ulang, tetapi tetap jalankan **sebelum** recreate `api`:
+
+```bash
+cd /opt/metmal
+docker compose -f deploy/vps/docker-compose.yml exec -T postgres \
+  psql -U metmal -d metmal < server/migrations/2026-12-22-refresh-sessions.sql
+docker compose -f deploy/vps/docker-compose.yml up -d --force-recreate api
+```
+
+### Tertunda — butuh prasyarat data manual
+
+Jangan jalankan keduanya sebagai langkah buta dalam deploy ini:
+
+- `server/migrations/2026-12-20-registrations-dedupe-unique.sql` — **belum
+  siap**. Produksi per 2026-12-20 punya 2 grup duplikat
+  (`karerinagallery14@gmail.com`/`081328828688` ×3 dan
+  `deramartatiani3925@gmail.com`/`085888019019` ×2) yang harus diekspor/digabung
+  admin **dulu**; `CREATE UNIQUE INDEX` akan abort bila duplikat masih ada.
+- `server/migrations/2026-12-20-schema-parity-and-survey-fks.sql` — objek
+  indeks/trigger di produksi sudah ada (no-op), tetapi pemasangan FK survey →
+  events mensyaratkan pemeriksaan/pembersihan baris yatim setelah diekspor.
+  Jangan anggap migrasi ini otomatis aman begitu saja tanpa cek data yatim.
 
 ## Operasional sehari-hari
 

@@ -54,14 +54,15 @@ function declaredNames(src: string): Set<string> {
   const declared = new Set<string>();
   // import { A, B } from '...'
   for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from/g)) {
-    for (const raw of m[1].split(',')) {
+    for (const raw of (m[1] ?? '').split(',')) {
       const name = raw.trim().split(/\s+as\s+/).pop()?.trim();
       if (name) declared.add(name);
     }
   }
   // export const X / export function X / const X =
   for (const m of src.matchAll(/(?:export\s+)?(?:const|function|let)\s+([A-Za-z_$][\w$]*)/g)) {
-    declared.add(m[1]);
+    const name = m[1];
+    if (name) declared.add(name);
   }
   return declared;
 }

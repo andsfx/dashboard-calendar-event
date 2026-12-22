@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildOriginMatcher } from '../corsOrigin.js';
+import { buildOriginMatcher, corsOptions, mutationOriginGuard } from '../corsOrigin.js';
 
 // Whitelist produksi 2026-10-16 (lihat deploy/vps/README-DEPLOY.md §3).
 const PROD = [
@@ -66,5 +66,120 @@ describe('buildOriginMatcher — tanpa konfigurasi', () => {
     expect(blank('https://www.metmalcommunityspace.web.id')).toBe(false);
     // Tanpa Origin tetap lolos supaya nginx/curl/healthcheck tidak ikut kena.
     expect(empty(undefined)).toBe(true);
+  });
+});
+
+// ─── corsOptions: tidak pernah ACAO '*' saat credentials ──────────────
+describe('corsOptions', () => {
+  const allowed = buildOriginMatcher(PROD);
+
+  it('meloloskan origin allowlist (dipantulkan, bukan *)', () => {
+    let result;
+    corsOptions(allowed).origin('https://www.metmalcommunityspace.web.id', (err, value) => {
+      result = { err, value };
+    });
+    expect(result.err).toBeNull();
+    expect(result.value).toBe(true);
+  });
+
+  it('origin asing → error 403, bukan ACAO *', () => {
+    let result;
+    corsOptions(allowed).origin('https://evil.example.com', (err, value) => {
+      result = { err, value };
+    });
+    expect(result.err).toBeInstanceOf(Error);
+    expect(result.err.status).toBe(403);
+    expect(result.value).toBeFalsy();
+  });
+
+  it('credentials true dan tidak memakai origin "*" statis', () => {
+    expect(corsOptions(allowed).credentials).toBe(true);
+    expect(corsOptions(allowed).origin).not.toBe('*');
+  });
+});
+
+// ─── mutationOriginGuard: Origin/Referer wajib cocok untuk MUTASI ──────
+describe('mutationOriginGuard', () => {
+  const guard = mutationOriginGuard(buildOriginMatcher(PROD));
+
+  function run(method, headers) {
+    const req = { method, headers };
+    const res = {
+      statusCode: 200,
+      body: null,
+      status(code) { this.statusCode = code; return this; },
+      json(payload) { this.body = payload; return this; },
+    };
+    let nextCalled = false;
+    guard(req, res, () => { nextCalled = true; });
+    return { nextCalled, status: res.statusCode, body: res.body };
+  }
+
+  it('POST dengan Origin allowlist → lanjut', () => {
+    const out = run('POST', { origin: 'https://www.metmalcommunityspace.web.id' });
+    expect(out.nextCalled).toBe(true);
+    expect(out.status).toBe(200);
+  });
+
+  it('POST dengan Origin pola Vercel yang cocok → lanjut', () => {
+    const out = run('POST', { origin: 'https://metmal-community-h2ba13egn-andy-safiis-projects.vercel.app' });
+    expect(out.nextCalled).toBe(true);
+  });
+
+  it('POST dengan Origin asing → 403 tanpa lanjut', () => {
+    const out = run('POST', { origin: 'https://evil.example.com' });
+    expect(out.nextCalled).toBe(false);
+    expect(out.status).toBe(403);
+    expect(out.body.success).toBe(false);
+  });
+
+  it('POST dengan Origin "null" → 403 (sandbox/file:// bukan origin allowlist)', () => {
+    const out = run('POST', { origin: 'null' });
+    expect(out.nextCalled).toBe(false);
+    expect(out.status).toBe(403);
+  });
+
+  it('Origin tidak ada + Referer asing → 403', () => {
+    const out = run('POST', { referer: 'https://evil.example.com/halaman' });
+    expect(out.nextCalled).toBe(false);
+    expect(out.status).toBe(403);
+  });
+
+  it('Origin tidak ada + Referer allowlist → lanjut', () => {
+    const out = run('POST', { referer: 'https://www.metmalcommunityspace.web.id/dashboard' });
+    expect(out.nextCalled).toBe(true);
+  });
+
+  it('Origin tidak ada + Referer tidak bisa diparse → 403', () => {
+    const out = run('POST', { referer: 'bukan url' });
+    expect(out.nextCalled).toBe(false);
+    expect(out.status).toBe(403);
+  });
+
+  it('tanpa Origin dan Referer (curl, healthcheck) → lanjut', () => {
+    expect(run('POST', {}).nextCalled).toBe(true);
+    expect(run('POST', {}).status).toBe(200);
+  });
+
+  it('Origin menang atas Referer: Origin asing + Referer allowlist → 403', () => {
+    const out = run('POST', {
+      origin: 'https://evil.example.com',
+      referer: 'https://www.metmalcommunityspace.web.id/x',
+    });
+    expect(out.nextCalled).toBe(false);
+    expect(out.status).toBe(403);
+  });
+
+  it('request GET tidak diperiksa (hanya mutasi)', () => {
+    const out = run('GET', { origin: 'https://evil.example.com' });
+    expect(out.nextCalled).toBe(true);
+  });
+
+  it('PUT/PATCH/DELETE juga diperiksa', () => {
+    for (const method of ['PUT', 'PATCH', 'DELETE']) {
+      const out = run(method, { origin: 'https://evil.example.com' });
+      expect(out.nextCalled, method).toBe(false);
+      expect(out.status, method).toBe(403);
+    }
   });
 });

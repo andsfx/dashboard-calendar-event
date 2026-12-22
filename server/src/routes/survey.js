@@ -14,8 +14,9 @@
  *   GET  /stats                 SURVEY_READ_ROLES — analitik menyeluruh
  *   GET  /export?event_id       SURVEY_EXPORT_ROLES (tanpa demo) — CSV UTF-8
  *
- * SURVEY_READ_ROLES = staff + viewer + eo_tenant + demo; demo menerima PII
- * tersamar, dan `eo_tenant` hanya event di `users.assigned_events`
+ * SURVEY_READ_ROLES = staff + viewer + eo_tenant + demo; `demo` DAN `eo_tenant`
+ * menerima PII tersamar (EO eksternal tidak boleh membaca identitas/devices
+ * responden), dan `eo_tenant` hanya event di `users.assigned_events`
  * (canAccessSurveyEvent → 403 untuk event lain). SURVEY_EXPORT_ROLES =
  * staff + viewer (tanpa demo dan tanpa eo_tenant).
  *
@@ -82,8 +83,16 @@ function validateSubmission(body) {
 }
 
 /**
- * Samarkan identitas responden — untuk role `demo`. Data rating/komentar tetap
- * utuh (itulah yang didemokan), hanya orangnya yang tidak bisa diidentifikasi.
+ * Role yang boleh melihat PII responden mentah hanya staff (superadmin/admin).
+ * `demo` dan `eo_tenant` menerima versi tersamar.
+ */
+function shouldMaskSurveyPii(role) {
+  return role === DEMO_ROLE || role === 'eo_tenant';
+}
+
+/**
+ * Samarkan identitas responden — untuk role `demo` dan `eo_tenant`. Data
+ * rating/komentar tetap utuh, hanya orangnya yang tidak bisa diidentifikasi.
  * Metadata perangkat ikut dikosongkan: `ip_address` + `user_agent` +
  * `device_fingerprint` bersama-sama cukup untuk melacak satu perangkat fisik.
  * @param {object} row
@@ -340,10 +349,10 @@ router.get('/responses', requireRole(SURVEY_READ_ROLES), async (req, res, next) 
       ),
     ]);
 
-    const isDemo = req.auth?.user?.role === DEMO_ROLE;
+    const maskPii = shouldMaskSurveyPii(req.auth?.user?.role);
     return res.json({
       success: true,
-      data: isDemo
+      data: maskPii
         ? rows.map(maskResponsePii)
         : rows,
       total: countRows[0]?.total || 0,
@@ -514,7 +523,7 @@ router.get('/stats', requireRole(SURVEY_READ_ROLES), async (req, res, next) => {
       ? Math.round(((a.nps_promoters - a.nps_detractors) / a.nps_base) * 100)
       : null;
 
-    const isDemo = req.auth?.user?.role === DEMO_ROLE;
+    const maskPii = shouldMaskSurveyPii(req.auth?.user?.role);
     return res.json({
       success: true,
       data: {
@@ -525,8 +534,8 @@ router.get('/stats', requireRole(SURVEY_READ_ROLES), async (req, res, next) => {
         mall_avg: mallAvg,
         eo_avg: eoAvg,
         nps_score: npsScore,
-        // Demo: dua puluh respons terakhir memuat nama + email responden.
-        recent: isDemo
+        // Demo/eo_tenant: dua puluh respons terakhir memuat nama + email responden.
+        recent: maskPii
           ? recent.map(r => ({ ...r, respondent_name: maskName(r.respondent_name), respondent_email: maskEmail(r.respondent_email) }))
           : recent,
       },

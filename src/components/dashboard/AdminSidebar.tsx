@@ -214,7 +214,7 @@ export const AdminSidebar = memo(function AdminSidebar({
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-[var(--wf-rail-ink)]">
-              {user?.display_name || 'Pengguna'}
+              {user?.displayName || 'Pengguna'}
             </p>
             <p className="text-[11px] text-[var(--wf-rail-ink-muted)]">
               {user ? ROLE_DISPLAY_NAMES[user.role] : 'Pengguna'}

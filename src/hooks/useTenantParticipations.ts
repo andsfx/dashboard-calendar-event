@@ -36,7 +36,13 @@ export function useTenantParticipations(enabled: boolean) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setParticipations([]);
+      setError('');
+      setLoadError('');
+      setIsLoading(false);
+      return;
+    }
     void reload();
   }, [enabled, reload]);
 

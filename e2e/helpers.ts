@@ -75,8 +75,11 @@ export const MOCK_SURVEY_V3 = {
   kenaikan_sales: '10% - 30%',
   feedback_teks: 'Event bagus, ramai pengunjung',
   tenant_id: 'tnt_001',
-  pic_name: 'Budi Santoso',
-  pic_phone: '081234567890',
+  // PII dikosongkan: /tenant/results-list mem-strip PIC/email/telepon
+  // (TenantSurveyPii → stripSurveyPii di server). Fixture yang lebih "kaya"
+  // dari produksi menyembunyikan UI yang salah menampilkan PII.
+  pic_name: '',
+  pic_phone: '',
 };
 
 export const MOCK_ANALYTICS = [
@@ -288,6 +291,10 @@ export async function mockAuth(page: Page, role: 'superadmin' | 'admin' | 'viewe
     display_name: role,
     role,
     is_active: true,
+    // /auth/me selalu mengirim ini (server/src/auth.js publicUser). Untuk
+    // eo_tenant, DashboardPage memfilter event dengan `new Set(assigned_events)`
+    // — tanpa field ini daftar event kosong dan filter penugasan tak teruji.
+    assigned_events: ['evt_test123'],
   };
 
   await page.route('**/api/v1/auth/me', async (route) => {

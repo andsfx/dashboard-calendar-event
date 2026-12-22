@@ -71,6 +71,32 @@ describe('rest — sesi kedaluwarsa', () => {
   });
 });
 
+describe('rest — envelope sukses', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('apiGet mengembalikan field data dari envelope { success, data }', async () => {
+    fetchMock.mockResolvedValueOnce(mockResponse({ success: true, data: [{ id: 'evt_1' }] }, { ok: true, status: 200 }));
+    await expect(apiGet('/events')).resolves.toEqual([{ id: 'evt_1' }]);
+  });
+
+  it('apiGet tanpa `data` mengembalikan body apa adanya (/auth/me bergantung pada ini)', async () => {
+    fetchMock.mockResolvedValueOnce(mockResponse({ success: true, user: { id: 'u1' } }, { ok: true, status: 200 }));
+    await expect(apiGet('/auth/me')).resolves.toEqual({ success: true, user: { id: 'u1' } });
+  });
+
+  it('apiPost mengembalikan body flat apa adanya (tanpa unwrap)', async () => {
+    fetchMock.mockResolvedValueOnce(mockResponse({ success: true, id: 'd1' }, { ok: true, status: 200 }));
+    await expect(apiPost('/admin/createDraft', { action: 'createDraft' })).resolves.toEqual({ success: true, id: 'd1' });
+  });
+});
+
 describe('rest — envelope error HTTP 200', () => {
   beforeEach(() => {
     fetchMock.mockReset();

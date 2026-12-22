@@ -35,7 +35,13 @@ export function useTenantEventProposals(enabled: boolean) {
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setProposals([]);
+      setError('');
+      setLoadError('');
+      setIsLoading(false);
+      return;
+    }
     void reload();
   }, [enabled, reload]);
 

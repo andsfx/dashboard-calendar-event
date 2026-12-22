@@ -49,6 +49,7 @@ function makeDeps(overrides: Partial<DraftHandlersDeps> = {}): DraftHandlersDeps
     deleteDraft: vi.fn().mockResolvedValue(true),
     publishDraft: vi.fn().mockResolvedValue(true),
     restoreDraft: vi.fn().mockResolvedValue(true),
+    getMutationError: vi.fn(() => null),
     confirm: vi.fn().mockResolvedValue(false),
     refreshEvents: vi.fn(),
     ...overrides,

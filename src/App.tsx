@@ -6,7 +6,6 @@ import { ToastContainer } from './components/ui/ToastContainer';
 import type { SectionNavItem } from './components/ui/SectionNav';
 import type { DashboardPageAuth, DashboardPageEvents, DashboardPageDrafts, DashboardPageExhibitions, DashboardPageTenantProposals, DashboardPageTenantParticipations, DashboardPageFilters, DashboardPageView, DashboardPageHandlers, DashboardPageModalState, DashboardPageModalData, DashboardPageRegistrations, DashboardPageSiteSettings } from './components/dashboard/DashboardPage';
 import { getAllowedDashboardPaths, getDefaultDashboardPath, getDefaultAppPath } from './components/dashboard/dashboardNavigation';
-import { DashboardShell } from './components/dashboard/DashboardShell';
 import { deriveCommunityStats } from './components/community/communityStats';
 import { useEvents } from './hooks/useEvents';
 import { useDraftEvents } from './hooks/useDraftEvents';
@@ -22,6 +21,7 @@ import { ViewMode } from './types';
 import mallLogo from './assets/brand/LOGOMETMAL2016-01.svg';
 
 const DashboardPage = lazy(() => import('./components/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const DashboardShell = lazy(() => import('./components/dashboard/DashboardShell').then(m => ({ default: m.DashboardShell })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 // `EventDetailModal` dipakai halaman PUBLIK (`/`, `/events`). Modulnya
 // mengimpor `ModalWrapper` (shadcn `Dialog`) secara statis, jadi `lazy()` saja
@@ -268,6 +268,13 @@ export default function App() {
     canViewRegistrations: permissions.canViewRegistrations,
     dashboardPath,
     isDashboardRoute: location.pathname.startsWith('/dashboard'),
+    // Formulir survei anonim tanpa header publik: jangan prefetch konten
+    // publik (instagram/hero/album/area) di sana.
+    prefetchPublic: !(
+      location.pathname.startsWith('/survey/') ||
+      location.pathname === '/tenant-survey' ||
+      location.pathname.startsWith('/tenant-survey/')
+    ),
     confirm: confirmDialog.confirm,
     draftError,
   });
@@ -403,6 +410,8 @@ export default function App() {
             albums={landingAlbums}
             areas={eventAreas}
             isLoading={isLoading}
+            error={error}
+            onRetry={() => { void refreshEvents(); }}
             stats={communityStats}
           />
           <PublicEventDetailModal
@@ -640,6 +649,7 @@ export default function App() {
             <DashboardSkeleton isAdmin />
           ) : isAdmin ? (<>
             <DashboardPage
+              key={auth.user?.id ?? 'guest'}
               isAdmin={isAdmin}
               isLoading={isLoading}
               permissions={permissions}

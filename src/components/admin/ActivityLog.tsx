@@ -3,51 +3,11 @@ import {
   Activity, Loader2,
   Plus, Pencil, Trash2, LogIn, LogOut, Mail, Settings, AlertCircle,
 } from 'lucide-react';
-import { apiGet } from '../../lib/rest';
+import { fetchActivityLogs, type ActivityLogEntry } from '../../utils/api/activityLogApi';
 import { Button } from '../shadcn/button';
 import { Label } from '../shadcn/label';
 import { NativeSelect } from '../shadcn/native-select';
 import { Input } from '../shadcn/input';
-
-/** Baris mentah dari GET /activity-log (kontrak server snake_case). */
-interface ActivityLogRow {
-  id: number;
-  user_id: string | null;
-  user_email: string;
-  action: string;
-  resource_type: string | null;
-  resource_id: string | null;
-  details: Record<string, unknown> | null;
-  ip_address: string;
-  created_at: string;
-}
-
-/** Model klien: boundary lokal, snake_case tidak bocor ke JSX. */
-interface LogEntry {
-  id: number;
-  userId: string | null;
-  userEmail: string;
-  action: string;
-  resourceType: string | null;
-  resourceId: string | null;
-  details: Record<string, unknown> | null;
-  ipAddress: string;
-  createdAt: string;
-}
-
-function rowToLogEntry(row: ActivityLogRow): LogEntry {
-  return {
-    id: row.id,
-    userId: row.user_id,
-    userEmail: row.user_email,
-    action: row.action,
-    resourceType: row.resource_type,
-    resourceId: row.resource_id,
-    details: row.details,
-    ipAddress: row.ip_address,
-    createdAt: row.created_at,
-  };
-}
 
 const ACTION_ICONS: Record<string, React.ReactNode> = {
   create: <Plus className="h-3 w-3 text-[var(--wf-live)]" />,
@@ -89,7 +49,7 @@ const DETAIL_LABELS: Record<string, string> = {
 };
 
 export function ActivityLog() {
-  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [logs, setLogs] = useState<ActivityLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [total, setTotal] = useState(0);
@@ -106,17 +66,16 @@ export function ActivityLog() {
     setLoading(true);
     setError('');
     try {
-      // GET /api/v1/activity-log → data: { logs, total, page, limit } (staff).
-      const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-      if (filterAction) params.set('action_type', filterAction);
-      if (filterResource) params.set('resource_type', filterResource);
-      // Batas hari dalam zona Asia/Jakarta (+07:00), bukan UTC — created_at
-      // adalah TIMESTAMPTZ dan pengguna membaca waktu lokal.
-      if (dateFrom) params.set('from', dateFrom + 'T00:00:00+07:00');
-      if (dateTo) params.set('to', dateTo + 'T23:59:59+07:00');
-      const data = await apiGet<{ logs: ActivityLogRow[]; total: number }>(`/activity-log?${params}`);
+      const data = await fetchActivityLogs({
+        page,
+        limit,
+        actionType: filterAction || undefined,
+        resourceType: filterResource || undefined,
+        fromDate: dateFrom || undefined,
+        toDate: dateTo || undefined,
+      });
       if (cancelledRef.current) return;
-      setLogs((data.logs || []).map(rowToLogEntry));
+      setLogs(data.logs);
       setTotal(data.total);
     } catch (err) {
       // Jangan biarkan daftar kosong menyamar sebagai "tidak ada aktivitas".

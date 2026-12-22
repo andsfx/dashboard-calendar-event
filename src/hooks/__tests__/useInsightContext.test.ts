@@ -77,7 +77,7 @@ describe('useInsightContext — gate prefetch (regresi 429 prefetch global)', ()
   });
 
   it('enabled berubah false→true: mem-fetch tepat sekali saat panel dibuka', async () => {
-    const { result, rerender } = renderHook(
+    const { rerender } = renderHook(
       ({ enabled }) => useInsightContext({ surveys: true, enabled }),
       { initialProps: { enabled: false } },
     );

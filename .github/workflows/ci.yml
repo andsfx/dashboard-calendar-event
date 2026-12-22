@@ -54,7 +54,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          # 22 = major terendah yang memenuhi engines dependency SPA: cn@0.5.2
+          # mensyaratkan node >=22 (lihat package-lock). Backend produksi tetap
+          # node:20-alpine (deploy/vps/docker-compose.yml); job ini hanya build + tes SPA.
+          node-version: '22'
           cache: npm
 
       - name: Install (clean)
@@ -62,6 +65,11 @@ jobs:
 
       - name: Typecheck (SPA)
         run: npx tsc --noEmit
+
+      # tsconfig.json mengecualikan file tes; ini mengeceknya terpisah supaya
+      # error tipe di tes tidak hanya ketahuan saat vitest jalan.
+      - name: Typecheck (tests)
+        run: npm run typecheck:tests
 
       # `--maxWorkers=2`: mode verifikasi repo ini (mengurangi kontensi worker
       # antar-tes berbasis timer/debounce). Bukan penyebab flake tenant picker di

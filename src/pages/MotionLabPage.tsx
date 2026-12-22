@@ -3,6 +3,7 @@ import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { useMotionLabDemos } from '../components/motion-lab/useMotionLabDemos';
 import { usePageMeta } from '../utils/pageMeta';
 import heroFallback from '../assets/landing/hero-fallback.webp';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/shadcn/table';
 
 interface MotionLabPageProps {
   isDark: boolean;
@@ -78,29 +79,29 @@ export function MotionLabPage({ isDark, onToggleDark }: MotionLabPageProps) {
               perilaku yang diharapkan.
             </p>
 
-            <div className="mt-8 overflow-x-auto">
-              <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--wf-rule-strong)] ">
-                    <th scope="col" className="py-3 pr-4 font-semibold">Demo</th>
-                    <th scope="col" className="py-3 pr-4 font-semibold">Plugin</th>
-                    <th scope="col" className="py-3 pr-4 font-semibold">Tujuan gerak</th>
-                    <th scope="col" className="py-3 font-semibold">Risiko</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="mt-8">
+              <Table tableLabel="Perbandingan mekanisme gerak GSAP" className="min-w-[44rem] border-collapse text-left text-sm">
+                <TableHeader>
+                  <TableRow className="border-b border-[var(--wf-rule-strong)] hover:bg-transparent">
+                    <TableHead scope="col" className="h-auto py-3 pr-4 font-semibold">Demo</TableHead>
+                    <TableHead scope="col" className="h-auto py-3 pr-4 font-semibold">Plugin</TableHead>
+                    <TableHead scope="col" className="h-auto py-3 pr-4 font-semibold">Tujuan gerak</TableHead>
+                    <TableHead scope="col" className="h-auto py-3 font-semibold">Risiko</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {BENCH.map((row) => (
-                    <tr key={row.id} className="border-b border-[var(--wf-rule)] align-top ">
-                      <th scope="row" className="py-3 pr-4 font-semibold whitespace-nowrap">
+                    <TableRow key={row.id} className="border-b border-[var(--wf-rule)] align-top hover:bg-transparent">
+                      <TableHead scope="row" className="h-auto py-3 pr-4 font-semibold whitespace-nowrap">
                         {row.id}. {row.title}
-                      </th>
-                      <td className="py-3 pr-4 font-mono text-xs text-[var(--wf-ink-muted)]">{row.plugin}</td>
-                      <td className="py-3 pr-4">{row.purpose}</td>
-                      <td className="py-3">{row.risk}</td>
-                    </tr>
+                      </TableHead>
+                      <TableCell className="py-3 pr-4 font-mono text-xs text-[var(--wf-ink-muted)]">{row.plugin}</TableCell>
+                      <TableCell className="py-3 pr-4">{row.purpose}</TableCell>
+                      <TableCell className="py-3">{row.risk}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </section>

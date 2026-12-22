@@ -134,7 +134,7 @@ describe('EventsLandingPage — struktur kartu agenda', () => {
       // Kartu di grup ini berada setelah judul areanya.
       const firstCard = group.querySelector('h4');
       expect(firstCard).not.toBeNull();
-      expect(headings[0]?.compareDocumentPosition(firstCard as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect((headings[0]?.compareDocumentPosition(firstCard as HTMLElement) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
 
     // Level di bawah h4 tidak dipakai sama sekali di section ini.

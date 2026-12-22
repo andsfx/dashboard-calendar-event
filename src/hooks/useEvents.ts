@@ -50,6 +50,9 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
   // dari request yang lebih baru atau mutasi optimistik yang sedang berjalan.
   const requestEpochRef = useRef(0);
   const inFlightMutationsRef = useRef(0);
+  // Nomor mutasi per-id: rollback hanya boleh terjadi bila tidak ada mutasi
+  // lebih baru untuk baris yang sama (mencegah snapshot lama menimpa hasil baru).
+  const mutationSeqRef = useRef<Map<string, number>>(new Map());
 
   /**
    * Permukaan error tunggal untuk kegagalan muat/mutasi. `lastError.message`
@@ -135,7 +138,9 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       setError('Gagal memuat data event. Periksa koneksi, lalu coba lagi.');
       setNeedsRefresh(true);
     } finally {
-      if (!opts?.silent && epoch === requestEpochRef.current) setIsLoading(false);
+      // Refresh awal yang tersusul refresh silent (visibility/poll) tetap harus
+      // menutup skeleton — epoch sama berarti ini request terbaru yang selesai.
+      if (epoch === requestEpochRef.current) setIsLoading(false);
     }
   }, [includeHidden, enabled]);
 
@@ -289,6 +294,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       : normalizedEvent;
     inFlightMutationsRef.current += 1;
     requestEpochRef.current += 1;
+    const seq = (mutationSeqRef.current.get(ev.id) ?? 0) + 1;
+    mutationSeqRef.current.set(ev.id, seq);
     setEvents(prev => prev.map(e => e.id === ev.id ? optimisticEvent : e));
     try {
       if (ev.id) {
@@ -297,7 +304,7 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       return true;
     } catch (err) {
       reportError(err, 'Error updating event:');
-      if (prevEvent) setEvents(prev => prev.map(e => e.id === ev.id ? prevEvent : e));
+      if (prevEvent && mutationSeqRef.current.get(ev.id) === seq) setEvents(prev => prev.map(e => e.id === ev.id ? prevEvent : e));
       return false;
     } finally {
       inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
@@ -316,6 +323,8 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       : getStatus(ev.dateStr, ev.jam || '', ev.dateEnd, ev.dayTimeSlots);
     inFlightMutationsRef.current += 1;
     requestEpochRef.current += 1;
+    const seq = (mutationSeqRef.current.get(ev.id) ?? 0) + 1;
+    mutationSeqRef.current.set(ev.id, seq);
     setEvents(prev => prev.map(e => e.id === ev.id ? { ...e, status: nextStatus } : e));
     try {
       if (ev.id) {
@@ -324,7 +333,7 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       return true;
     } catch (err) {
       reportError(err, 'Error setting event visibility:');
-      if (prevEvent) setEvents(prev => prev.map(e => e.id === ev.id ? prevEvent : e));
+      if (prevEvent && mutationSeqRef.current.get(ev.id) === seq) setEvents(prev => prev.map(e => e.id === ev.id ? prevEvent : e));
       return false;
     } finally {
       inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);

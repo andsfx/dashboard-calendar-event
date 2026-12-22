@@ -53,7 +53,7 @@ describe('useRegistrationHandlers — manual Draft from registration', () => {
       supportNeeds: ['promotion', 'tenant_collaboration', 'sponsor_connection'],
     })));
 
-    const draft = setEditingDraft.mock.calls[0][0];
+    const draft = setEditingDraft.mock.calls[0]?.[0];
     expect(draft).toEqual(expect.objectContaining({
       id: '',
       acara: 'Komunitas Musik',
@@ -83,7 +83,7 @@ describe('useRegistrationHandlers — manual Draft from registration', () => {
 
     act(() => result.current.handleCreateEventFromRegistration(makeRegistration()));
 
-    const draft = setEditingDraft.mock.calls[0][0];
+    const draft = setEditingDraft.mock.calls[0]?.[0];
     expect(draft).toEqual(expect.objectContaining({
       lokasi: '',
       organizationId: 'reg-17',

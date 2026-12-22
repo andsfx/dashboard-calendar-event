@@ -159,9 +159,13 @@ describe('updateDraft — flag lifecycle bukan bagian payload', () => {
     const update = dbState.queries.find(({ sql }) => String(sql).startsWith('UPDATE'));
     expect(update).toBeTruthy();
     // Hanya progress yang masuk SET; empat flag no-op tidak ditulis.
-    expect(update.sql).toContain('progress = $1');
+    // Guard `published IS NOT TRUE` di WHERE sah (draft terbit tidak bisa
+    // diubah), jadi yang diperiksa hanya klausa SET.
+    const setClause = update.sql.split(/\sWHERE\s/)[0];
+    expect(setClause).toContain('progress = $1');
+    expect(update.sql).toContain('AND published IS NOT TRUE');
     for (const column of LIFECYCLE) {
-      expect(update.sql, column).not.toContain(column);
+      expect(setClause, column).not.toContain(column);
     }
     expect(update.params).toEqual(['confirm', 'drf_1']);
   });

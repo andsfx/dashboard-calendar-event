@@ -1,5 +1,5 @@
 import { useState, useEffect, CSSProperties } from 'react';
-import { Clock, MapPin, CalendarDays, ArrowRight } from 'lucide-react';
+import { Clock, MapPin, CalendarDays, ArrowRight, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EventItem, PhotoAlbum } from '../../types';
 import { CATEGORY_COLORS, FALLBACK_CATEGORY_COLOR, STATUS_LABEL } from '../../utils/eventUtils';
@@ -94,6 +94,31 @@ interface Props {
   albums: PhotoAlbum[];
   onDetail?: (ev: EventItem) => void;
   isLoading?: boolean;
+  /** Pesan galat fetch jadwal; bila terisi, section merender status error, bukan "belum ada event". */
+  error?: string | null;
+  onRetry?: () => void;
+}
+
+function ErrorEvents({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div role="alert" className="mt-8 flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-card)] px-6 py-12 text-center">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 dark:bg-red-900/30">
+        <CalendarDays className="h-7 w-7 text-red-600 dark:text-red-400" aria-hidden="true" />
+      </div>
+      <p className="mt-4 text-base font-semibold text-[var(--wf-ink-muted)]">Gagal memuat jadwal</p>
+      <p className="mt-2 max-w-xs text-sm leading-6 text-[var(--wf-ink-muted)]">{message}</p>
+      {onRetry && (
+        <Button
+          type="button"
+          onClick={onRetry}
+          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring h-auto"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          Coba lagi
+        </Button>
+      )}
+    </div>
+  );
 }
 
 function UpcomingEventsSkeleton() {
@@ -203,7 +228,7 @@ function companionThumbnailKey(event: EventItem, albums: PhotoAlbum[]) {
     albums.find(album => album.eventId === event.id)?.coverPhotoUrl || '',
   ]);
 }
-export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = false }: Props) {
+export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = false, error = null, onRetry }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [failedPosters, setFailedPosters] = useState<string[]>([]);
 
@@ -226,7 +251,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
           <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--wf-ink-muted)]">
             Intip beragam kegiatan komunitas, hiburan, sampai olahraga pagi yang segera berlangsung. Acaramu juga bisa tampil di jadwal ini.
           </p>
-          <EmptyEvents />
+          {error ? <ErrorEvents message={error} onRetry={onRetry} /> : <EmptyEvents />}
         </div>
       </section>
     );

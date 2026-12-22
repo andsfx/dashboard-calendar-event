@@ -41,9 +41,13 @@ export function useTenantSurveys(
   // Epoch request: polling/visibility refresh yang lebih baru menang, respons
   // lama dibuang agar tidak menimpa data terbaru.
   const requestEpochRef = useRef(0);
+  // Mutasi yang sedang berjalan: refresh silent ditunda agar tidak menimpa
+  // optimistic/baru-saja-baris dengan daftar lama.
+  const inFlightMutationsRef = useRef(0);
 
   // ─── Fetch surveys ─────────────────────────────────────────────
   const refreshSurveys = useCallback(async (opts?: { silent?: boolean }) => {
+    if (opts?.silent && inFlightMutationsRef.current > 0) return;
     requestEpochRef.current += 1;
     const epoch = requestEpochRef.current;
     if (!opts?.silent) setIsLoading(true);
@@ -52,7 +56,7 @@ export function useTenantSurveys(
       const data = publicMode
         ? await fetchPublicTenantSurveyResults(eventId)
         : await fetchTenantSurveys(eventId);
-      if (epoch !== requestEpochRef.current) return;
+      if (epoch !== requestEpochRef.current || (opts?.silent && inFlightMutationsRef.current > 0)) return;
       setSurveys(data);
     } catch (err) {
       if (epoch !== requestEpochRef.current) return;
@@ -63,7 +67,7 @@ export function useTenantSurveys(
           : 'Gagal memuat survei tenant.',
       );
     } finally {
-      if (!opts?.silent && epoch === requestEpochRef.current) setIsLoading(false);
+      if (epoch === requestEpochRef.current) setIsLoading(false);
     }
   }, [eventId, publicMode]);
 
@@ -93,43 +97,55 @@ export function useTenantSurveys(
   }, [refreshSurveys, publicMode]);
 
   // ─── CRUD operations ──────────────────────────────────────────
+  // Setiap mutasi mematikan in-flight refresh (epoch) dan menahan polling
+  // sampai selesai, supaya respons fetch lama tidak menimpa hasil mutasi.
+  const runMutation = useCallback(async <T>(mutate: () => Promise<T>): Promise<T> => {
+    requestEpochRef.current += 1;
+    inFlightMutationsRef.current += 1;
+    try {
+      return await mutate();
+    } finally {
+      inFlightMutationsRef.current = Math.max(0, inFlightMutationsRef.current - 1);
+    }
+  }, []);
+
   const createSurvey = useCallback(async (formData: TenantSurveyFormData): Promise<TenantEventSurvey> => {
-    const survey = await createTenantSurvey(formData);
+    const survey = await runMutation(() => createTenantSurvey(formData));
     setSurveys(prev => [survey, ...prev]);
     return survey;
-  }, []);
+  }, [runMutation]);
 
   const editSurvey = useCallback(async (
     id: string,
     updates: Partial<TenantSurveyFormData> & { status?: TenantEventSurvey['status'] },
   ): Promise<TenantEventSurvey> => {
-    const updated = await updateTenantSurvey(id, updates);
+    const updated = await runMutation(() => updateTenantSurvey(id, updates));
     setSurveys(prev => prev.map(s => s.id === id ? updated : s));
     return updated;
-  }, []);
+  }, [runMutation]);
 
   const submit = useCallback(async (id: string): Promise<TenantEventSurvey> => {
-    const submitted = await submitTenantSurvey(id);
+    const submitted = await runMutation(() => submitTenantSurvey(id));
     setSurveys(prev => prev.map(s => s.id === id ? submitted : s));
     return submitted;
-  }, []);
+  }, [runMutation]);
 
   const review = useCallback(async (id: string, reviewNotes = ''): Promise<TenantEventSurvey> => {
-    const reviewed = await reviewTenantSurvey(id, reviewNotes);
+    const reviewed = await runMutation(() => reviewTenantSurvey(id, reviewNotes));
     setSurveys(prev => prev.map(s => s.id === id ? reviewed : s));
     return reviewed;
-  }, []);
+  }, [runMutation]);
 
   const reopen = useCallback(async (id: string): Promise<TenantEventSurvey> => {
-    const reopened = await reopenTenantSurvey(id);
+    const reopened = await runMutation(() => reopenTenantSurvey(id));
     setSurveys(prev => prev.map(s => s.id === id ? reopened : s));
     return reopened;
-  }, []);
+  }, [runMutation]);
 
   const remove = useCallback(async (id: string): Promise<void> => {
-    await deleteTenantSurvey(id);
+    await runMutation(() => deleteTenantSurvey(id));
     setSurveys(prev => prev.filter(s => s.id !== id));
-  }, []);
+  }, [runMutation]);
 
   return {
     surveys,
@@ -175,7 +191,7 @@ export function useTenantSurveyAnalytics(eventId?: string | null, opts?: { enabl
       console.error('Fetch tenant analytics error:', err);
       setError('Gagal memuat analitik tenant.');
     } finally {
-      if (!opts?.silent && epoch === requestEpochRef.current) setIsLoading(false);
+      if (epoch === requestEpochRef.current) setIsLoading(false);
     }
   }, [eventId, enabled]);
 
@@ -221,20 +237,24 @@ export function useTenantSurveyMonthlyTrend(
   const [trend, setTrend] = useState<TenantSurveyMonthlyTrend[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const epochRef = useRef(0);
 
   const refreshTrend = useCallback(async () => {
+    const epoch = ++epochRef.current;
     setIsLoading(true);
     setError(null);
     try {
       const data = publicMode
         ? await fetchPublicTenantSurveyMonthlyTrend(eventId ?? undefined)
         : await fetchTenantSurveyMonthlyTrend(eventId ?? undefined);
+      if (epoch !== epochRef.current) return;
       setTrend(data);
     } catch (err) {
+      if (epoch !== epochRef.current) return;
       console.error('Fetch monthly trend error:', err);
       setError('Gagal memuat tren bulanan.');
     } finally {
-      setIsLoading(false);
+      if (epoch === epochRef.current) setIsLoading(false);
     }
   }, [eventId, publicMode]);
 
@@ -254,22 +274,28 @@ export function useTenantSurveyDuplicate(eventId: string | null, tenantUserId: s
   const [duplicate, setDuplicate] = useState<DuplicateCheckResult>({ alreadySubmitted: false });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const epochRef = useRef(0);
 
   const checkDuplicate = useCallback(async () => {
+    const epoch = ++epochRef.current;
     if (!eventId || !tenantUserId) {
       setDuplicate({ alreadySubmitted: false });
+      setError(null);
+      setIsLoading(false);
       return;
     }
     setIsLoading(true);
     setError(null);
     try {
       const result = await checkTenantSurveyDuplicate(eventId, tenantUserId);
+      if (epoch !== epochRef.current) return;
       setDuplicate(result);
     } catch (err) {
+      if (epoch !== epochRef.current) return;
       console.error('Duplicate check error:', err);
       setError('Gagal memeriksa status survei.');
     } finally {
-      setIsLoading(false);
+      if (epoch === epochRef.current) setIsLoading(false);
     }
   }, [eventId, tenantUserId]);
 

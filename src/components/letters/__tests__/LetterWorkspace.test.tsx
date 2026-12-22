@@ -147,7 +147,7 @@ describe('LetterWorkspace — opens directly', () => {
     await waitFor(() => expect(screen.getByText('Terbit')).toBeInTheDocument());
     const stored = loadPairs();
     expect(stored).toHaveLength(1);
-    expect(stored[0].publishedIds).toEqual({ ske: 'srv-ske', sik: 'srv-sik' });
+    expect(stored[0]!.publishedIds).toEqual({ ske: 'srv-ske', sik: 'srv-sik' });
   });
 
   it('Bagikan nonaktif sebelum terbit dan aktif sesudahnya', async () => {
@@ -255,7 +255,7 @@ describe('LetterWorkspace — autosave & riwayat lokal', () => {
     const result = importBackup(json, []);
     expect(result.added).toBe(1);
     expect(result.skipped).toBe(0);
-    expect(result.merged[0].id).toBe('pair_1');
+    expect(result.merged[0]!.id).toBe('pair_1');
   });
 });
 

@@ -23,6 +23,7 @@ import { validateAction } from '../lib/schemas.js';
 import { isAiEnabled, generateInsightNarrative } from '../lib/ai.js';
 import { mapPgInputError } from '../lib/pgErrors.js';
 import { toTextArray, toJsonb } from '../lib/pgValues.js';
+
 import { enforceRateLimit } from '../lib/rateLimit.js';
 import { safeDate } from '../lib/eventWindow.js';
 import { areaConflictPredicate, isIsoDateString } from '../lib/areaConflict.js';
@@ -657,12 +658,20 @@ async function switchAction(action, req) {
     case 'restoreDraft': {
       if (!body.id) return { success: false, error: 'Draft belum terpilih. Pilih dulu draftnya lalu ulangi aksinya.' };
       // Guard di WHERE: draft yang sudah terbit tidak boleh dipulihkan menjadi
-      // draft biasa — riwayat terbit harus tetap utuh.
+      // draft biasa — riwayat terbit harus tetap utuh. `IS NOT TRUE` tahan NULL
+      // (flag legacy nullable), sama seperti deleteDraft.
       const { rowCount } = await db.query(
-        `UPDATE draft_events SET progress = 'draft', deleted = false, deleted_at = NULL WHERE id = $1 AND published = false`,
+        `UPDATE draft_events SET progress = 'draft', deleted = false, deleted_at = NULL WHERE id = $1 AND published IS NOT TRUE`,
         [body.id],
       );
-      if (!rowCount) return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
+      if (!rowCount) {
+        const { rows: current } = await db.query(
+          'SELECT published FROM draft_events WHERE id = $1 LIMIT 1',
+          [body.id],
+        );
+        if (current[0]?.published) return { status: 400, error: 'Draft ini sudah diterbitkan — riwayat terbit tidak bisa dipulihkan menjadi draft biasa.' };
+        return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
+      }
       logActivity(auth.user, 'restore_draft', 'draft', body.id, null, req);
       return { success: true };
     }
@@ -748,8 +757,21 @@ async function switchAction(action, req) {
       }
       if (sets.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
       values.push(body.id);
-      const { rowCount } = await db.query(`UPDATE draft_events SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
-      if (!rowCount) return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
+      // Guard ATOMIK yang sama dengan deleteDraft: draft yang sudah terbit
+      // adalah riwayat — datanya tidak boleh berubah, termasuk balapan dengan
+      // publishDraft yang menang di antara SELECT lifecycle dan UPDATE ini.
+      const { rowCount } = await db.query(
+        `UPDATE draft_events SET ${sets.join(', ')} WHERE id = $${values.length} AND published IS NOT TRUE`,
+        values,
+      );
+      if (!rowCount) {
+        const { rows: current } = await db.query(
+          'SELECT published FROM draft_events WHERE id = $1 LIMIT 1',
+          [body.id],
+        );
+        if (current[0]?.published) return { status: 400, error: 'Draft ini sudah diterbitkan — riwayat terbit tidak bisa diubah lagi.' };
+        return { status: 400, error: 'Draft ini tidak ada atau sudah dihapus. Muat ulang daftar draft.' };
+      }
       // Hanya kolom yang benar-benar masuk SET — flag lifecycle no-op dari SPA
       // lama tidak ikut tercatat sebagai "perubahan".
       logActivity(auth.user, 'update_draft', 'draft', body.id, {
@@ -820,11 +842,20 @@ async function switchAction(action, req) {
 
     case 'setAlbumCover': {
       if (!body.id) return { success: false, error: 'Album belum terpilih. Pilih dulu albumnya lalu ulangi aksinya.' };
+      // A-005: baca cover lama sebelum ditimpa, hapus dari R2 setelah DB sukses.
+      const { rows: oldCoverRows } = await db.query(
+        'SELECT cover_photo_url FROM photo_albums WHERE id = $1',
+        [body.id],
+      );
+      const oldCover = oldCoverRows[0]?.cover_photo_url || '';
       const coverRes = await db.query(
         'UPDATE photo_albums SET cover_photo_url = $1 WHERE id = $2',
         [body.coverPhotoUrl || '', body.id],
       );
       if (coverRes?.rowCount === 0) return { status: 404, error: 'Album ini tidak ada atau sudah dihapus. Muat ulang daftar album.' };
+      if (oldCover && oldCover !== body.coverPhotoUrl) {
+        try { await deleteR2File(oldCover); } catch (e) { console.error('[setAlbumCover] R2 delete gagal:', oldCover, e.message); }
+      }
       logActivity(auth.user, 'set_album_cover', 'album', body.id, { coverPhotoUrl: body.coverPhotoUrl }, req);
       return { success: true };
     }
@@ -970,6 +1001,16 @@ async function switchAction(action, req) {
     case 'updateEventArea': {
       if (!body.id) return { success: false, error: 'Area belum terpilih. Pilih dulu areanya lalu ulangi aksinya.' };
       const data = body.data || {};
+      // A-005: cover lama dibaca sebelum update; file R2-nya dihapus best-effort
+      // setelah commit bila cover diganti.
+      let oldAreaCover = '';
+      if ('cover_photo_url' in data) {
+        const { rows: oldAreaRows } = await db.query(
+          'SELECT cover_photo_url FROM event_areas WHERE id = $1',
+          [body.id],
+        );
+        oldAreaCover = oldAreaRows[0]?.cover_photo_url || '';
+      }
       const sets = [];
       const values = [];
       for (const key of Object.keys(data)) {
@@ -980,6 +1021,9 @@ async function switchAction(action, req) {
       if (sets.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
       values.push(body.id);
       await db.query(`UPDATE event_areas SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
+      if (oldAreaCover && oldAreaCover !== data.cover_photo_url) {
+        try { await deleteR2File(oldAreaCover); } catch (e) { console.error('[updateEventArea] R2 delete gagal:', oldAreaCover, e.message); }
+      }
       logActivity(auth.user, 'update_event_area', 'event_area', body.id, { fields: Object.keys(data) }, req);
       return { success: true };
     }
@@ -1276,6 +1320,16 @@ async function switchAction(action, req) {
     case 'updateNewsArticle': {
       if (!body.id) return { success: false, error: 'Artikel belum terpilih. Pilih dulu artikelnya lalu ulangi aksinya.' };
       const data = body.data || {};
+      // A-005: cover lama dibaca sebelum update; file R2-nya dihapus best-effort
+      // setelah commit bila cover diganti.
+      let oldNewsCover = '';
+      if ('cover_image_url' in data) {
+        const { rows: oldNewsRows } = await db.query(
+          'SELECT cover_image_url FROM news_articles WHERE id = $1',
+          [body.id],
+        );
+        oldNewsCover = oldNewsRows[0]?.cover_image_url || '';
+      }
       const sets = [];
       const values = [];
       for (const key of Object.keys(data)) {
@@ -1297,6 +1351,9 @@ async function switchAction(action, req) {
       values.push(body.id);
       const updRes = await db.query(`UPDATE news_articles SET ${sets.join(', ')} WHERE id = $${values.length}`, values);
       if (updRes?.rowCount === 0) return { status: 404, error: 'Artikel ini tidak ada atau sudah dihapus. Muat ulang daftar berita.' };
+      if (oldNewsCover && oldNewsCover !== data.cover_image_url) {
+        try { await deleteR2File(oldNewsCover); } catch (e) { console.error('[updateNewsArticle] R2 delete gagal:', oldNewsCover, e.message); }
+      }
       logActivity(auth.user, 'update_news', 'news', body.id, { fields: Object.keys(data) }, req);
       return { success: true };
     }

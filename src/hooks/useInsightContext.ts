@@ -53,9 +53,19 @@ export function useInsightContext({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!enabled || (!surveys && !exhibitionLeads && !tenantProposals && !tenantParticipations)) return;
+    if (!enabled || (!surveys && !exhibitionLeads && !tenantProposals && !tenantParticipations)) {
+      // Panel ditutup / izin dicabut: jangan tinggalkan baris lama atau pesan
+      // error basi untuk sesi berikutnya.
+      setSurveyRows([]);
+      setLeadRows([]);
+      setProposalRows([]);
+      setParticipationRows([]);
+      setError(null);
+      return;
+    }
     let cancelled = false;
     const failures: string[] = [];
+    setError(null);
 
     const fail = (source: string, err: unknown) => {
       if (cancelled) return;

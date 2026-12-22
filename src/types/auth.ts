@@ -3,14 +3,14 @@ export type UserRole = 'superadmin' | 'admin' | 'demo' | 'viewer' | 'eo_tenant' 
 export interface AuthUser {
   id: string;
   email: string;
-  display_name: string;
+  displayName: string;
   role: UserRole;
   /**
    * ID event yang ditugaskan ke akun `eo_tenant` (dari `/auth/me`).
    * Dipakai untuk membatasi daftar event per-event di dashboard; akun staf
    * tidak memakai field ini. Tidak ada = tidak ada penugasan.
    */
-  assigned_events?: string[];
+  assignedEvents?: string[];
 }
 
 export interface AuthState {

@@ -14,6 +14,12 @@ export type SiteSettingsHandlersDeps = {
    * pengunjung landing tidak boleh menerima toast error pengaturan admin.
    */
   showLoadErrors?: boolean;
+  /**
+   * Muat prefetch publik (instagram/hero/album/area). Matikan di rute formulir
+   * survei anonim (`/survey/:eventId`, `/tenant-survey*`) supaya responden tidak
+   * menarik empat request konten publik yang tidak dipakai formulir.
+   */
+  prefetch?: boolean;
 };
 
 export interface SiteSettingsHandlersResult {
@@ -84,7 +90,7 @@ function cacheHeroUrl(url: string): void {
   }
 }
 export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSettingsHandlersResult {
-  const { showToast, logout, showLoadErrors = false } = deps;
+  const { showToast, logout, showLoadErrors = false, prefetch = true } = deps;
   // Satu kegagalan muat = satu toast. Tiga pemanggilan (instagram, hero, album)
   // gagal bersamaan biasanya karena akar yang sama (server/jaringan), jadi
   // dilaporkan sekali, bukan tiga toast berderet.
@@ -118,6 +124,11 @@ export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSet
   }, [reportLoadError]);
 
   useEffect(() => {
+    // Latch error di-reset tiap efek berjalan (remount/retry) agar kegagalan
+    // sebelumnya tidak membungkam laporan kegagalan berikutnya.
+    loadErrorReportedRef.current = false;
+    setLoadError(null);
+    if (!prefetch) return;
     fetchSiteSettings<string[]>('instagram_posts').then(posts => {
       if (posts && Array.isArray(posts)) setInstagramPosts(posts);
     }).catch(() => {
@@ -144,7 +155,7 @@ export function useSiteSettingsHandlers(deps: SiteSettingsHandlersDeps): SiteSet
       reportLoadError();
     });
     refreshEventAreas();
-  }, [refreshEventAreas, reportLoadError]);
+  }, [prefetch, refreshEventAreas, reportLoadError]);
 
   const handleSaveInstagramPosts = useCallback(async (posts: string[]) => {
     try {

@@ -5,6 +5,7 @@ import { buildLetterPdf } from '../../components/pdf/buildLetterPdf';
 import { extractPdfStrings, extractPdfText } from '../../test/pdfText';
 
 const LETTER: LetterRequestItem = {
+  tanggalSurat: '2026-09-01',
   nomorSurat: '001/MMB/MKT.MC/IX/2026',
   namaEO: 'Komunitas Fotografi Bekasi',
   penanggungJawab: 'Budi Santoso',

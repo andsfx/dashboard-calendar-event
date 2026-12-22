@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { AuthUser, AuthState, LoginResult } from '../types/auth';
 import { apiGet, apiPost, setUnauthorizedHandler, ApiError } from '../lib/rest';
+import { mapAuthUser, type AuthUserRow } from '../utils/api/authMapper';
 import { clearLetterStudioStorage } from '../lib/letterStudio/persistence';
 /**
  * useAuth — manages authentication state (Opsi B: REST + cookie HttpOnly).
@@ -19,18 +20,18 @@ const DEV_AUTO_LOGIN_ROLE = (import.meta.env.VITE_DEV_AUTO_LOGIN_ROLE || 'supera
 const devUser = (): AuthUser => ({
   id: 'dev-auto-login',
   email: 'dev@localhost',
-  display_name: `Dev ${DEV_AUTO_LOGIN_ROLE}`,
+  displayName: `Dev ${DEV_AUTO_LOGIN_ROLE}`,
   role: DEV_AUTO_LOGIN_ROLE,
 });
 
 interface AuthMeResponse {
   success: boolean;
-  user: AuthUser | null;
+  user: AuthUserRow | null;
 }
 
 interface AuthLoginResponse {
   success: boolean;
-  user?: AuthUser | null;
+  user?: AuthUserRow | null;
   error?: string;
 }
 
@@ -50,12 +51,14 @@ export function useAuth() {
     let cancelled = false;
 
     async function checkSession() {
+      setSessionError(null);
       try {
         const data = await apiGet<AuthMeResponse>('/auth/me');
         if (cancelled) return;
 
         // REST /auth/me: user aktif atau null (tanpa session legacy).
-        setUser(data.user || null);
+        setUser(data.user ? mapAuthUser(data.user) : null);
+        setSessionError(null);
       } catch (err) {
         if (!cancelled) {
           // 401 = sesi dicabut → data surat lokal ikut hilang. Gangguan jaringan
@@ -67,6 +70,8 @@ export function useAuth() {
           // bahwa yang bermasalah adalah server/koneksi.
           if (!(err instanceof ApiError && err.code === '401')) {
             setSessionError(err instanceof Error ? err.message : 'Sesi tidak bisa diperiksa.');
+          } else {
+            setSessionError(null);
           }
         }
       } finally {
@@ -93,6 +98,7 @@ export function useAuth() {
     setUnauthorizedHandler(() => {
       clearLetterStudioStorage();
       setUser(null);
+      setSessionError(null);
       setIsLoading(false);
     });
     return () => setUnauthorizedHandler(null);
@@ -105,11 +111,13 @@ export function useAuth() {
       return { ok: true };
     }
 
+    setSessionError(null);
     try {
       const data = await apiPost<AuthLoginResponse>('/auth/login', { email, password });
 
       if (data.success && data.user) {
-        setUser(data.user);
+        setUser(mapAuthUser(data.user));
+        setSessionError(null);
         return { ok: true };
       }
 
@@ -146,6 +154,7 @@ export function useAuth() {
     } finally {
       clearLetterStudioStorage();
       setUser(null);
+      setSessionError(null);
     }
   }, []);
 

@@ -15,7 +15,10 @@ vi.mock('../../utils/domainApi', () => ({
 }));
 
 import { useDraftEvents } from '../useDraftEvents';
-import { fetchDraftEvents, createDraftEvent, updateDraftEvent } from '../../utils/domainApi';
+import {
+  fetchDraftEvents, createDraftEvent, updateDraftEvent,
+  deleteDraftEvent, publishDraftEvent, restoreDraftEvent,
+} from '../../utils/domainApi';
 
 const BASE_DRAFT: DraftEventItem = {
   id: 'temp-d1',
@@ -101,5 +104,84 @@ describe('useDraftEvents — P1-20 polling & mutation guard', () => {
       await result.current.refreshDrafts({ silent: true });
     });
     expect(result.current.mutationError).toBe('Gagal update');
+  });
+});
+
+describe('useDraftEvents — lifecycle draft & derivasi daftar', () => {
+  const CONFIRM_DRAFT: DraftEventItem = { ...BASE_DRAFT, id: 'd-confirm', progress: 'confirm' };
+  const PLAIN_DRAFT: DraftEventItem = { ...BASE_DRAFT, id: 'd-plain', progress: 'draft' };
+  const PUBLISHED_DRAFT: DraftEventItem = { ...BASE_DRAFT, id: 'd-pub', progress: 'confirm', published: true, publishedAt: '2026-10-01T00:00:00Z' };
+  const DELETED_DRAFT: DraftEventItem = { ...BASE_DRAFT, id: 'd-del', progress: 'cancel', deleted: true, deletedAt: '2026-10-02T00:00:00Z' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchDraftEvents).mockResolvedValue([CONFIRM_DRAFT, PLAIN_DRAFT, PUBLISHED_DRAFT, DELETED_DRAFT]);
+  });
+
+  it('activeDrafts hanya draft belum terbit/terhapus, draftHistory memuat sisanya', async () => {
+    const { result } = renderHook(() => useDraftEvents(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.activeDrafts.map(d => d.id)).toEqual(['d-confirm', 'd-plain']);
+    expect(result.current.draftHistory.map(d => d.id).sort()).toEqual(['d-del', 'd-pub']);
+  });
+
+  it('publishDraft menandai draft terbit dan tidak tersentuh lagi oleh poll silent', async () => {
+    vi.mocked(publishDraftEvent).mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useDraftEvents(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let ok = false;
+    await act(async () => { ok = await result.current.publishDraft('d-confirm'); });
+    expect(ok).toBe(true);
+    expect(publishDraftEvent).toHaveBeenCalledWith('d-confirm');
+    expect(result.current.draftHistory.some(d => d.id === 'd-confirm')).toBe(true);
+    expect(result.current.activeDrafts.some(d => d.id === 'd-confirm')).toBe(false);
+  });
+
+  it('publishDraft menolak draft yang belum siap (progress bukan confirm)', async () => {
+    const { result } = renderHook(() => useDraftEvents(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let ok = true;
+    await act(async () => { ok = await result.current.publishDraft('d-plain'); });
+    expect(ok).toBe(false);
+    expect(publishDraftEvent).not.toHaveBeenCalled();
+  });
+
+  it('deleteDraft optimistis pindah ke Riwayat, rollback + pesan bila API gagal', async () => {
+    vi.mocked(deleteDraftEvent).mockRejectedValueOnce(new Error('Gagal hapus'));
+    const { result } = renderHook(() => useDraftEvents(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let ok = true;
+    await act(async () => { ok = await result.current.deleteDraft('d-plain'); });
+    expect(ok).toBe(false);
+    expect(result.current.mutationError).toBe('Gagal hapus');
+    // Rollback: draft kembali ke antrean aktif.
+    expect(result.current.activeDrafts.some(d => d.id === 'd-plain')).toBe(true);
+  });
+
+  it('restoreDraft menghapus flag terhapus dan mengembalikan ke antrean aktif', async () => {
+    vi.mocked(restoreDraftEvent).mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useDraftEvents(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let ok = false;
+    await act(async () => { ok = await result.current.restoreDraft('d-del'); });
+    expect(ok).toBe(true);
+    expect(restoreDraftEvent).toHaveBeenCalledWith('d-del');
+    expect(result.current.activeDrafts.some(d => d.id === 'd-del')).toBe(true);
+    expect(result.current.draftHistory.some(d => d.id === 'd-del')).toBe(false);
+  });
+
+  it('restoreDraft menolak draft yang sudah terbit', async () => {
+    const { result } = renderHook(() => useDraftEvents(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let ok = true;
+    await act(async () => { ok = await result.current.restoreDraft('d-pub'); });
+    expect(ok).toBe(false);
+    expect(restoreDraftEvent).not.toHaveBeenCalled();
   });
 });

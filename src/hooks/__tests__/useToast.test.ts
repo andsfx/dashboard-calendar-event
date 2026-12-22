@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, act, waitFor } from '@testing-library/react'
+import { renderHook, act } from '@testing-library/react'
 import { useToast } from '../useToast'
 
 describe('useToast', () => {
@@ -34,7 +34,7 @@ describe('useToast', () => {
       result.current.showToast('info', 'Info 1', 'Message 1')
     })
     
-    const firstId = result.current.toasts[0].id
+    const firstId = result.current.toasts[0]?.id
     
     // Wait a bit to ensure different timestamp
     vi.advanceTimersByTime(10)
@@ -44,7 +44,7 @@ describe('useToast', () => {
     })
 
     expect(result.current.toasts).toHaveLength(2)
-    expect(result.current.toasts[1].id).not.toBe(firstId)
+    expect(result.current.toasts[1]?.id).not.toBe(firstId)
   })
 
   it('removes toast by ID', () => {
@@ -54,7 +54,7 @@ describe('useToast', () => {
       result.current.showToast('warning', 'Warning', 'Test warning')
     })
 
-    const toastId = result.current.toasts[0].id
+    const toastId = result.current.toasts[0]!.id
 
     act(() => {
       result.current.removeToast(toastId)

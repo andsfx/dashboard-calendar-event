@@ -107,7 +107,7 @@ describe('EventCrudModal — override bentrok area', () => {
     await submitForm();
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
-    expect(onSave.mock.calls[0][2]).toBe(false);
+    expect(onSave.mock.calls[0]![2]).toBe(false);
   });
 
   it('centang lalu ganti tanggal mengirim overrideAck=false', async () => {
@@ -121,6 +121,6 @@ describe('EventCrudModal — override bentrok area', () => {
     await submitForm();
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
-    expect(onSave.mock.calls[0][2]).toBe(false);
+    expect(onSave.mock.calls[0]![2]).toBe(false);
   });
 });

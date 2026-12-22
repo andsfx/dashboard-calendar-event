@@ -10,7 +10,7 @@
  */
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuthUser } from '../../types/auth';
+import type { AuthUserRow } from '../../utils/api/authMapper';
 
 const restState = vi.hoisted(() => ({
   handler: null as ((info: { method: 'GET' | 'POST'; path: string }) => void) | null,
@@ -36,7 +36,7 @@ vi.mock('../../lib/rest', () => ({
   ApiError: MockApiError,
 }));
 
-const adminUser: AuthUser = {
+const adminUser: AuthUserRow = {
   id: 'u1',
   email: 'admin@metmal.test',
   display_name: 'Admin',
@@ -72,6 +72,7 @@ describe('useAuth — sesi kedaluwarsa', () => {
     const { result, unmount } = renderHook(() => useAuth());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.user?.id).toBe('u1');
+    expect(result.current.user?.displayName).toBe('Admin');
 
     // Handler dipasang setelah mount sesi.
     expect(rest.setUnauthorizedHandler).toHaveBeenCalledWith(expect.any(Function));

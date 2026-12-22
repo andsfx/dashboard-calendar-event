@@ -8,7 +8,41 @@ import { EXHIBITION_ACTION_SCHEMAS } from './exhibitionSchemas.js';
 import { TENANT_PROPOSAL_ACTION_SCHEMAS } from './tenantProposalSchemas.js';
 import { TENANT_PARTICIPATION_ACTION_SCHEMAS, TENANT_PARTICIPATION_OPTION_ACTION_SCHEMAS } from './tenantParticipationSchemas.js';
 
+/**
+ * Tanggal kalender ISO `YYYY-MM-DD` yang benar-benar ada (A-007).
+ * `date_str` di Postgres bertipe TEXT, jadi tanpa guard nilai seperti
+ * '12 Juli 2026' atau '2026-02-31' lolos zod dan rusak saat di-parse
+ * klien/date picker. String kosong/whitespace sengaja dibiarkan lolos
+ * agar field opsional yang dikosongkan tetap bisa disimpan.
+ */
+const isoDateString = z.string().superRefine((value, ctx) => {
+  const v = value.trim();
+  if (v === '') return;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) {
+    ctx.addIssue({ code: 'custom', message: 'Isi tanggal dengan format YYYY-MM-DD, mis. 2026-07-12.' });
+    return;
+  }
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day) {
+    ctx.addIssue({ code: 'custom', message: 'Tanggal ini tidak ada di kalender. Periksa bulan dan hari-nya.' });
+  }
+});
+
 const prioritySchema = z.enum(['high', 'medium', 'low']);
+
+/**
+ * Snapshot PDF surat (base64) untuk `createLetter`/`updateLetter`.
+ * Cap 2 MB per dokumen: PDF SKE/SIK normal ± 30 KB, jadi batas ini hanya
+ * menolak payload raksasa yang membengkakkan `generated_letters` dan
+ * respons API. Pesan sengaja berbahasa Indonesia karena tampil ke user.
+ */
+export const LETTER_PDF_BASE64_MAX = 2 * 1024 * 1024;
+const letterPdfBase64Schema = z
+  .string()
+  .max(LETTER_PDF_BASE64_MAX, 'PDF surat terlalu besar. Maksimal 2 MB per dokumen.')
+  .nullish();
 const eventModelSchema = z.enum(['', 'free', 'bayar', 'support']);
 const eventTypeSchema = z.enum(['single', 'multi_day', 'recurring']);
 const dayTimeSlotSchema = z.object({ date: z.string(), jam: z.string() });
@@ -26,8 +60,8 @@ const eventAreaSpaceTypeSchema = z.enum(['indoor', 'outdoor'], {
 }).nullable().optional();
 
 const createEventDataSchema = z.object({
-  date_str: z.string().min(1),
-  date_end: z.string().nullable().optional(),
+  date_str: isoDateString.refine((v) => v.trim() !== '', 'Tanggal event belum diisi. Isi dulu ya.'),
+  date_end: isoDateString.nullable().optional(),
   day: z.string().optional().default(''),
   tanggal: z.string().optional().default(''),
   jam: z.string().optional().default(''),
@@ -63,8 +97,8 @@ const createEventDataSchema = z.object({
  * routes/admin.js tetap penjaga terakhir.
  */
 const scalarPatch = {
-  date_str: z.string().optional(),
-  date_end: z.string().nullable().optional(),
+  date_str: isoDateString.optional(),
+  date_end: isoDateString.nullable().optional(),
   day: z.string().optional(),
   tanggal: z.string().optional(),
   jam: z.string().optional(),
@@ -223,7 +257,7 @@ const ACTION_SCHEMAS = {
     eventId: z.string().nullish(),
     draftEventId: z.string().nullish(),
     letterData: z.record(z.string(), z.unknown()),
-    pdfBase64: z.string().max(2_500_000).nullish(),
+    pdfBase64: letterPdfBase64Schema,
     pdfUrl: z.string().nullish(),
     createdBy: z.string().nullish(),
   }),
@@ -234,7 +268,7 @@ const ACTION_SCHEMAS = {
       .object({
         letterData: z.record(z.string(), z.unknown()).optional(),
         pdfUrl: z.string().nullish(),
-        pdfBase64: z.string().max(2_500_000).nullish(),
+        pdfBase64: letterPdfBase64Schema,
         status: z.enum(['active', 'archived', 'deleted']).optional(),
       })
       .refine((u) => Object.keys(u).length > 0, { message: 'Tidak ada isian yang dikirim untuk diubah. Isi minimal satu kolom.' }),

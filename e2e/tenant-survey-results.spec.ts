@@ -4,10 +4,11 @@ import { setupSurveyApiMocks, setupApiMocks, mockAuth, MOCK_SURVEY_V3 } from './
 test.describe('Tenant Survey Results — public + TR', () => {
   test('public guest can open results without login', async ({ page }) => {
     await setupSurveyApiMocks(page);
-    // Events for share list (guest has no auth mock)
-    await page.route('**/rest/v1/events*', async (route) => {
+    // Events for share list (guest has no auth mock). SPA Opsi B memanggil
+    // GET /api/v1/events (bukan jalur Supabase /rest/v1) dengan envelope data.
+    await page.route('**/api/v1/events*', async (route) => {
       await route.fulfill({
-        json: [
+        json: { success: true, data: [
           {
             id: 'evt_test123',
             date_str: '2026-07-15',
@@ -36,7 +37,7 @@ test.describe('Tenant Survey Results — public + TR', () => {
             is_recurring: false,
             poster_url: null,
           },
-        ],
+        ] },
       });
     });
 
@@ -47,10 +48,10 @@ test.describe('Tenant Survey Results — public + TR', () => {
     await expect(page.getByRole('heading', { name: 'Filter' })).toBeVisible();
     // Tabs reorganize content — open Bagikan then Checklist
     await page.getByRole('tab', { name: /Bagikan/i }).click();
-    await expect(page.getByRole('heading', { name: /Bagikan form survey/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Salin link/i }).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: /Bagikan formulir survei/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Salin tautan/i }).first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('button', { name: /^QR$/i }).first()).toBeVisible();
-    await page.getByRole('tab', { name: /Checklist/i }).click();
+    await page.getByRole('tab', { name: /Daftar periksa tenant/i }).click();
     await expect(page.getByRole('heading', { name: /Daftar periksa tenant/i })).toBeVisible();
     await page.getByRole('tab', { name: /Detail/i }).click();
     // Mobile uses cards; desktop uses table cells — match either
