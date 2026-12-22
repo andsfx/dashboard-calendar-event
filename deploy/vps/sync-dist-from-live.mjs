@@ -181,6 +181,11 @@ grep -oE '/assets/[A-Za-z0-9_.-]+' "${REMOTE_DIST}/index.html" | sort -u
   execFileSync('ssh', ['-o', 'BatchMode=yes', SSH, script], { stdio: 'inherit' });
 }
 
+// Staging harus bersih: sisa crawl sebelumnya tidak boleh ikut ter-tar dan
+// ter-upload ke VPS sebagai aset lama.
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
 let crawled;
 try {
   crawled = await crawl();
