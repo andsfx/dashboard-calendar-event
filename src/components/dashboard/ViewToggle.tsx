@@ -45,7 +45,7 @@ export function ViewToggle({ tabs, viewMode, onSelect, className = '' }: ViewTog
     >
       <TabsList aria-label="Pilih tampilan jadwal" className="grid! grid-cols-2 gap-1 h-auto! max-w-full sm:inline-flex! sm:gap-0 sm:h-8!">
         {tabs.map(tab => (
-          <TabsTrigger key={tab.key} value={tab.key} id={`dashboard-tab-${tab.key}`} aria-controls={undefined} className="h-11! min-h-11 sm:h-8!">
+          <TabsTrigger key={tab.key} value={tab.key} id={`dashboard-tab-${tab.key}`} aria-controls={undefined} className="h-11! min-h-11 sm:h-8! data-[state=inactive]:text-[var(--wf-ink-muted)]">
             {tab.icon}
             {tab.label}
           </TabsTrigger>

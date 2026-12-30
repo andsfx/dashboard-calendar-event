@@ -157,6 +157,7 @@ export function DashboardViewsSection(props: Props) {
           showDraft={showInternalDraftFilter}
           showPriority={isAdmin}
           touchTargets
+          compactMobile={isAdmin}
         />
         {/* Topline prototipe: "N event dalam jadwal" + Hapus filter di kiri,
             pemilih tampilan dan unduhan di kanan. */}

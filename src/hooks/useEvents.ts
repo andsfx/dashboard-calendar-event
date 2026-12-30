@@ -76,7 +76,6 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
     requestEpochRef.current += 1;
     const epoch = requestEpochRef.current;
     if (!opts?.silent) setIsLoading(true);
-    setError(null);
     try {
       // Dashboard (includeHidden) memakai channel admin untuk daftar event dan
       // TIDAK menyentuh GET /events publik — dua kanal tetap terpisah.
@@ -87,6 +86,7 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
             fetchThemesAndHolidays(),
           ]);
           if (epoch !== requestEpochRef.current || (opts?.silent && inFlightMutationsRef.current > 0)) return;
+          setError(null);
           setEvents(recalculateStatuses(adminEvents));
           setThemes(meta.themes);
           setHolidays(meta.holidays);
@@ -128,6 +128,7 @@ export function useEvents(options?: { realtime?: boolean; includeHidden?: boolea
       }
       const publicData = await fetchEvents();
       if (epoch !== requestEpochRef.current || (opts?.silent && inFlightMutationsRef.current > 0)) return;
+      setError(null);
       setEvents(recalculateStatuses(publicData.events));
       setThemes(publicData.themes);
       setHolidays(publicData.holidays);

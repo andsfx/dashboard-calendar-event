@@ -1,5 +1,6 @@
-import { useId } from 'react';
-import { Search } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Button } from '../shadcn/button';
+import { ChevronDown, Search } from 'lucide-react';
 import { EventStatus } from '../../types';
 import { Label } from '../shadcn/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '../shadcn/select';
@@ -54,6 +55,7 @@ interface Props {
    * ikut berubah; `sm:min-h-0` mengembalikan tinggi asli di layar lebar.
    */
   touchTargets?: boolean;
+  compactMobile?: boolean;
 }
 
 /**
@@ -74,13 +76,20 @@ export function FilterBar({
   showDraft = true,
   showPriority = true,
   touchTargets = false,
+  compactMobile = false,
 }: Props) {
   const fieldLabel = 'mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-ink-muted)]';
   const touch = touchTargets ? 'min-h-11 sm:min-h-0' : '';
   /* `NativeSelect` memasang `className` pada pembungkusnya, bukan pada
      `<select>`, jadi tinggi target sentuh diturunkan lewat selector anak. */
   const touchNativeSelect = touchTargets ? '[&>select]:min-h-11 sm:[&>select]:min-h-0' : '';
+  const mobileColumns = compactMobile
+    ? 'grid-cols-[repeat(auto-fit,minmax(clamp(45%,9rem,100%),1fr))]'
+    : 'grid-cols-1';
   const filterId = useId();
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const extraCount = [activeCategory, activeMonth, showPriority ? activePriority : 'Semua']
+    .filter(value => value && value !== 'Semua').length;
   const categoryOptions = normalizeOptionKeys(categories ?? []).map(c => ({ value: c, label: c === 'Semua' ? 'Semua kategori' : c }));
   const monthOptions = (months ?? []).map(m => ({ value: m, label: m === 'Semua' ? 'Semua bulan' : m }));
   const priorityOptions = PRIORITY_OPTIONS.map(o => ({ value: o.key, label: o.label }));
@@ -96,8 +105,8 @@ export function FilterBar({
     >
       {/* Toolbar filter: label di atas kontrol, satu baris di layar lebar —
           pola yang sama dengan `toolbar` prototipe Open Design. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <div className="sm:col-span-2 lg:col-span-1">
+      <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${mobileColumns}`}>
+        <div className="col-span-full sm:col-span-2 lg:col-span-1">
           <Label htmlFor={`${filterId}-cari`} className={fieldLabel}>Cari nama event</Label>
           <div className="relative">
             <Search
@@ -132,55 +141,74 @@ export function FilterBar({
           </NativeSelect>
         </div>
 
-        <div>
-          <Label htmlFor={`${filterId}-kategori`} className={fieldLabel}>Kategori</Label>
-          <Select value={activeCategory} onValueChange={onCategoryChange}>
-            <SelectTrigger id={`${filterId}-kategori`} className={`w-full ${touch}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {categoryOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value} className={touch}>{option.label}</SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <Label htmlFor={`${filterId}-bulan`} className={fieldLabel}>Bulan</Label>
-          <Select value={activeMonth} onValueChange={onMonthChange}>
-            <SelectTrigger id={`${filterId}-bulan`} className={`w-full ${touch}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {monthOptions.map(option => (
-                  <SelectItem key={option.value} value={option.value} className={touch}>{option.label}</SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {showPriority && (
+        {compactMobile && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11 self-end px-2 text-xs sm:hidden"
+            aria-expanded={extrasOpen}
+            aria-controls={`${filterId}-tambahan`}
+            onClick={() => setExtrasOpen(open => !open)}
+          >
+            Filter lainnya{extraCount > 0 && ` (${extraCount})`}
+            <ChevronDown aria-hidden="true" className={extrasOpen ? 'rotate-180' : ''} />
+          </Button>
+        )}
+        <div
+          id={`${filterId}-tambahan`}
+          className={compactMobile && !extrasOpen ? 'hidden sm:contents' : 'contents'}
+        >
           <div>
-            <Label htmlFor={`${filterId}-prioritas`} className={fieldLabel}>Prioritas</Label>
-            <Select value={activePriority} onValueChange={onPriorityChange}>
-              <SelectTrigger id={`${filterId}-prioritas`} className={`w-full ${touch}`}>
+            <Label htmlFor={`${filterId}-kategori`} className={fieldLabel}>Kategori</Label>
+            <Select value={activeCategory} onValueChange={onCategoryChange}>
+              <SelectTrigger id={`${filterId}-kategori`} className={`w-full ${touch}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {priorityOptions.map(option => (
+                  {categoryOptions.map(option => (
                     <SelectItem key={option.value} value={option.value} className={touch}>{option.label}</SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
           </div>
-        )}
+
+          <div>
+            <Label htmlFor={`${filterId}-bulan`} className={fieldLabel}>Bulan</Label>
+            <Select value={activeMonth} onValueChange={onMonthChange}>
+              <SelectTrigger id={`${filterId}-bulan`} className={`w-full ${touch}`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {monthOptions.map(option => (
+                    <SelectItem key={option.value} value={option.value} className={touch}>{option.label}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {showPriority && (
+            <div>
+              <Label htmlFor={`${filterId}-prioritas`} className={fieldLabel}>Prioritas</Label>
+              <Select value={activePriority} onValueChange={onPriorityChange}>
+                <SelectTrigger id={`${filterId}-prioritas`} className={`w-full ${touch}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {priorityOptions.map(option => (
+                      <SelectItem key={option.value} value={option.value} className={touch}>{option.label}</SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </div>
       </div>
 
     </search>

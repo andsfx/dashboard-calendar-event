@@ -227,6 +227,8 @@ describe('DashboardPage — eo_tenant assigned_events filtering (P1-21b)', () =>
           registrations={{
             communityRegistrations: [],
             isRegLoading: false,
+            regError: null,
+            onRetry: vi.fn(),
             showRegDetail: false,
             setShowRegDetail: vi.fn(),
             selectedRegistration: null,

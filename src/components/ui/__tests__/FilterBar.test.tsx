@@ -30,6 +30,29 @@ describe('FilterBar', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
   })
 
+  it('membuka filter tambahan lewat keyboard dan mempertahankan pilihan saat ditutup', async () => {
+    const user = userEvent.setup()
+    const props = { ...mockProps, compactMobile: true, searchQuery: 'pentas' }
+    const { rerender } = render(<FilterBar {...props} activeCategory="Festival" activeMonth="Januari" activePriority="high" />)
+    const toggle = screen.getByRole('button', { name: /Filter lainnya.*3/ })
+    const panel = document.getElementById(toggle.getAttribute('aria-controls')!)!
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(panel).not.toContainElement(screen.getByLabelText('Status'))
+    expect(panel).not.toContainElement(screen.getByLabelText('Cari nama event'))
+    toggle.focus()
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(within(panel).getByLabelText('Kategori')).toHaveTextContent('Festival')
+    expect(within(panel).getByLabelText('Bulan')).toHaveTextContent('Januari')
+    expect(within(panel).getByLabelText('Prioritas')).toHaveTextContent('Tinggi')
+    await user.keyboard(' ')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAccessibleName(/Filter lainnya.*3/)
+    rerender(<FilterBar {...props} activePriority="high" showPriority={false} />)
+    expect(toggle).toHaveAccessibleName('Filter lainnya')
+    expect(screen.queryByLabelText('Prioritas')).not.toBeInTheDocument()
+  })
+
   it('offers every status option, with Semua as the unfiltered label', () => {
     render(<FilterBar {...mockProps} />)
     const status = screen.getByLabelText('Status')

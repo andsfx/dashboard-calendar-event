@@ -15,7 +15,8 @@ interface CommandCenterDirectoryProps {
   tenantProposals?: TenantEventProposal[];
   tenantParticipations?: TenantParticipation[];
   draftsError?: string | null;
-  queueErrors?: Partial<Record<'exhibitions' | 'tenantProposals' | 'tenantParticipations', string | null>>;
+  registrationsLoading?: boolean;
+  queueErrors?: Partial<Record<'registrations' | 'exhibitions' | 'tenantProposals' | 'tenantParticipations', string | null>>;
   permissions: Permissions;
 }
 
@@ -39,6 +40,7 @@ export const CommandCenterDirectory = memo(function CommandCenterDirectory({
   tenantProposals,
   tenantParticipations,
   draftsError,
+  registrationsLoading,
   queueErrors,
   permissions,
 }: CommandCenterDirectoryProps) {
@@ -50,6 +52,7 @@ export const CommandCenterDirectory = memo(function CommandCenterDirectory({
     tenantProposals,
     tenantParticipations,
     draftsError,
+    registrationsLoading,
     queueErrors,
     permissions,
   });
@@ -105,7 +108,7 @@ export const CommandCenterDirectory = memo(function CommandCenterDirectory({
                         {card.state ?? card.subtitle}
                       </span>
                     </span>
-                    {card.queue && !card.queue.error && (
+                    {card.queue && !card.queue.error && !card.queue.loading && (
                       <span className="wf-dot wf-dot--queue" aria-hidden />
                     )}
                   </Link>

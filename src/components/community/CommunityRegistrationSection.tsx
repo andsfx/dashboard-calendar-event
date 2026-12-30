@@ -9,6 +9,8 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 interface Props {
   registrations: CommunityRegistration[];
   isLoading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onDetail: (reg: CommunityRegistration) => void;
   /**
    * Draft + event aktif. Dipakai menandai tindak lanjut per registrasi:
@@ -107,7 +109,7 @@ function formatDate(dateStr: string): string {
   return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-export function CommunityRegistrationSection({ registrations, isLoading, onDetail, draftEvents = [], events = [], onCreateDraft, readOnly = false }: Props) {
+export function CommunityRegistrationSection({ registrations, isLoading, error, onRetry, onDetail, draftEvents = [], events = [], onCreateDraft, readOnly = false }: Props) {
   const [activeTab, setActiveTab] = useState<RegistrationStatus | 'all'>('all');
   const [orgTypeFilter, setOrgTypeFilter] = useState<OrganizationType | 'all'>('all');
   /** Pencarian prototipe: nama organisasi/komunitas + nomor kontak. */
@@ -177,7 +179,7 @@ export function CommunityRegistrationSection({ registrations, isLoading, onDetai
             aria-label="Cari pendaftaran"
             className="h-10 w-full sm:max-w-xs"
           />
-          {pendingCount > 0 && (
+          {!error && !isLoading && pendingCount > 0 && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--wf-action)]/10 px-3 py-1.5 text-xs font-semibold text-[var(--wf-action)]">
               <Clock className="h-3.5 w-3.5" />
               {pendingCount} menunggu tinjauan
@@ -230,8 +232,14 @@ export function CommunityRegistrationSection({ registrations, isLoading, onDetai
       </div>
 
       {/* Content */}
-      {isLoading ? (
-        <div className="space-y-3 animate-pulse">
+      {error ? (
+        <div className="ui-dashboard-surface flex flex-wrap items-center justify-center gap-3 p-6">
+          <p role="status" className="text-sm font-semibold text-[var(--wf-ink)]">{error}</p>
+          <Button variant="outline" onClick={onRetry}>Coba lagi</Button>
+        </div>
+      ) : isLoading ? (
+        <div role="status" className="space-y-3 motion-safe:animate-pulse">
+          <p className="text-sm text-[var(--wf-ink-muted)]">Memuat pendaftaran…</p>
           {[...Array(3)].map((_, i) => (
             <div key={i} className="h-16 rounded-xl bg-[var(--wf-board-2)]" />
           ))}

@@ -16,9 +16,10 @@ interface CommandCenterSummaryProps {
   tenantProposals?: TenantEventProposal[];
   tenantParticipations?: TenantParticipation[];
   draftsError?: string | null;
-  queueErrors?: Partial<Record<'exhibitions' | 'tenantProposals' | 'tenantParticipations', string | null>>;
+  registrationsLoading?: boolean;
+  queueErrors?: Partial<Record<'registrations' | 'exhibitions' | 'tenantProposals' | 'tenantParticipations', string | null>>;
   /** Muat ulang per sumber; hanya dipakai baris yang gagal dimuat. */
-  queueRetries?: Partial<Record<'exhibitions' | 'tenantProposals' | 'tenantParticipations', () => void>>;
+  queueRetries?: Partial<Record<'registrations' | 'exhibitions' | 'tenantProposals' | 'tenantParticipations', () => void>>;
   permissions: Permissions;
 }
 
@@ -47,6 +48,7 @@ export const CommandCenterSummary = memo(function CommandCenterSummary({
   tenantProposals,
   tenantParticipations,
   draftsError,
+  registrationsLoading,
   queueErrors,
   queueRetries = {},
   permissions,
@@ -59,6 +61,7 @@ export const CommandCenterSummary = memo(function CommandCenterSummary({
     tenantProposals,
     tenantParticipations,
     draftsError,
+    registrationsLoading,
     queueErrors,
     permissions,
   }).filter(card => card.queue);
@@ -74,7 +77,8 @@ export const CommandCenterSummary = memo(function CommandCenterSummary({
           </span>
         </h2>
         <p className="text-xs text-[var(--wf-ink-muted)]">
-          {queues.some(card => card.queue!.error) ? 'Sebagian sumber belum tersedia' : 'Siap ditindaklanjuti'}
+          {queues.some(card => card.queue!.error) ? 'Sebagian sumber belum tersedia'
+            : queues.some(card => card.queue!.loading) ? 'Memuat antrean…' : 'Siap ditindaklanjuti'}
         </p>
       </div>
 
@@ -82,7 +86,7 @@ export const CommandCenterSummary = memo(function CommandCenterSummary({
         <div className="wf-register">
           {queues.map(card => {
             const retry = card.queue!.error
-              ? queueRetries[card.id as 'exhibitions' | 'tenantProposals' | 'tenantParticipations']
+              ? queueRetries[card.id as keyof typeof queueRetries]
               : undefined;
             if (retry) {
               return (
@@ -95,7 +99,7 @@ export const CommandCenterSummary = memo(function CommandCenterSummary({
                       {card.title}
                     </Link>
                     <span className="block text-xs text-[var(--wf-ink-muted)]">
-                      Antrian gagal dimuat: {card.queue!.error}
+                      {card.id === 'registrations' ? card.queue!.error : `Antrian gagal dimuat: ${card.queue!.error}`}
                     </span>
                   </span>
                   <span className="wf-row__count text-lg font-bold tabular-nums" style={{ color: 'var(--wf-ink-muted)' }}>—</span>
@@ -126,7 +130,7 @@ export const CommandCenterSummary = memo(function CommandCenterSummary({
                   className="wf-row__count text-lg font-bold tabular-nums"
                   style={card.queue!.error ? { color: 'var(--wf-ink-muted)' } : undefined}
                 >
-                  {card.queue!.error ? '—' : card.queue!.count}
+                  {card.queue!.error || card.queue!.loading ? '—' : card.queue!.count}
                 </span>
                 <span className="wf-row__action">
                   <span className="wf-row__action-label">{card.queue!.action}</span>

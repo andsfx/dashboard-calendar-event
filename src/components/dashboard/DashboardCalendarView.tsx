@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, X } from 'lucide-react';
 import type { EventItem, EventStatus, HolidayItem } from '../../types';
 import {
@@ -103,6 +103,44 @@ function sortEvents(events: EventItem[]): EventItem[] {
     if (byDate !== 0) return byDate;
     return a.acara.localeCompare(b.acara);
   });
+}
+
+function MonthScroller({ children }: { children: ReactNode }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+  const [overflow, setOverflow] = useState(false);
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const measure = () => setOverflow(element.scrollWidth > element.clientWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="min-w-0">
+      {overflow && (
+        <p id={hintId} className="mb-2 text-xs text-[var(--wf-ink-muted)]">Geser untuk melihat hari lainnya</p>
+      )}
+      <div
+        ref={viewport}
+        role="region"
+        aria-label="Kalender bulanan"
+        aria-describedby={overflow ? hintId : undefined}
+        tabIndex={overflow ? 0 : undefined}
+        className="ui-focus-ring overflow-x-auto"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function holidayTypeLabel(holiday: HolidayItem) {
+  return holiday.type === 'libur_nasional' ? 'Libur Nasional' : 'Cuti Bersama';
 }
 
 interface Props {
@@ -316,7 +354,7 @@ export function DashboardCalendarView({ events, holidays, onDetail }: Props) {
 
       {/* ── Bulan ─────────────────────────────────────────────── */}
       {mode === 'month' && (
-        <div className="overflow-x-auto">
+        <MonthScroller>
           <div className="min-w-[720px]">
             <div className="grid grid-cols-7 gap-1 border-b border-[var(--wf-rule)] pb-2">
               {WEEKDAY_LABELS.map(label => (
@@ -341,17 +379,24 @@ export function DashboardCalendarView({ events, holidays, onDetail }: Props) {
                         : 'border-[var(--wf-rule)] bg-[var(--wf-board)]'
                     }`}
                   >
-                    <div className="mb-1 flex items-center justify-between">
-                      <span className="flex gap-0.5">
-                        {dayHolidays.some(h => h.type === 'libur_nasional') && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--wf-danger)]" aria-hidden="true" />
-                        )}
-                        {dayHolidays.some(h => h.type === 'cuti_bersama') && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[var(--wf-accent)]" aria-hidden="true" />
-                        )}
-                      </span>
+                    {dayHolidays.length > 0 ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        aria-haspopup="dialog"
+                        aria-label={`${formatLongDate(dayKey)}, ${dayHolidays.map(h => `${holidayTypeLabel(h)}: ${h.name}`).join('; ')}`}
+                        onClick={() => setSelectedDate(dayKey)}
+                        className="ui-focus-ring mb-1 h-auto min-h-11 w-full justify-between gap-1 rounded-sm px-1 text-xs font-semibold text-[var(--wf-ink)]"
+                      >
+                        <span className="flex flex-col items-start underline underline-offset-2">
+                          {dayHolidays.some(h => h.type === 'libur_nasional') && <span>Libur</span>}
+                          {dayHolidays.some(h => h.type === 'cuti_bersama') && <span>Cuti</span>}
+                        </span>
+                        <span className={isToday ? 'text-[var(--wf-accent)]' : undefined}>{day.getDate()}</span>
+                      </Button>
+                    ) : (
                       <span
-                        className={`text-right text-xs font-semibold ${
+                        className={`mb-1 block text-right text-xs font-semibold ${
                           isToday
                             ? 'text-[var(--wf-accent)]'
                             : isOtherMonth
@@ -361,7 +406,7 @@ export function DashboardCalendarView({ events, holidays, onDetail }: Props) {
                       >
                         {day.getDate()}
                       </span>
-                    </div>
+                    )}
                     <div className="space-y-1">
                       {dayEvents.slice(0, 3).map(renderChip)}
                       {dayEvents.length > 3 && (
@@ -380,7 +425,7 @@ export function DashboardCalendarView({ events, holidays, onDetail }: Props) {
               })}
             </div>
           </div>
-        </div>
+        </MonthScroller>
       )}
 
       {/* ── Minggu ────────────────────────────────────────────── */}
@@ -624,7 +669,7 @@ export function DashboardCalendarView({ events, holidays, onDetail }: Props) {
                     >
                       <p className="font-medium text-[var(--wf-ink)]">{holiday.name}</p>
                       <p className="mt-0.5 text-xs text-[var(--wf-ink-muted)]">
-                        {holiday.type === 'libur_nasional' ? 'Libur Nasional' : 'Cuti Bersama'}
+                        {holidayTypeLabel(holiday)}
                         {holiday.description ? ` · ${holiday.description}` : ''}
                       </p>
                     </div>

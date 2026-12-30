@@ -15,6 +15,19 @@ import '@testing-library/jest-dom';
 import { CommunityRegistrationSection } from '../CommunityRegistrationSection';
 import type { CommunityRegistration, DraftEventItem, EventItem } from '../../../types';
 
+it('shows empty only after a successful empty response', () => {
+  const props = { registrations: [], onDetail: vi.fn(), onRetry: vi.fn() };
+  const { rerender } = render(<CommunityRegistrationSection {...props} isLoading />);
+  expect(screen.getByRole('status')).toHaveTextContent('Memuat pendaftaran');
+  rerender(<CommunityRegistrationSection {...props} isLoading={false} error="Pendaftaran belum bisa dimuat" />);
+  expect(screen.getByText('Pendaftaran belum bisa dimuat')).toBeInTheDocument();
+  expect(screen.queryByText('Belum ada pendaftaran')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
+  expect(props.onRetry).toHaveBeenCalledOnce();
+  rerender(<CommunityRegistrationSection {...props} isLoading={false} />);
+  expect(screen.getByText('Belum ada pendaftaran')).toBeInTheDocument();
+});
+
 function makeRegistration(overrides: Partial<CommunityRegistration> = {}): CommunityRegistration {
   return {
     id: 'reg_1',

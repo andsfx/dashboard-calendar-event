@@ -26,6 +26,7 @@ interface DashboardStatsProps {
   attention?: {
     draftCount: number;
     pendingRegistrations: number;
+    registrationsLoading?: boolean;
     /** Pengajuan pameran/aktivasi yang menunggu review manusia. */
     pendingExhibitionLeads: number;
     /** Pengajuan kolaborasi tenant yang menunggu review manusia. */
@@ -95,7 +96,8 @@ export const DashboardStats = memo(function DashboardStats({ stats, compact, att
   const pendingTotal = attention
     ? attention.draftCount + attention.pendingRegistrations + attention.pendingExhibitionLeads + attention.pendingTenantProposals + (attention.pendingTenantParticipations ?? 0)
     : 0;
-  const showQueueTier = Boolean(attention) && (pendingTotal > 0 || hasQueueError);
+  const incomplete = hasQueueError || attention?.registrationsLoading;
+  const showQueueTier = Boolean(attention) && (pendingTotal > 0 || incomplete);
 
   return (
     <div className="wf-status-key">
@@ -104,7 +106,7 @@ export const DashboardStats = memo(function DashboardStats({ stats, compact, att
         <div className="sm:pr-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p className={`font-display font-extrabold leading-none ${hasQueueError ? 'text-3xl text-[var(--wf-ink-muted)]' : 'text-5xl text-[var(--wf-accent)] sm:text-6xl'}`}>
-              {hasQueueError ? '—' : pendingTotal}
+              {incomplete ? '—' : pendingTotal}
             </p>
             <div className="min-w-0">
               <p className="text-sm font-bold text-[var(--wf-ink)]">Perlu tindakan</p>
@@ -112,7 +114,7 @@ export const DashboardStats = memo(function DashboardStats({ stats, compact, att
                 className="text-xs text-[var(--wf-ink-muted)]"
                 title={hasQueueError ? queueErrors.map(source => `${source.label}: ${source.message}`).join(' · ') : undefined}
               >
-                {hasQueueError ? 'Total belum lengkap' : 'Pekerjaan menunggu tindak lanjut'}
+                {hasQueueError ? 'Total belum lengkap' : attention?.registrationsLoading ? 'Memuat antrean…' : 'Pekerjaan menunggu tindak lanjut'}
               </p>
               {hasQueueError && (
                 <span className="mt-1 inline-flex rounded-full bg-[var(--wf-action)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--wf-action)]">

@@ -101,11 +101,13 @@ export const CommandCenterAgenda = memo(function CommandCenterAgenda({
             <span className="mr-2 text-xs font-semibold tabular-nums text-[var(--wf-ink-muted)]">02</span>
             Hari ini di mall
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--wf-ink-muted)]">
-            {hasOngoing
-              ? 'Yang sedang berjalan dan yang berjalan berikutnya.'
-              : 'Tidak ada event yang sedang berlangsung sekarang. Buka Jadwal event untuk melihat agenda berikutnya.'}
-          </p>
+          {!hasError && (
+            <p className="mt-0.5 text-xs text-[var(--wf-ink-muted)]">
+              {hasOngoing
+                ? 'Yang sedang berjalan dan yang berjalan berikutnya.'
+                : 'Tidak ada event yang sedang berlangsung sekarang. Buka Jadwal event untuk melihat agenda berikutnya.'}
+            </p>
+          )}
         </div>
         <Button
           asChild
@@ -120,11 +122,9 @@ export const CommandCenterAgenda = memo(function CommandCenterAgenda({
       </div>
 
       {hasError ? (
-        <p className="wf-agenda__error">
+        <p role="alert" className="wf-agenda__error">
           <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
-          <span>
-            Jadwal event gagal dimuat: {error}. Buka Jadwal event untuk mencoba lagi.
-          </span>
+          <span>Jadwal event gagal dimuat: {error}</span>
         </p>
       ) : (
         <div className={`wf-agenda__columns${hasOngoing ? '' : ' wf-agenda__columns--single'}`}>

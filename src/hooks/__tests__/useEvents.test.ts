@@ -342,6 +342,23 @@ describe('useEvents', () => {
     expect(result.current.error).toBe('Sesi berakhir. Masuk ulang untuk melihat jadwal internal.');
   });
 
+  it('mempertahankan galat jadwal selama polling sampai respons baru berhasil', async () => {
+    vi.mocked(fetchAdminEvents).mockRejectedValueOnce(new ApiError('Gangguan server', '500'));
+    vi.mocked(fetchThemesAndHolidays)
+      .mockResolvedValueOnce({ themes: [], holidays: [] })
+      .mockResolvedValueOnce({ themes: [], holidays: [] });
+    const { result } = renderHook(() => useEvents({ includeHidden: true }));
+    await waitFor(() => expect(result.current.error).toMatch(/belum termuat/));
+
+    let finish!: (events: EventItem[]) => void;
+    vi.mocked(fetchAdminEvents).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.refreshEvents({ silent: true }); });
+    expect(result.current.error).toMatch(/belum termuat/);
+    await act(async () => { finish([]); await pending; });
+    expect(result.current.error).toBeNull();
+  });
+
   it('5xx pada kanal admin TIDAK fallback ke kanal publik', async () => {
     vi.mocked(fetchAdminEvents).mockRejectedValueOnce(
       new ApiError('Terjadi kesalahan server. Coba lagi.', '500'),

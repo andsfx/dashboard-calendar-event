@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { CommunityRegistration, RegistrationStatus, DraftEventItem, ToastMessage } from '../types';
 import { fetchCommunityRegistrations, updateRegistrationStatus } from '../utils/domainApi';
 import { REGISTRATION_SUPPORT_OPTIONS } from '../constants/registrationSupport';
@@ -25,11 +25,12 @@ export type RegistrationHandlersDeps = {
 export interface RegistrationHandlersResult {
   communityRegistrations: CommunityRegistration[];
   isRegLoading: boolean;
+  regError: string | null;
   showRegDetail: boolean;
   setShowRegDetail: (v: boolean) => void;
   selectedRegistration: CommunityRegistration | null;
   setSelectedRegistration: (v: CommunityRegistration | null) => void;
-  refreshRegistrations: (showError?: boolean) => Promise<void>;
+  refreshRegistrations: () => Promise<void>;
   handleRegDetail: (reg: CommunityRegistration) => void;
   handleUpdateRegStatus: (id: string, status: RegistrationStatus, adminNote: string) => Promise<boolean>;
   handleCreateEventFromRegistration: (registration: CommunityRegistration) => void;
@@ -39,29 +40,28 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
   const { showToast, canViewRegistrations, dashboardPath, isDashboardRoute, setEditingDraft, setShowDraftModal } = deps;
 
   const [communityRegistrations, setCommunityRegistrations] = useState<CommunityRegistration[]>([]);
-  const [isRegLoading, setIsRegLoading] = useState(false);
+  const [loadState, setLoadState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const requestId = useRef(0);
   const [showRegDetail, setShowRegDetail] = useState(false);
   const [selectedRegistration, setSelectedRegistration] = useState<CommunityRegistration | null>(null);
 
-  const refreshRegistrations = useCallback(async (showError = true) => {
-    if (!canViewRegistrations) return;
-    setIsRegLoading(true);
-    try {
-      const regs = await fetchCommunityRegistrations();
-      setCommunityRegistrations(regs);
-      setSelectedRegistration(prev => (prev ? (regs.find((r: CommunityRegistration) => r.id === prev.id) ?? prev) : null));
-    } catch {
-      // Admin-only path (dijaga `isDashboardRoute`). Sebut masalahnya dan
-      // langkah pemulihannya; jangan menyuruh "refresh" tanpa menyebut apa
-      // yang gagal.
-      if (showError) showToast('error', 'Gagal memuat pendaftaran', 'Antrian pendaftaran belum bisa dimuat. Periksa koneksi, lalu buka ulang halaman ini.');
-    } finally {
-      setIsRegLoading(false);
-    }
-  }, [canViewRegistrations, showToast]);
-
   const shouldLoadRegistrations = isDashboardRoute && canViewRegistrations
     && (dashboardPath === '/registrations' || dashboardPath === '/');
+
+  const refreshRegistrations = useCallback(async () => {
+    if (!shouldLoadRegistrations) return;
+    const id = ++requestId.current;
+    setLoadState('loading');
+    try {
+      const regs = await fetchCommunityRegistrations();
+      if (id !== requestId.current) return;
+      setCommunityRegistrations(regs);
+      setSelectedRegistration(prev => (prev ? (regs.find(r => r.id === prev.id) ?? prev) : null));
+      setLoadState('ready');
+    } catch {
+      if (id === requestId.current) setLoadState('error');
+    }
+  }, [shouldLoadRegistrations]);
 
   useEffect(() => {
     // Pusat Komando (`/dashboard`) juga menampilkan antrian pendaftaran
@@ -73,8 +73,8 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
     // bernilai `/`, sehingga tanpa pembeda ini fetch ikut jalan di landing page
     // pengunjung dan kegagalannya memunculkan toast admin di halaman publik.
     if (shouldLoadRegistrations) {
-      refreshRegistrations();
-      return;
+      void refreshRegistrations();
+      return () => { requestId.current += 1; };
     }
     // Role/sesi/route berubah: data pendaftaran (PII) tidak boleh tertinggal
     // untuk role berikutnya di SPA yang sama. Pakai functional update agar
@@ -83,7 +83,8 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
     setCommunityRegistrations(prev => (prev.length === 0 ? prev : []));
     setSelectedRegistration(prev => (prev === null ? prev : null));
     setShowRegDetail(prev => (prev ? false : prev));
-    setIsRegLoading(prev => (prev ? false : prev));
+    setLoadState('idle');
+    return undefined;
   }, [shouldLoadRegistrations, refreshRegistrations]);
 
   const handleRegDetail = useCallback((reg: CommunityRegistration) => {
@@ -162,7 +163,9 @@ export function useRegistrationHandlers(deps: RegistrationHandlersDeps): Registr
   }, [setEditingDraft, setShowDraftModal, showToast]);
 
   return {
-    communityRegistrations, isRegLoading,
+    communityRegistrations,
+    isRegLoading: shouldLoadRegistrations && (loadState === 'idle' || loadState === 'loading'),
+    regError: shouldLoadRegistrations && loadState === 'error' ? 'Pendaftaran belum bisa dimuat' : null,
     showRegDetail, setShowRegDetail,
     selectedRegistration, setSelectedRegistration,
     refreshRegistrations,

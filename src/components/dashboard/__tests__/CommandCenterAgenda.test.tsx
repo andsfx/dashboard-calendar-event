@@ -84,6 +84,18 @@ describe('CommandCenterAgenda: pintu masuk jadwal', () => {
     expect(screen.getByText(/Belum ada event mendatang di jadwal/)).toBeInTheDocument();
   });
 
+  it.each([false, true])('tidak menyimpulkan status agenda saat pemuatan gagal (data lama: %s)', (cached) => {
+    renderAgenda({
+      error: 'Koneksi ke server gagal.',
+      ongoingEvents: cached ? [event('e1', 'Agenda lama', 'Atrium', '2026-10-13', '10:00', 'ongoing')] : [],
+    });
+
+    expect(screen.queryByText(/Tidak ada event yang sedang berlangsung|Yang sedang berjalan/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Belum ada event mendatang|Agenda lama/)).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Jadwal event gagal dimuat: Koneksi ke server gagal.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('..');
+  });
+
   it('menyebut sebab dan langkah pemulihan saat jadwal gagal dimuat', () => {
     renderAgenda({ error: 'Koneksi ke server gagal.' });
 

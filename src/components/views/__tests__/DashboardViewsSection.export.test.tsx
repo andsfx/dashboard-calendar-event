@@ -32,7 +32,7 @@ const EVENTS = [
   ev({ id: 'e2', status: 'ongoing', acara: 'Grand Sale Metropolitan' }),
 ];
 
-function renderSection(canExport: boolean) {
+function renderSection(canExport: boolean, activeMonth = 'Semua', setActiveMonth = vi.fn()) {
   render(
     <MemoryRouter>
       <DashboardViewsSection
@@ -51,8 +51,8 @@ function renderSection(canExport: boolean) {
         setActiveCategory={() => {}}
         activePriority="Semua"
         setActivePriority={() => {}}
-        activeMonth="Semua"
-        setActiveMonth={() => {}}
+        activeMonth={activeMonth}
+        setActiveMonth={setActiveMonth}
         visibleCategories={['Umum']}
         visibleMonths={['September']}
         onDetail={() => {}}
@@ -60,6 +60,14 @@ function renderSection(canExport: boolean) {
     </MemoryRouter>,
   );
 }
+
+it('memungkinkan penghapusan filter bulan ketika Filter lainnya tertutup', () => {
+  const setActiveMonth = vi.fn();
+  renderSection(false, 'September', setActiveMonth);
+  expect(screen.getByRole('button', { name: /Filter lainnya.*1/ })).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(screen.getByRole('button', { name: 'Hapus filter' }));
+  expect(setActiveMonth).toHaveBeenCalledWith('Semua');
+});
 
 describe('DashboardViewsSection — ekspor PDF', () => {
   beforeEach(() => {

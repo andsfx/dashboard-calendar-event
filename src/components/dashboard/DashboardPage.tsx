@@ -199,6 +199,8 @@ export interface DashboardPageModalData {
 export interface DashboardPageRegistrations {
   communityRegistrations: CommunityRegistration[];
   isRegLoading: boolean;
+  regError: string | null;
+  onRetry: () => void;
   showRegDetail: boolean;                   setShowRegDetail: (v: boolean) => void;
   selectedRegistration: CommunityRegistration | null; setSelectedRegistration: (v: CommunityRegistration | null) => void;
 }
@@ -401,6 +403,7 @@ export function DashboardPage({
             stats={events.visibleStats}
             attention={{
               draftCount: drafts.activeDrafts.length,
+              registrationsLoading: permissions.canViewRegistrations && registrations.isRegLoading,
               pendingRegistrations: registrations.communityRegistrations.filter(r => r.status === 'pending').length,
               pendingExhibitionLeads: permissions.canViewExhibitions
                 ? exhibitions.leads.filter(lead => lead.status === 'submitted').length
@@ -412,6 +415,9 @@ export function DashboardPage({
                 ? tenantParticipations.participations.filter(item => item.status === 'pending').length
                 : 0,
               errors: [
+                ...(permissions.canViewRegistrations && registrations.regError
+                  ? [{ label: 'Pendaftaran', message: registrations.regError }]
+                  : []),
                 ...(drafts.draftError ? [{ label: 'Draf event', message: drafts.draftError }] : []),
                 ...(permissions.canViewExhibitions && exhibitions.loadError
                   ? [{ label: 'Pameran & aktivasi', message: exhibitions.loadError }]
@@ -433,8 +439,9 @@ export function DashboardPage({
             tenantProposals={tenantProposals.proposals}
             tenantParticipations={tenantParticipations.participations}
             draftsError={drafts.draftError}
-            queueErrors={{ exhibitions: exhibitions.loadError, tenantProposals: tenantProposals.loadError, tenantParticipations: tenantParticipations.loadError }}
-            queueRetries={{ exhibitions: exhibitions.onRetry, tenantProposals: tenantProposals.onRetry, tenantParticipations: tenantParticipations.onRetry }}
+            registrationsLoading={registrations.isRegLoading}
+            queueErrors={{ registrations: registrations.regError, exhibitions: exhibitions.loadError, tenantProposals: tenantProposals.loadError, tenantParticipations: tenantParticipations.loadError }}
+            queueRetries={{ registrations: registrations.onRetry, exhibitions: exhibitions.onRetry, tenantProposals: tenantProposals.onRetry, tenantParticipations: tenantParticipations.onRetry }}
             permissions={permissions}
           />
           <CommandCenterAgenda
@@ -450,7 +457,8 @@ export function DashboardPage({
             exhibitionLeads={exhibitions.leads}
             tenantProposals={tenantProposals.proposals}
             tenantParticipations={tenantParticipations.participations}
-            queueErrors={{ exhibitions: exhibitions.loadError, tenantProposals: tenantProposals.loadError, tenantParticipations: tenantParticipations.loadError }}
+            registrationsLoading={registrations.isRegLoading}
+            queueErrors={{ registrations: registrations.regError, exhibitions: exhibitions.loadError, tenantProposals: tenantProposals.loadError, tenantParticipations: tenantParticipations.loadError }}
             permissions={permissions}
           />
         </section>
@@ -628,6 +636,8 @@ export function DashboardPage({
             <CommunityRegistrationSection
               registrations={registrations.communityRegistrations}
               isLoading={registrations.isRegLoading}
+              error={registrations.regError}
+              onRetry={registrations.onRetry}
               onDetail={handlers.handleRegDetail}
               draftEvents={drafts.draftEvents}
               events={events.events}

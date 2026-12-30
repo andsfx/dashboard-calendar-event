@@ -79,6 +79,7 @@ export interface CommandCenterQueue {
   /** Label aksi menuju modul yang memilikinya. */
   action: string;
   /** Pesan gagal muat: antrian yang tak terbaca tidak boleh terbaca kosong. */
+  loading?: boolean;
   error?: string | null;
 }
 
@@ -115,7 +116,8 @@ interface CommandCenterCardParams {
   /** Pesan error saat fetch draft gagal: antrian tidak boleh dianggap kosong */
   draftsError?: string | null;
   /** Galat muat per sumber antrian: antrian yang gagal dimuat tidak boleh dianggap kosong. */
-  queueErrors?: Partial<Record<'exhibitions' | 'tenantProposals' | 'tenantParticipations', string | null>>;
+  registrationsLoading?: boolean;
+  queueErrors?: Partial<Record<'registrations' | 'exhibitions' | 'tenantProposals' | 'tenantParticipations', string | null>>;
   permissions: Permissions;
 }
 
@@ -319,6 +321,7 @@ export function getCommandCenterCards({
   tenantProposals = [],
   tenantParticipations = [],
   draftsError,
+  registrationsLoading,
   queueErrors = {},
   permissions,
 }: CommandCenterCardParams): CommandCenterCard[] {
@@ -388,7 +391,11 @@ export function getCommandCenterCards({
       subtitle: MODULE_PURPOSE['/registrations'] ?? 'Kelola permintaan pendaftaran dari community',
       icon: <Users className={CARD} strokeWidth={sw} />,
       route: '/dashboard/registrations',
-      queue: pendingRegistrations > 0
+      queue: registrationsLoading
+        ? { count: 0, state: 'Memuat pendaftaran…', action: 'Buka pendaftaran', loading: true }
+        : queueErrors.registrations
+        ? { count: 0, state: 'Gagal dimuat', action: 'Buka pendaftaran', error: queueErrors.registrations }
+        : pendingRegistrations > 0
         ? { count: pendingRegistrations, state: 'menunggu tinjauan', action: 'Buka pendaftaran' }
         : undefined,
       group: 'Interaksi' as const,

@@ -1,4 +1,5 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { fetchCommunityRegistrations } from '../../utils/domainApi';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useRegistrationHandlers } from '../useRegistrationHandlers';
 import type { CommunityRegistration, DraftEventItem } from '../../types';
@@ -34,6 +35,23 @@ function makeRegistration(overrides: Partial<CommunityRegistration> = {}): Commu
 
 describe('useRegistrationHandlers — manual Draft from registration', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('keeps a failed queue unavailable until retry succeeds', async () => {
+    const deps = { showToast: vi.fn(), canViewRegistrations: true, dashboardPath: '/', isDashboardRoute: true, setEditingDraft: vi.fn(), setShowDraftModal: vi.fn() };
+    vi.mocked(fetchCommunityRegistrations).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([makeRegistration({ status: 'pending' })]);
+    const { result, rerender } = renderHook(props => useRegistrationHandlers(props), { initialProps: deps });
+    expect(result.current.isRegLoading).toBe(true);
+    await waitFor(() => expect(result.current.regError).toBe('Pendaftaran belum bisa dimuat'));
+    expect(result.current.isRegLoading).toBe(false);
+    rerender({ ...deps, dashboardPath: '/registrations' });
+    expect(result.current.regError).toBeTruthy();
+    await act(async () => { await result.current.refreshRegistrations(); });
+    expect(result.current.regError).toBeNull();
+    expect(result.current.communityRegistrations[0]?.status).toBe('pending');
+    rerender({ ...deps, canViewRegistrations: false });
+    expect(result.current.communityRegistrations).toEqual([]);
+    expect(result.current.isRegLoading).toBe(false);
+  });
 
   it('prefills the requested area and support context while retaining the registration link', () => {
     const setEditingDraft = vi.fn<(draft: DraftEventItem | null) => void>();

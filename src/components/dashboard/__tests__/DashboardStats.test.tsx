@@ -38,6 +38,12 @@ describe('DashboardStats', () => {
     expect(follows(upcoming, reference)).toBe(true)
   })
 
+  it('withholds the aggregate while registrations are loading', () => {
+    render(<DashboardStats stats={mockStats} attention={{ ...attention, registrationsLoading: true }} />)
+    expect(screen.getByText('Memuat antrean…')).toBeInTheDocument()
+    expect(screen.queryByText('4')).not.toBeInTheDocument()
+  })
+
   it('sums every human queue into the lead number', () => {
     render(<DashboardStats stats={mockStats} attention={attention} />)
     // 2 draft + 1 pendaftaran + 1 pengajuan pameran

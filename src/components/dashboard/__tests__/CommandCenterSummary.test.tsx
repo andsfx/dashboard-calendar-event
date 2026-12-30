@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
@@ -57,6 +57,22 @@ function renderRegister(props: Partial<Parameters<typeof CommandCenterSummary>[0
 }
 
 describe('CommandCenterSummary: register "Perlu tindakan"', () => {
+  it('does not report an empty register while registrations are loading', () => {
+    renderRegister({ registrationsLoading: true });
+    expect(screen.getByText('Memuat pendaftaran…')).toBeInTheDocument();
+    expect(screen.queryByText(/Tidak ada modul|Siap ditindaklanjuti/)).not.toBeInTheDocument();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('keeps the draft queue available and retries only registrations', () => {
+    const retry = vi.fn();
+    renderRegister({ activeDrafts: [{ id: 'd1' } as never], queueErrors: { registrations: 'Pendaftaran belum bisa dimuat' }, queueRetries: { registrations: retry } });
+    expect(screen.getByText('Pendaftaran belum bisa dimuat')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Antrian draft/ })).toBeInTheDocument();
+    screen.getByRole('button', { name: /Coba lagi/ }).click();
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
   it('hanya memuat modul yang punya antrian manusia', () => {
     renderRegister({ activeDrafts: [{ id: 'd1' } as never] });
 

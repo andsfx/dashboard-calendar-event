@@ -153,7 +153,7 @@ export function useDashboardHandlers(deps: DashboardHandlersDeps) {
     handleAddTheme: theme.handleAddTheme, handleEditTheme: theme.handleEditTheme,
     handleSaveTheme: theme.handleSaveTheme, handleDeleteTheme: theme.handleDeleteTheme,
 
-    communityRegistrations: reg.communityRegistrations, isRegLoading: reg.isRegLoading,
+    communityRegistrations: reg.communityRegistrations, isRegLoading: reg.isRegLoading, regError: reg.regError,
     showRegDetail: reg.showRegDetail, setShowRegDetail: reg.setShowRegDetail,
     selectedRegistration: reg.selectedRegistration, setSelectedRegistration: reg.setSelectedRegistration,
     refreshRegistrations: reg.refreshRegistrations,
