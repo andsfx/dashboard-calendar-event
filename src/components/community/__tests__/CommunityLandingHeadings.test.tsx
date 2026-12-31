@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { MemoryRouter } from 'react-router-dom';
 import type { EventItem, PhotoAlbum } from '../../../types';
@@ -94,6 +95,38 @@ function firstJump(levels: number[]): { index: number; from: number; to: number 
   }
   return null;
 }
+
+describe('navigasi beranda komunitas', () => {
+  it('menelusuri halaman utama lalu membuka dan menutup pintasan dengan keyboard', async () => {
+    const user = userEvent.setup();
+    const { container } = renderLanding(EVENTS, ALBUMS);
+    const header = within(within(container).getByRole('banner'));
+    const nav = within(header.getByRole('navigation', { name: 'Navigasi utama' }));
+    const primary = nav.getAllByRole('link');
+    expect(primary.map(link => link.getAttribute('href'))).toEqual([
+      '/events', '/gallery', '/news', '/kolaborasi', '/tenants',
+    ]);
+
+    const explore = nav.getByRole('button', { name: 'Jelajahi' });
+    const shortcuts = nav.getByRole('button', { name: 'Di halaman ini' });
+    header.getByRole('link', { name: 'Beranda Metropolitan Mall Bekasi' }).focus();
+    for (const item of [...primary, explore, shortcuts]) {
+      await user.tab();
+      expect(item).toHaveFocus();
+    }
+
+    await user.keyboard('{Enter}');
+    const panel = within(nav.getByRole('group', { name: 'Di halaman ini' }));
+    expect(panel.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+      '#upcoming-events', '#areas', '#faq',
+    ]);
+    await user.tab();
+    expect(panel.getByRole('link', { name: 'Agenda terdekat' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(shortcuts).toHaveAttribute('aria-expanded', 'false');
+    expect(shortcuts).toHaveFocus();
+  });
+});
 
 describe('urutan heading beranda komunitas (M3)', () => {
   beforeEach(() => vi.clearAllMocks());

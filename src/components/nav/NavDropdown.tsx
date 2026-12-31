@@ -262,7 +262,7 @@ export function NavDropdown({ label, items, pinned, active, open, onOpenChange }
     onOpenChange(false);
   };
 
-  const itemBaseClass = `flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors hover:bg-[var(--wf-accent-soft)] hover:text-[var(--wf-accent)] focus-visible:bg-[var(--wf-accent-soft)] focus-visible:text-[var(--wf-accent)] ${focusRing}`;
+  const itemBaseClass = `flex min-h-11 items-center rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors hover:bg-[var(--wf-accent-soft)] hover:text-[var(--wf-accent)] focus-visible:bg-[var(--wf-accent-soft)] focus-visible:text-[var(--wf-accent)] ${focusRing}`;
   const itemIdleClass = 'text-[var(--wf-ink-muted)]';
   const itemActiveClass = 'text-[var(--brand-tosca-600)] dark:text-[var(--brand-tosca-soft)]';
   const itemClassFor = (isActive: boolean) =>
@@ -271,7 +271,7 @@ export function NavDropdown({ label, items, pinned, active, open, onOpenChange }
   const triggerClass = pinned
     ? triggerActive
       ? 'text-[var(--brand-tosca-600)]! dark:text-[var(--brand-tosca-soft)]!'
-      : 'text-[var(--wf-ink-muted)]! hover:text-[var(--brand-tosca)]!'
+      : 'text-[var(--wf-ink-muted)]! hover:text-[var(--wf-accent)]!'
     : 'text-white/90! hover:text-white!';
 
   return (
@@ -291,7 +291,7 @@ export function NavDropdown({ label, items, pinned, active, open, onOpenChange }
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         aria-controls={panelId}
-        className={`h-auto! gap-1 whitespace-nowrap rounded-full border-0 px-2 py-2 text-[13px] font-medium transition-colors hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent active:translate-y-0! focus-visible:border-transparent ${focusRing} ${triggerClass}`}
+        className={`h-auto! min-h-11 cursor-pointer gap-1 whitespace-nowrap rounded-full border-0 px-2 py-2 text-[13px] font-medium transition-colors hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent active:translate-y-0! focus-visible:border-transparent ${focusRing} ${triggerClass}`}
       >
         {label}
         <ChevronDown

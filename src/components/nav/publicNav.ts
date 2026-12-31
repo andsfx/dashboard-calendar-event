@@ -36,7 +36,7 @@ export const PUBLIC_SECONDARY_LINKS: readonly PublicNavLink[] = [
 export const PUBLIC_CTA: PublicNavLink = { label: 'Ajukan event', to: '/daftar' };
 
 export const COMMUNITY_SECTION_LINKS = [
-  { label: 'Jadwal Event', href: '#upcoming-events' },
+  { label: 'Agenda terdekat', href: '#upcoming-events' },
   { label: 'Area & Fasilitas', href: '#areas' },
   { label: 'FAQ', href: '#faq' },
 ] as const;

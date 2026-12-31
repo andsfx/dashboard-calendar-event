@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 
@@ -164,6 +164,19 @@ describe('App — P1-23 & P1-24', () => {
 
     expect(await screen.findByText('Gagal memuat jadwal')).toBeInTheDocument();
     expect(screen.queryByText('Jadwal baru sedang disiapkan')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Belum ada acara hari ini/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 Event komunitas/)).not.toBeInTheDocument();
+
+    const agenda = screen.getByRole('complementary', { name: 'Ringkasan Jadwal Event' });
+    const stats = screen.getByRole('region', { name: 'Statistik komunitas' });
+    for (const section of [agenda, stats]) {
+      expect(within(section).getByRole('alert')).toHaveTextContent(/gagal|belum bisa dimuat/i);
+      expect(within(section).queryByText('0')).not.toBeInTheDocument();
+      const retry = within(section).getByRole('button', { name: 'Coba lagi' });
+      expect(retry.closest('.reveal-stage')).toBeNull();
+      fireEvent.click(retry);
+    }
+    expect(eventsValue.refreshEvents).toHaveBeenCalledTimes(2);
   });
 
   it('tidak mem-flash AdminLoginPage di /dashboard/* selama auth.isLoading === true (P1-24)', async () => {

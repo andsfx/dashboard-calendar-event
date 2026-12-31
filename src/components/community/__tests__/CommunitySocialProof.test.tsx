@@ -23,6 +23,22 @@ describe('CommunitySocialProof', () => {
     expect(screen.queryByText('0+')).not.toBeInTheDocument()
   })
 
+  it('tidak menampilkan angka lama saat gagal dan menampilkan angka baru setelah pulih', () => {
+    const error = 'Jadwal belum bisa dimuat.'
+    const { rerender } = render(<CommunitySocialProof totalCompleted={12} error={error} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/statistik/i)
+    expect(screen.queryByText('12+')).not.toBeInTheDocument()
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+
+    rerender(<CommunitySocialProof isLoading error={error} />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
+
+    rerender(<CommunitySocialProof totalCompleted={13} totalOrganizers={5} />)
+    expect(screen.getByText('13+')).toBeInTheDocument()
+    expect(screen.getByText('5+')).toBeInTheDocument()
+  })
+
   it('shows a skeleton instead of numbers while loading', () => {
     render(<CommunitySocialProof totalCompleted={0} totalOrganizers={0} isLoading />)
     expect(screen.getByText('Event terlaksana')).toBeInTheDocument()

@@ -8,6 +8,7 @@ import { formatDateRange } from '../../utils/eventUtils';
 import type { EventItem } from '../../types';
 import { formatCount, formatStat } from './countFormat';
 import { useHeroParallax } from './useHeroParallax';
+import { CommunityScheduleError } from './CommunityScheduleError';
 import { Button } from '../shadcn/button';
 /* Hero prototipe (2026-11-29): dua kolom warm paper, papan foto radius
    kampanye di kanan. Copy mengikuti naskah v4: badge atas memakai metrik
@@ -26,12 +27,15 @@ interface CommunityHeroProps {
   stats?: { completed?: number; organizers?: number; total?: number };
   events?: EventItem[];
   isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
-export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = false }: CommunityHeroProps) {
+export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = false, error, onRetry }: CommunityHeroProps) {
   const heroRef = useRef<HTMLElement>(null);
   const { isStatic: isHeroStatic } = useHeroParallax(heroRef);
-  const loading = isLoading || stats === undefined;
+  const loadError = isLoading ? null : error;
+  const loading = !loadError && (isLoading || stats === undefined);
   // Foto terkonfigurasi menang; varian WebP bawaan menutupi setting kosong.
   const heroImgProps = heroImageUrl
     ? {
@@ -51,9 +55,8 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
 
   // Daftar live: ongoing selalu punya tanggal <= hari ini, jadi urut naik =
   // ongoing dulu, baru upcoming terdekat.
-  const liveEvents = events
+  const liveEvents = loading || loadError ? [] : events
     .filter(event => event.status === 'ongoing' || event.status === 'upcoming')
-    .slice()
     .sort((a, b) => a.dateStr.localeCompare(b.dateStr))
     .slice(0, 3);
   const ongoingCount = events.filter(event => event.status === 'ongoing').length;
@@ -72,12 +75,14 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
       <section id="hero" ref={heroRef} className={`bg-[var(--surface-base)]${isHeroStatic ? ' community-hero-static' : ''}`}>
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-8 pb-16 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:pt-12 lg:pb-24">
           <div data-hero-copy className="mx-auto min-w-0 max-w-2xl lg:col-span-7 lg:mx-0">
-            <p className="community-hero-in inline-flex items-center gap-2.5 text-sm font-semibold text-[var(--wf-accent)]" aria-busy={loading}>
-              <span className="size-1.5 rounded-full bg-[var(--wf-accent)]" aria-hidden="true" />
+            <p className="community-hero-in inline-flex items-center gap-2.5 text-sm font-semibold text-[var(--wf-accent)] empty:hidden" aria-busy={loading}>
               {loading ? (
                 <span className="inline-block h-4 w-36 animate-pulse rounded-full bg-[var(--wf-rule)] motion-reduce:animate-none" aria-hidden="true" />
-              ) : (
-                <>{formatStat(stats?.completed ?? 0)} Event komunitas sudah digelar di sini</>
+              ) : !loadError && (
+                <>
+                  <span className="size-1.5 rounded-full bg-[var(--wf-accent)]" aria-hidden="true" />
+                  {formatStat(stats?.completed ?? 0)} Event komunitas sudah digelar di sini
+                </>
               )}
             </p>
             <h1 className="community-hero-in mt-5 text-balance text-[clamp(2.5rem,4.8vw,3.75rem)] font-extrabold leading-[1.05] tracking-tight text-[var(--wf-ink)]">
@@ -122,32 +127,41 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
 
             <div className="p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold tracking-tight text-[var(--wf-ink)]">Agenda ramai di Metmal Bekasi</h2>
-                {ongoingCount > 0 && (
+                <h2 className="text-xl font-semibold tracking-tight text-[var(--wf-ink)]">
+                  {loadError ? 'Jadwal event' : 'Agenda ramai di Metmal Bekasi'}
+                </h2>
+                {!loadError && ongoingCount > 0 && (
                   <span className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold text-[var(--wf-ink-muted)]">
                     <span className="size-2 rounded-full bg-[var(--wf-live)]" aria-hidden="true" />
                     Berlangsung
                   </span>
                 )}
               </div>
-              <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[var(--wf-rule)] pt-4" aria-busy={loading}>
-                {metrics.map(metric => (
-                  <div key={metric.label} className="min-w-0">
-                    {loading ? (
-                      <span className="block h-8 w-12 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" aria-hidden="true" />
-                    ) : (
-                      <p className="font-display text-2xl font-semibold leading-none tabular-nums text-[var(--wf-ink)]">{formatCount(metric.value)}</p>
-                    )}
-                    <p className="mt-2 text-xs leading-4 text-[var(--wf-ink-muted)]">{metric.label}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 border-t border-[var(--wf-rule)] pt-4">
-                <p className="text-sm font-semibold text-[var(--wf-ink)]">Berlangsung &amp; segera hadir</p>
-                {loading ? (
-                  <ul className="mt-3 space-y-3" aria-hidden="true">
-                    {[0, 1].map(index => <li key={index} className="h-10 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" />)}
-                  </ul>
+              {!loadError && (
+                <div className="mt-5 grid grid-cols-3 gap-3 border-t border-[var(--wf-rule)] pt-4" aria-busy={loading}>
+                  {metrics.map(metric => (
+                    <div key={metric.label} className="min-w-0">
+                      {loading ? (
+                        <span className="block h-8 w-12 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" aria-hidden="true" />
+                      ) : (
+                        <p className="font-display text-2xl font-semibold leading-none tabular-nums text-[var(--wf-ink)]">{formatCount(metric.value)}</p>
+                      )}
+                      <p className="mt-2 text-xs leading-4 text-[var(--wf-ink-muted)]">{metric.label}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="mt-5 border-t border-[var(--wf-rule)] pt-4" aria-busy={loading}>
+                {!loadError && <p className="text-sm font-semibold text-[var(--wf-ink)]">Berlangsung &amp; segera hadir</p>}
+                {loadError ? (
+                  <CommunityScheduleError message={loadError} onRetry={onRetry} />
+                ) : loading ? (
+                  <>
+                    <span className="sr-only">Memuat jadwal event…</span>
+                    <ul className="mt-3 space-y-3" aria-hidden="true">
+                      {[0, 1].map(index => <li key={index} className="h-10 animate-pulse rounded-md bg-[var(--wf-rule)] motion-reduce:animate-none" />)}
+                    </ul>
+                  </>
                 ) : liveEvents.length > 0 ? (
                   <ul className="mt-3 divide-y divide-[var(--wf-rule)]">
                     {liveEvents.map(event => (
@@ -169,9 +183,11 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
                   <p className="mt-3 text-sm leading-6 text-[var(--wf-ink-muted)]">Belum ada acara hari ini. Intip jadwal minggu depan atau ajukan acaramu.</p>
                 )}
               </div>
-              <a href="#upcoming-events" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--wf-accent)] hover:underline">
-                Lihat jadwal lengkapnya
-              </a>
+              {!loadError && (
+                <a href="#upcoming-events" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--wf-accent)] hover:underline">
+                  Lihat jadwal lengkapnya
+                </a>
+              )}
             </div>
           </aside>
         </div>

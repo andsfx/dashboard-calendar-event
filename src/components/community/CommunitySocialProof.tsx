@@ -1,5 +1,6 @@
 import { type RefObject } from 'react';
 import { RevealSection } from './CommunityRevealPrimitives';
+import { CommunityScheduleError } from './CommunityScheduleError';
 import { formatStat } from './countFormat';
 import { COMMUNITY_STAT_LABELS } from './communityStats';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
@@ -9,6 +10,8 @@ interface Props {
   totalCompleted?: number;
   totalOrganizers?: number;
   isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 function AnimatedStatBadge({ value, label }: { value: number; label: string }) {
@@ -33,9 +36,21 @@ function StatBadgeSkeleton({ label }: { label: string }) {
   );
 }
 
-export function CommunitySocialProof({ totalCompleted = 0, totalOrganizers = 0, isLoading = false }: Props) {
+const sectionClass = 'community-trust bg-[var(--surface-base)] px-4 pb-20 sm:px-6 lg:px-8 lg:pb-24';
+
+export function CommunitySocialProof({ totalCompleted = 0, totalOrganizers = 0, isLoading = false, error, onRetry }: Props) {
+  if (!isLoading && error) {
+    return (
+      <section aria-label="Statistik komunitas" className={sectionClass}>
+        <div className="mx-auto max-w-7xl rounded-2xl border border-[var(--wf-rule)] bg-[var(--wf-board)] p-5 lg:p-8">
+          <CommunityScheduleError message="Statistik komunitas belum bisa dimuat." onRetry={onRetry} />
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <RevealSection className="community-trust bg-[var(--surface-base)] px-4 pb-20 sm:px-6 lg:px-8 lg:pb-24">
+    <RevealSection aria-label="Statistik komunitas" className={sectionClass}>
       <div className="mx-auto grid max-w-7xl gap-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-5 md:grid-cols-2 md:items-center md:gap-8 lg:grid-cols-4 lg:p-8">
         <div className="max-w-xl lg:col-span-2">
           <h2 className="text-xl font-semibold leading-snug tracking-tight text-[var(--wf-ink)]">Sudah jadi rumah bagi ratusan penyelenggara acara di Bekasi</h2>

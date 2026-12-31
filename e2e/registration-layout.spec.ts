@@ -36,4 +36,27 @@ for (const path of ['/', '/daftar']) {
     await picker.getByRole('radio', { name: /^Komunitas/ }).click();
     await expect(page.getByLabel(/Nama komunitas/)).toBeVisible();
   });
+
+  test(`pilihan organisasi tetap terlihat setelah ganti tipe pada desktop ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.route('**/api/v1/**', async route => {
+      const apiPath = new URL(route.request().url()).pathname.replace('/api/v1', '');
+      const data = apiPath === '/areas' ? { areas: [], photos: [] }
+        : apiPath.startsWith('/albums') ? { albums: [], photos: [] }
+          : apiPath === '/instagram' ? { posts: [] }
+            : apiPath.startsWith('/settings/') ? null : [];
+      await route.fulfill({ json: { success: true, data } });
+    });
+    await page.goto(path);
+    const picker = page.getByRole('radiogroup', { name: /Tipe organisasi/ });
+    await picker.scrollIntoViewIfNeeded();
+    await picker.getByRole('radio', { name: /^Komunitas/ }).click();
+    await expect(page.getByText('Pendaftaran Komunitas', { exact: true })).toBeVisible();
+    await expect.poll(() => picker.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Ganti tipe organisasi' }).click();
+    await expect.poll(() => picker.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(0);
+    await picker.getByRole('radio', { name: /^Komunitas/ }).click();
+    await expect(page.getByLabel(/Nama komunitas/)).toBeVisible();
+    await expect.poll(() => picker.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(0);
+  });
 }

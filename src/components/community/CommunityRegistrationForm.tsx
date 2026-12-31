@@ -649,9 +649,10 @@ export function RegistrationForm({ areas: providedAreas }: RegistrationFormProps
         </div>
       )}
 
-      <fieldset disabled={submitting} className="m-0 min-w-0 border-0 p-0">
-        <fieldset className="min-w-0 border-0 p-0">
-          <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">1. Tentang organisasi</legend>
+      {/* @container harus di fieldset luar: container-type: inline-size di dalam <fieldset> membuat grid pilihan kolaps di Chromium. */}
+      <fieldset disabled={submitting} className="@container m-0 min-w-0 border-0 p-0">
+        <div role="group" aria-labelledby="registration-org-heading" className="min-w-0">
+          <p id="registration-org-heading" className="font-display text-xl font-bold text-[var(--wf-ink)]">1. Tentang organisasi</p>
           <div className="mt-5">
             <OrganizationTypeSelector
               value={form.organizationType}
@@ -659,11 +660,11 @@ export function RegistrationForm({ areas: providedAreas }: RegistrationFormProps
               error={fieldErrors.organizationType}
             />
           </div>
-        </fieldset>
+        </div>
 
         {showForm && (
-          <fieldset className="mt-8 min-w-0 border-0 border-t border-[var(--wf-rule)] p-0 pt-7">
-            <legend className="font-display text-xl font-bold text-[var(--wf-ink)]">2. Detail pendaftaran</legend>
+          <div role="group" aria-labelledby="registration-detail-heading" className="mt-8 min-w-0 border-t border-[var(--wf-rule)] pt-7">
+            <p id="registration-detail-heading" className="font-display text-xl font-bold text-[var(--wf-ink)]">2. Detail pendaftaran</p>
             <div className="mt-5 animate-[fade-in_0.3s_ease] space-y-4">
 
               {/* Divider with selected type */}
@@ -982,7 +983,7 @@ export function RegistrationForm({ areas: providedAreas }: RegistrationFormProps
                 </div>
               </div>
             </div>
-          </fieldset>
+          </div>
         )}
 
         <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:items-center sm:justify-between">

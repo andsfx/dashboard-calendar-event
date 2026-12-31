@@ -123,7 +123,7 @@ function ErrorEvents({ message, onRetry }: { message: string; onRetry?: () => vo
 
 function UpcomingEventsSkeleton() {
   return (
-    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+    <section id="upcoming-events" tabIndex={-1} className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Event yang siap meramaikan Metmal Bekasi
@@ -243,7 +243,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   }
   if (!mainEvent) {
     return (
-      <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+      <section id="upcoming-events" tabIndex={-1} className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-7xl">
           <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
             Event yang siap meramaikan Metmal Bekasi
@@ -271,7 +271,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
   const hasPoster = Boolean(promoImageUrl && !failedPosters.includes(promoImageUrl));
 
   return (
-    <section id="upcoming-events" className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
+    <section id="upcoming-events" tabIndex={-1} className="scroll-mt-28 border-t border-[var(--border-subtle)] bg-[var(--surface-warm)] px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
       <div className="mx-auto max-w-7xl">
         <h2 className="text-balance text-[clamp(2.25rem,3.7vw,3rem)] font-bold leading-tight text-[var(--wf-ink)]">
           Event yang siap meramaikan Metmal Bekasi

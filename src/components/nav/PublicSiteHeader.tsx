@@ -15,7 +15,7 @@ const focusRing = 'ui-focus-ring';
 
 const ACTIVE_LINK = 'text-[var(--brand-tosca-600)] dark:text-[var(--brand-tosca-soft)]';
 const IDLE_LINK =
-  'text-[var(--wf-ink-muted)] hover:text-[var(--brand-tosca)]';
+  'text-[var(--wf-ink-muted)] hover:text-[var(--wf-accent)]';
 const IDLE_PANEL_LINK =
   'text-[var(--wf-ink-muted)] hover:bg-[var(--wf-board-2)]';
 const PANEL_HEADING =
@@ -37,11 +37,10 @@ export interface PublicSiteHeaderProps {
    */
   actions?: ReactNode;
   /**
-   * Anchor milik halaman (`#...`). Tampil di bar mulai `lg` dan sebagai
-   * kelompok `Di halaman ini` di panel menu.
+   * Bar desktop memuat dua pintasan langsung. Lebih dari itu masuk ke
+   * menu `Di halaman ini` agar navigasi utama tetap muat di 1024 px.
    */
   sectionLinks?: ReadonlyArray<PublicSectionLink>;
-  primaryNavigation?: 'pages' | 'sections';
 }
 
 /**
@@ -57,7 +56,6 @@ export function PublicSiteHeader({
   onToggleDark,
   actions,
   sectionLinks,
-  primaryNavigation = 'pages',
 }: PublicSiteHeaderProps): JSX.Element {
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -127,7 +125,7 @@ export function PublicSiteHeader({
         </Link>
 
         <nav aria-label="Navigasi utama" className="hidden shrink-0 items-center gap-1 lg:flex">
-          {primaryNavigation === 'pages' && PUBLIC_PRIMARY_LINKS.map((link) => {
+          {PUBLIC_PRIMARY_LINKS.map((link) => {
             const active = isPublicNavActive(pathname, link.to);
             return (
               <Link
@@ -155,18 +153,24 @@ export function PublicSiteHeader({
             open={openMenu === 'Jelajahi'}
             onOpenChange={(next) => setOpenMenu(next ? 'Jelajahi' : null)}
           />
-          {hasSectionLinks && (
-            <div className={`flex shrink-0 items-center gap-1${primaryNavigation === 'sections' ? ' -order-1' : ''}`}>
-              {sectionLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-colors ${focusRing} ${IDLE_LINK}`}
-                >
-                  {link.label}
-                </a>
-              ))}
-            </div>
+          {sectionLinks && sectionLinks.length > 2 ? (
+            <NavDropdown
+              label="Di halaman ini"
+              items={sectionLinks}
+              pinned
+              open={openMenu === 'Di halaman ini'}
+              onOpenChange={(next) => setOpenMenu(next ? 'Di halaman ini' : null)}
+            />
+          ) : (
+            sectionLinks?.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-medium transition-colors ${focusRing} ${IDLE_LINK}`}
+              >
+                {link.label}
+              </a>
+            ))
           )}
         </nav>
 

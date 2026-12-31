@@ -41,9 +41,7 @@ interface CommunityLandingProps {
   albums?: PhotoAlbum[];
   areas?: EventArea[];
   isLoading?: boolean;
-  /** Pesan galat fetch jadwal; bila terisi, section jadwal merender status error + aksi coba lagi. */
   error?: string | null;
-  /** Dipanggil tombol "Coba lagi" pada status error (di-wire ke refreshEvents). */
   onRetry?: () => void;
   stats?: CommunityStats;
 }
@@ -114,14 +112,14 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
       >
         Langsung ke formulir pengajuan event
       </a>
-      <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} primaryNavigation="sections" sectionLinks={COMMUNITY_SECTION_LINKS} />
+      <PublicSiteHeader isDark={isDark} onToggleDark={onToggleDark} sectionLinks={COMMUNITY_SECTION_LINKS} />
       <main id="konten-utama" tabIndex={-1} className="pb-20 sm:pb-0 outline-none">
-        <CommunityHero heroImageUrl={heroImageUrl} stats={stats} events={events} isLoading={isLoading} />
+        <CommunityHero heroImageUrl={heroImageUrl} stats={stats} events={events} isLoading={isLoading} error={error} onRetry={onRetry} />
         {/* Sentinel CTA lengket: tepat di ujung hero, bukan top-0 dan bukan akhir
             halaman. Saat hero terlewati, CTA ponsel muncul; selama hero terlihat,
             CTA tidak menutupinya. */}
         <div ref={sentinelRef} className="h-px w-px" aria-hidden="true" />
-        <CommunitySocialProof totalCompleted={stats?.completed} totalOrganizers={stats?.organizers} isLoading={isLoading} />
+        <CommunitySocialProof totalCompleted={stats?.completed} totalOrganizers={stats?.organizers} isLoading={isLoading} error={error} onRetry={onRetry} />
         <CommunityUpcomingEvents events={featuredUpcomingEvents} albums={albums} onDetail={onEventDetail} isLoading={isLoading} error={error} onRetry={onRetry} />
         <CommunityBenefits />
         <CommunityFacilities />

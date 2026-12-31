@@ -97,6 +97,22 @@ describe('CommunityHero', () => {
     expect(screen.queryByText(/100\+ Event/)).not.toBeInTheDocument()
   })
 
+  it('membedakan kegagalan tanpa statistik, percobaan ulang, dan jadwal kosong', () => {
+    const error = 'Jadwal belum bisa dimuat.'
+    const { rerender } = render(<MemoryRouter><CommunityHero error={error} /></MemoryRouter>)
+    expect(screen.getByRole('alert')).toHaveTextContent(error)
+    expect(screen.queryByText(/Belum ada acara hari ini/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Coba lagi' })).not.toBeInTheDocument()
+
+    rerender(<MemoryRouter><CommunityHero isLoading error={error} stats={{ completed: 0 }} /></MemoryRouter>)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText(/0 Event komunitas|Belum ada acara hari ini/)).not.toBeInTheDocument()
+
+    rerender(<MemoryRouter><CommunityHero stats={{ completed: 0 }} /></MemoryRouter>)
+    expect(screen.getByText(/Belum ada acara hari ini/)).toBeInTheDocument()
+    expect(screen.getByText(/0 Event komunitas/)).toBeInTheDocument()
+  })
+
   it('renders a plain "0", not "0+", when completed is zero', () => {
     // Konsisten dengan CommunitySocialProof: satu keadaan, satu representasi.
     render(

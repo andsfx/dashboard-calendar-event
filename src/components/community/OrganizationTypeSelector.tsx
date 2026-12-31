@@ -58,8 +58,9 @@ export function OrganizationTypeSelector({ value, onChange, error }: Props) {
     });
   };
 
+  // Breakpoint @min-[40rem] di bawah membutuhkan ancestor @container dari pemanggil.
   return (
-    <div className="@container space-y-3">
+    <div className="space-y-3">
       <p id="organization-type-label" className="text-sm font-semibold text-[var(--wf-ink)]">
         Tipe organisasi <span className="text-[var(--wf-error)]" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span>
       </p>
