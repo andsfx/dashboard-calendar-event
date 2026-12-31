@@ -342,7 +342,7 @@ export default function App() {
   }, [showLoginModal]);
 
   const dpAuth: DashboardPageAuth = { user: auth.user, isSuperadmin: auth.isSuperadmin, login: auth.login };
-  const dpEvents: DashboardPageEvents = { events, publicEvents, visibleEvents, visibleStats, ongoingEvents, upcomingEvents, holidays, annualThemes, error };
+  const dpEvents: DashboardPageEvents = { events, publicEvents, visibleEvents, visibleStats, ongoingEvents, upcomingEvents, holidays, annualThemes, error, onRetry: () => { void refreshEvents(); } };
   const dpDrafts: DashboardPageDrafts = { activeDrafts, draftHistory, draftEvents, isDraftLoading, draftError, onRetry: refreshDrafts };
   const dpExhibitions: DashboardPageExhibitions = {
     exhibitions: exhibitions.exhibitions,

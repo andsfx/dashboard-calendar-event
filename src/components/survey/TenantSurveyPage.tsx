@@ -95,6 +95,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
   const [reviewOpen, setReviewOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<'review' | 'delete' | 'submit' | 'reopen' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
 
@@ -103,6 +104,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     surveys,
     isLoading,
     error,
+    refreshError,
     refreshSurveys,
     createSurvey,
     editSurvey,
@@ -197,6 +199,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setFormStatus('idle');
     setFormError(null);
     setDuplicateError(null);
+    setActionNotice(null);
     setViewMode('form');
   }, []);
 
@@ -206,6 +209,8 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setSelectedEventId(survey.eventId);
     setFormStatus('idle');
     setFormError(null);
+    setDuplicateError(null);
+    setActionNotice(null);
     setViewMode('form');
   }, []);
 
@@ -217,6 +222,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setReviewOpen(false);
     setConfirmDelete(false);
     setActionError(null);
+    setActionNotice(null);
     setViewMode('detail');
   }, []);
 
@@ -227,6 +233,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setFormStatus('idle');
     setFormError(null);
     setDuplicateError(null);
+    setActionNotice(null);
     setViewMode('form');
   }, [isAdmin]);
 
@@ -240,6 +247,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setReviewOpen(false);
     setConfirmDelete(false);
     setActionError(null);
+    setActionNotice(null);
   }, []);
 
   const handleReview = useCallback(async () => {
@@ -279,11 +287,20 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
 
     try {
       if (editingSurvey) {
-        // Update existing survey
-        await editSurvey(editingSurvey.id, {
+        // Update existing survey — tampilkan hasilnya dan kembali ke detail
+        // supaya pengguna tahu penyimpanan berhasil (sebelumnya layar diam di form).
+        const updated = await editSurvey(editingSurvey.id, {
           ...data,
           status: isDraft && editingSurvey.status === 'draft' ? 'draft' : 'submitted',
         });
+        setEditingSurvey(updated);
+        setFormStatus('success');
+        setActionNotice(updated.status === 'draft' ? 'Draf survei tersimpan.' : 'Perubahan survei tersimpan.');
+        setReviewOpen(false);
+        setActionError(null);
+        setViewMode('detail');
+        await refreshSurveys();
+        return;
       } else {
         // Create new + submit if needed
         const created = await createSurvey(data);
@@ -337,6 +354,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setFormStatus('idle');
     setFormError(null);
     setDuplicateError(null);
+    setActionNotice(null);
     setViewMode('list');
     setEditingSurvey(null);
     setSelectedEventId(null);
@@ -455,6 +473,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
                 events={events}
                 isLoading={isLoading}
                 error={error}
+                refreshError={refreshError}
                 isAdmin={isAdmin}
                 onNewSurvey={handleNewSurvey}
                 onEditDraft={handleEditDraft}
@@ -635,8 +654,14 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
             </div>
           </div>
 
+          {actionNotice && (
+            <div role="status" className="mb-4 rounded-[var(--wf-radius-board)] border border-[var(--wf-live)]/30 bg-[var(--wf-live)]/10 px-3 py-2 text-xs font-medium text-[var(--wf-live)]">
+              {actionNotice}
+            </div>
+          )}
+
           {actionError && (
-            <div className="mb-4 rounded-[var(--wf-radius-board)] border border-red-200 bg-red-600/10 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:text-red-300">
+            <div role="alert" className="mb-4 rounded-[var(--wf-radius-board)] border border-red-200 bg-red-600/10 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:text-red-300">
               {actionError}
             </div>
           )}
@@ -844,8 +869,8 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     );
   }
 
-  // DUPLICATE state — for new survey, server says one already exists
-  if (formStatus === 'duplicate' && !editingSurvey) {
+  // DUPLICATE state — server says one already exists (baru maupun edit)
+  if (formStatus === 'duplicate') {
     return (
       <div>
         <Button variant="ghost" className="mb-4 min-h-11 sm:min-h-0" onClick={handleStartNewAfterSuccess}>
@@ -855,11 +880,15 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
         <TenantSurveyDuplicate
           eventName={selectedEvent.acara}
           onBack={handleStartNewAfterSuccess}
-          onViewExisting={duplicate.existingSurveyId ? () => {
-            handleStartNewAfterSuccess();
-            const existing = surveys.find(s => s.id === duplicate.existingSurveyId);
-            if (existing) handleViewDetail(existing);
-          } : undefined}
+          onViewExisting={(() => {
+            const targetId = duplicate.existingSurveyId || (formStatus === 'duplicate' ? editingSurvey?.id : undefined);
+            if (!targetId) return undefined;
+            return () => {
+              const existing = editingSurvey?.id === targetId ? editingSurvey : surveys.find(s => s.id === targetId);
+              handleStartNewAfterSuccess();
+              if (existing) handleViewDetail(existing);
+            };
+          })()}
         />
         {duplicateError && (
           <p className="mt-3 text-center text-xs text-[var(--wf-ink-muted)]">
@@ -914,7 +943,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     );
   }
 
-  // SUCCESS state — only after fresh submission, not edit-draft
+  // SUCCESS state — hanya setelah pengiriman baru (edit kembali ke detail)
   if (formStatus === 'success' && !editingSurvey) {
     return (
       <TenantSurveySuccess

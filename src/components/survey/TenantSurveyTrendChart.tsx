@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { BarChart3, TrendingUp, DollarSign } from 'lucide-react';
+import { BarChart3, TrendingUp, DollarSign, AlertCircle } from 'lucide-react';
+import { Button } from '../shadcn/button';
 import { useTenantSurveyMonthlyTrend } from '../../hooks/useTenantSurveys';
 import { POSITIVE_SALES_BUCKETS, POSITIVE_TRAFFIC_BUCKETS, positiveSharePct } from '../../utils/surveyUtils';
 
@@ -62,7 +63,7 @@ export default function TenantSurveyTrendChart({
   eventFilter?: string | null;
   publicMode?: boolean;
 }) {
-  const { trend, isLoading, error } = useTenantSurveyMonthlyTrend(eventFilter, { publicMode });
+  const { trend, isLoading, error, refreshTrend } = useTenantSurveyMonthlyTrend(eventFilter, { publicMode });
 
   const stats = useMemo(() => {
     if (trend.length < 2) return null;
@@ -105,7 +106,19 @@ export default function TenantSurveyTrendChart({
     );
   }
 
-  if (error || trend.length === 0) return null;
+  if (error) {
+    return (
+      <div role="alert" className="ui-dashboard-surface flex flex-wrap items-center gap-3 p-4">
+        <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-300" />
+        <p className="flex-1 text-sm text-[var(--wf-ink)]">Grafik tren bulanan gagal dimuat. {error}</p>
+        <Button type="button" variant="outline" onClick={() => { void refreshTrend(); }} className="min-h-11 sm:min-h-0">
+          Coba lagi
+        </Button>
+      </div>
+    );
+  }
+
+  if (trend.length === 0) return null;
 
   return (
     <div className="ui-dashboard-surface p-4">

@@ -98,7 +98,7 @@ export default function TenantSurveyResultsPage({
     title: 'Hasil survei tenant - Metropolitan Mall Bekasi',
     description: 'Hasil survei kunjungan dan penjualan tenant setelah event di Metropolitan Mall Bekasi.',
   });
-  const { surveys, isLoading, error } = useTenantSurveys(undefined, { publicMode });
+  const { surveys, isLoading, error, refreshSurveys } = useTenantSurveys(undefined, { publicMode });
   const [filter, setFilter] = useState<ResultsFilter>(EMPTY_FILTER);
   const [feedbackQ, setFeedbackQ] = useState('');
   const [showExportOptions, setShowExportOptions] = useState(false);
@@ -110,6 +110,7 @@ export default function TenantSurveyResultsPage({
   const [roster, setRoster] = useState<TenantRosterItem[]>([]);
   const [rosterLoading, setRosterLoading] = useState(true);
   const [rosterError, setRosterError] = useState('');
+  const [rosterReloadKey, setRosterReloadKey] = useState(0);
   const [rosterTab, setRosterTab] = useState<RosterTab>('pending');
   const [rosterQ, setRosterQ] = useState('');
   const [shareSearch, setShareSearch] = useState('');
@@ -141,7 +142,7 @@ export default function TenantSurveyResultsPage({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [rosterReloadKey]);
 
   const eventMap = useMemo(() => {
     const m = new Map<string, string>();
@@ -439,9 +440,17 @@ export default function TenantSurveyResultsPage({
       {error && (
         <div
           role="alert"
-          className="rounded-[var(--wf-radius-board)] border border-red-600/20 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300"
+          className="flex flex-wrap items-center gap-2 rounded-[var(--wf-radius-board)] border border-red-600/20 bg-red-600/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300"
         >
-          {error}
+          <span className="flex-1">{error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => { void refreshSurveys(); }}
+            className="min-h-11 sm:min-h-0"
+          >
+            Coba lagi
+          </Button>
         </div>
       )}
       {exportError && (
@@ -850,7 +859,17 @@ export default function TenantSurveyResultsPage({
             Memuat daftar tenant…
           </div>
         ) : rosterError && roster.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-[var(--wf-ink-muted)]">{rosterError}</p>
+          <div role="alert" className="flex flex-col items-center gap-2 px-4 py-8 text-center text-xs text-[var(--wf-ink-muted)]">
+            <p>{rosterError}</p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRosterReloadKey((k) => k + 1)}
+              className="min-h-11 sm:min-h-0"
+            >
+              Coba lagi
+            </Button>
+          </div>
         ) : checklistView.length === 0 ? (
           <p className="px-4 py-8 text-center text-xs text-[var(--wf-ink-muted)]">
             Tidak ada tenant di tab ini{rosterQ ? ' / hasil pencarian' : ''}.

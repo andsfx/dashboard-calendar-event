@@ -68,6 +68,8 @@ export interface DashboardPageEvents {
   holidays: HolidayItem[];
   annualThemes: AnnualTheme[];
   error: string | null;
+  /** Muat ulang jadwal + tema setelah galat. */
+  onRetry?: () => void;
 }
 
 export interface DashboardPageDrafts {
@@ -654,7 +656,26 @@ export function DashboardPage({
           <p className="text-sm text-[var(--wf-ink-muted)]">
             Kelompokkan program menurut periode agar susunan tema tahunan mudah dipindai.
           </p>
-          {events.annualThemes.length === 0 ? (
+          {events.error && events.annualThemes.length > 0 && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+              <span className="flex-1">Daftar tema mungkin belum terbaru. {events.error}</span>
+              {events.onRetry && (
+                <Button type="button" variant="ghost" onClick={events.onRetry}>Coba lagi</Button>
+              )}
+            </div>
+          )}
+          {events.error && events.annualThemes.length === 0 ? (
+            <div role="alert" className="ui-dashboard-surface flex flex-wrap items-center gap-3 p-4">
+              <p className="flex-1 text-sm text-[var(--wf-danger)]">
+                Tema tahunan gagal dimuat. {events.error}
+              </p>
+              {events.onRetry && (
+                <Button type="button" variant="outline" onClick={events.onRetry}>
+                  Coba lagi
+                </Button>
+              )}
+            </div>
+          ) : events.annualThemes.length === 0 ? (
             <div className="ui-dashboard-surface p-6">
               <Empty className="border-0 bg-transparent p-0">
                 <EmptyTitle className="text-sm font-semibold text-[var(--wf-ink)]">Belum ada tema tahunan</EmptyTitle>

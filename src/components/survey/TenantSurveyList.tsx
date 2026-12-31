@@ -17,6 +17,8 @@ interface TenantSurveyListProps {
   events: Array<Pick<EventItem, 'id' | 'acara' | 'dateStr' | 'status'>>;
   isLoading: boolean;
   error: string | null;
+  /** Kegagalan refresh latar saat daftar lama masih tampil — non-blocking. */
+  refreshError?: string | null;
   isAdmin?: boolean;
   onNewSurvey: (eventId: string) => void;
   onEditDraft: (survey: TenantEventSurvey) => void;
@@ -91,6 +93,7 @@ export default function TenantSurveyList({
   events,
   isLoading,
   error,
+  refreshError,
   isAdmin = false,
   onNewSurvey,
   onEditDraft,
@@ -275,6 +278,18 @@ export default function TenantSurveyList({
 
   return (
     <div className="space-y-4">
+      {refreshError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          <span className="flex-1">Data terbaru gagal dimuat. Menampilkan data terakhir yang berhasil dimuat.</span>
+          <Button variant="ghost" onClick={onRefresh} className="min-h-11 sm:min-h-0">
+            Coba lagi
+          </Button>
+        </div>
+      )}
       {/* KPI strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <KpiCard label="Total" value={counts.total} icon={<ClipboardCheck className="h-4 w-4" />} />
@@ -439,7 +454,7 @@ export default function TenantSurveyList({
       </div>
 
       {draftError && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">
           {draftError}
         </div>
       )}

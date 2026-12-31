@@ -38,6 +38,11 @@ export function useTenantSurveys(
   const [surveys, setSurveys] = useState<TenantEventSurvey[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Kegagalan refresh latar (polling/visibility) setelah fetch pertama yang
+  // berhasil (apa pun isinya, termasuk []): peringatan non-blocking, data
+  // terakhir tetap tampil.
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
   // Epoch request: polling/visibility refresh yang lebih baru menang, respons
   // lama dibuang agar tidak menimpa data terbaru.
   const requestEpochRef = useRef(0);
@@ -51,21 +56,27 @@ export function useTenantSurveys(
     requestEpochRef.current += 1;
     const epoch = requestEpochRef.current;
     if (!opts?.silent) setIsLoading(true);
-    setError(null);
+    if (!opts?.silent) {
+      setError(null);
+      setRefreshError(null);
+    }
     try {
       const data = publicMode
         ? await fetchPublicTenantSurveyResults(eventId)
         : await fetchTenantSurveys(eventId);
       if (epoch !== requestEpochRef.current || (opts?.silent && inFlightMutationsRef.current > 0)) return;
+      hasLoadedRef.current = true;
       setSurveys(data);
+      setError(null);
+      setRefreshError(null);
     } catch (err) {
       if (epoch !== requestEpochRef.current) return;
       console.error('Fetch tenant surveys error:', err);
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Gagal memuat survei tenant.',
-      );
+      const msg = err instanceof Error && err.message
+        ? err.message
+        : 'Gagal memuat survei tenant.';
+      if (opts?.silent && hasLoadedRef.current) setRefreshError(msg);
+      else setError(msg);
     } finally {
       if (epoch === requestEpochRef.current) setIsLoading(false);
     }
@@ -151,6 +162,7 @@ export function useTenantSurveys(
     surveys,
     isLoading,
     error,
+    refreshError,
     refreshSurveys,
     createSurvey,
     editSurvey,

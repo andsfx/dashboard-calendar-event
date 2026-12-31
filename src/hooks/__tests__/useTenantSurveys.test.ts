@@ -232,6 +232,60 @@ describe('useTenantSurveys', () => {
       expect(result.current.surveys).toHaveLength(2);
     });
   });
+
+  it('kegagalan refresh silent dengan data lama menjadi peringatan non-blocking, bukan menghapus daftar', async () => {
+    vi.mocked(fetchTenantSurveys).mockResolvedValueOnce([mockSurvey]);
+
+    const { result } = renderHook(() => useTenantSurveys());
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    vi.mocked(fetchTenantSurveys).mockRejectedValueOnce(new Error('Koneksi terputus'));
+
+    await act(async () => {
+      await result.current.refreshSurveys({ silent: true });
+    });
+
+    await waitFor(() => {
+      expect(result.current.refreshError).toContain('Koneksi terputus');
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.surveys).toHaveLength(1);
+
+    // Refresh berikutnya yang berhasil menghapus peringatan.
+    vi.mocked(fetchTenantSurveys).mockResolvedValueOnce([mockSurvey]);
+
+    await act(async () => {
+      await result.current.refreshSurveys({ silent: true });
+    });
+
+    await waitFor(() => {
+      expect(result.current.refreshError).toBeNull();
+    });
+  });
+
+  it('fetch sukses [] lalu refresh silent gagal tetap menjadi refreshError, bukan error penuh', async () => {
+    vi.mocked(fetchTenantSurveys).mockResolvedValueOnce([]);
+
+    const { result } = renderHook(() => useTenantSurveys());
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    vi.mocked(fetchTenantSurveys).mockRejectedValueOnce(new Error('Koneksi terputus'));
+
+    await act(async () => {
+      await result.current.refreshSurveys({ silent: true });
+    });
+
+    await waitFor(() => {
+      expect(result.current.refreshError).toContain('Koneksi terputus');
+    });
+    expect(result.current.error).toBeNull();
+  });
 });
 
 describe('useTenantSurveyAnalytics', () => {
