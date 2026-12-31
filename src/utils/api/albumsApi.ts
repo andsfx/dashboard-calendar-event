@@ -185,21 +185,6 @@ export async function uploadToR2(file: File, folder = 'gallery/'): Promise<strin
   return presignResult.publicUrl;
 }
 
-export async function deleteFromR2(url: string): Promise<void> {
-  const publicUrlBase = (import.meta.env.VITE_R2_PUBLIC_URL || '').replace(/\/$/, '');
-  let fileName = url;
-  if (publicUrlBase && url.startsWith(publicUrlBase)) fileName = url.slice(publicUrlBase.length + 1);
-  // POST /api/v1/r2/delete — auth via cookie sb-access-token (apiPost kirim credentials).
-  try {
-    const result = await apiPost<{ success: boolean; error?: string }>('/r2/delete', { fileName });
-    if (!result.success) {
-      throw new ApiError(result.error || 'Gagal menghapus berkas');
-    }
-  } catch (err) {
-    throw rewrapApiError(err, 'Gagal menghapus berkas');
-  }
-}
-
 export async function uploadAlbumPhoto(albumId: string, file: File, caption?: string): Promise<EventPhoto> {
   const finalCaption = caption?.trim() || file.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ');
   const url = await uploadToR2(file);
@@ -210,17 +195,12 @@ export async function uploadAlbumPhoto(albumId: string, file: File, caption?: st
   return { id: result.id || '', url, caption: finalCaption, eventDate: '', sortOrder: result.sortOrder || 0, albumId };
 }
 
-export async function deleteAlbumPhoto(id: string, url: string): Promise<void> {
-  // Baris DB dulu: kalau DB gagal, file R2 jangan sudah dihapus (akan jadi
-  // foto "hantu" yang tidak bisa dipulihkan). Server juga membersihkan R2
-  // setelah DELETE sukses — panggilan klien di bawah best-effort untuk API lama.
+export async function deleteAlbumPhoto(id: string, _url?: string): Promise<void> {
+  // Server pemilik pembersihan: baris DB dihapus dulu, cover album dikosongkan
+  // bila menunjuk foto ini, lalu objek R2 dihapus sekali di server. Klien
+  // tidak memanggil /r2/delete lagi (dulu ganda → log r2_delete dobel).
   const result = await adminAction<{ success: boolean; error?: string }>('deleteAlbumPhoto', { id });
   if (!result.success) throw new ApiError(result.error || 'Gagal menghapus foto');
-  try {
-    if (url) await deleteFromR2(url);
-  } catch (err) {
-    console.warn('Baris foto album terhapus, objek R2 gagal dibersihkan.', err);
-  }
 }
 
 // ─── Foto Area Event ──────────────────────────────────────────────
@@ -396,15 +376,10 @@ export async function uploadAreaPhoto(areaId: string, file: File, caption?: stri
   return { id: result.id || '', url, caption: finalCaption, areaId, sortOrder: result.sortOrder || 0 };
 }
 
-export async function deleteAreaPhoto(id: string, url: string): Promise<void> {
-  // Urutan sama dengan deleteAlbumPhoto: DB dulu, R2 best-effort setelahnya.
+export async function deleteAreaPhoto(id: string, _url?: string): Promise<void> {
+  // Server pemilik pembersihan (DB dulu, cover area dikosongkan, R2 sekali).
   const result = await adminAction<{ success: boolean; error?: string }>('deleteAreaPhoto', { id });
   if (!result.success) throw new ApiError(result.error || 'Gagal menghapus foto area');
-  try {
-    if (url) await deleteFromR2(url);
-  } catch (err) {
-    console.warn('Baris foto area terhapus, objek R2 gagal dibersihkan.', err);
-  }
 }
 
 export async function updateAreaPhotoOrder(photos: Array<{ id: string; sortOrder: number }>): Promise<void> {

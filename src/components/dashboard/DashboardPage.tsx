@@ -214,6 +214,8 @@ export interface DashboardPageSiteSettings {
   eventAreas: EventArea[];
   /** Muat ulang daftar area (hanya yang aktif) — dipanggil setelah pengelolaan area berubah. */
   refreshEventAreas: () => Promise<void>;
+  /** Gagal memuat setting/album/area — form konten dikunci agar tidak menimpa data. */
+  loadError?: string | null;
 }
 
 export interface DashboardPageProps {
@@ -856,6 +858,7 @@ export function DashboardPage({
               heroImageUrl={siteSettings.heroImageUrl}
               onSaveHeroImage={handlers.handleSaveHeroImage}
               readOnly={readOnly}
+              loadError={siteSettings.loadError}
             />
           </Suspense>
         </section>

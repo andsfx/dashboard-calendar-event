@@ -25,6 +25,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [view, setView] = useState<'list' | 'edit'>('list');
   const [editing, setEditing] = useState<NewsArticle | null>(null);
 
@@ -78,12 +79,12 @@ export function NewsManagerModal({ readOnly = false }: Props) {
 
   const loadArticles = useCallback(async () => {
     setIsLoading(true);
-    setError('');
+    setLoadError('');
     try {
       const data = await fetchAllNewsArticles();
       setArticles(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat berita');
+      setLoadError(err instanceof Error ? err.message : 'Gagal memuat berita');
     } finally {
       setIsLoading(false);
     }
@@ -97,7 +98,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
         const data = await fetchAllNewsArticles();
         if (!cancelled) setArticles(data);
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat berita');
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Gagal memuat berita');
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -271,15 +272,23 @@ export function NewsManagerModal({ readOnly = false }: Props) {
 
         <div className="space-y-3 px-4 py-4 sm:px-6">
           {/* Error message */}
+          {loadError && (
+            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-600/20 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p>{loadError}</p>
+                {view === 'list' && <Button variant="ghost" type="button" onClick={loadArticles} className="mt-2 underline underline-offset-2">
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Coba lagi
+                </Button>}
+              </div>
+            </div>
+          )}
           {error && (
             <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-600/20 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p>{error}</p>
-                  {view === 'list' && <Button variant="ghost" type="button" onClick={loadArticles} className="mt-2 underline underline-offset-2">
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Coba lagi
-                  </Button>}
               </div>
             </div>
           )}
@@ -307,7 +316,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
                 </Button>
               )}
 
-              {articles.length === 0 && (
+              {articles.length === 0 && !loadError && (
                 <Empty className="border border-[var(--wf-rule)] py-10">
                   <EmptyHeader>
                     <EmptyMedia>
@@ -334,7 +343,7 @@ export function NewsManagerModal({ readOnly = false }: Props) {
                             alt={article.title}
                             className="h-full w-full object-cover"
                             loading="lazy"
-                            onError={(e) => { (e.target as HTMLImageElement).onerror = null; (e.target as HTMLImageElement).src = article.coverImageUrl; }}
+                            onError={(e) => { const img = e.target as HTMLImageElement; if (img.dataset.fallbackApplied === '1') return; img.dataset.fallbackApplied = '1'; img.src = article.coverImageUrl; }}
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">

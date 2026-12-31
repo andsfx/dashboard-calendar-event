@@ -13,9 +13,12 @@ interface Props {
   onSaveHeroImage?: (url: string) => Promise<boolean>;
   /** Akun demo: hanya melihat. Tombol mutasi disembunyikan (backend juga menolak). */
   readOnly?: boolean;
+  /** Gagal memuat pengaturan dari server — form kosong tidak boleh menimpa data. */
+  loadError?: string | null;
 }
 
-export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSaveHeroImage, readOnly = false }: Props) {
+export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSaveHeroImage, readOnly = false, loadError = null }: Props) {
+  const locked = Boolean(loadError);
   const [postUrls, setPostUrls] = useState<[string, string, string]>(['', '', '']);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +44,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
   }, [posts, heroImageUrl]);
 
   const handleHeroUpload = async (file: File) => {
+    if (locked) return;
     if (!file.type.startsWith('image/')) { setHeroError('File harus berupa gambar'); return; }
     if (file.size > 10 * 1024 * 1024) { setHeroError('Ukuran file maksimal 10MB'); return; }
 
@@ -58,6 +62,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
   };
 
   const handleRemoveHero = () => {
+    if (locked) return;
     setHeroUrl('');
   };
 
@@ -83,6 +88,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (locked) return;
     if (!validate()) return;
 
     setIsSubmitting(true);
@@ -109,6 +115,15 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
 
   return (
     <div className="space-y-4">
+      {loadError && (
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-600/20 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p>{loadError}</p>
+            <p className="mt-1 text-xs">Form dikunci agar data kosong tidak menimpa konten yang sudah tersimpan.</p>
+          </div>
+        </div>
+      )}
       {/* Form */}
       <form onSubmit={handleSubmit} className="ui-dashboard-surface space-y-3 p-4 sm:p-5">
         {/* Hero Background Image */}
@@ -124,6 +139,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
                 aria-label="Hapus foto hero"
                 title="Hapus foto hero"
                 onClick={handleRemoveHero}
+                disabled={locked}
                 className="absolute right-2 top-2"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -135,7 +151,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
               type="button"
               variant="outline"
               onClick={() => heroFileRef.current?.click()}
-              disabled={heroUploading}
+              disabled={heroUploading || locked}
               className="w-full"
             >
               {heroUploading ? (
@@ -154,7 +170,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
               <p>{heroError}</p>
             </div>
           )}
-          {!readOnly && <input
+          {!readOnly && !locked && <input
             ref={heroFileRef}
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -165,9 +181,9 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
             <Button
               type="button"
               variant="ghost"
-              onClick={() => heroFileRef.current?.click()}
-              disabled={heroUploading}
-            >
+            onClick={() => heroFileRef.current?.click()}
+            disabled={heroUploading || locked}
+          >
               {heroUploading ? 'Mengunggah…' : 'Ganti foto'}
             </Button>
           )}
@@ -187,7 +203,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
               id={`ig-post-${i}`}
               value={postUrls[i] ?? ''}
               onChange={(e) => setUrl(i, e.target.value)}
-              readOnly={readOnly}
+              readOnly={readOnly || locked}
               placeholder="https://www.instagram.com/p/..."
               aria-label={`Unggahan ${i + 1}`}
               className="w-full"
@@ -203,7 +219,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
         {!readOnly && <Button
           type="button"
           variant="outline"
-          disabled={isSyncing || postUrls.every(u => !u.trim())}
+          disabled={locked || isSyncing || postUrls.every(u => !u.trim())}
           onClick={async () => {
             const validUrls = postUrls.filter(u => u.trim() && u.includes('instagram.com'));
             if (validUrls.length === 0) { setSyncResult('Tidak ada URL valid untuk di-sync'); return; }
@@ -253,7 +269,7 @@ export function InstagramSettingsModal({ posts, onSave, heroImageUrl = '', onSav
         {!readOnly && <div className="pt-2">
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || Boolean(loadError)}
             className="w-full"
           >
             <Save className="h-4 w-4" />

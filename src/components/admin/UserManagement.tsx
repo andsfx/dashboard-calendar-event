@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   Users, UserPlus, Shield, Eye, Building2, Loader2,
   ToggleLeft, ToggleRight, Pencil, Trash2, Mail, Check, X,
-  Crown, BarChart3,
+  Crown, BarChart3, AlertCircle, RefreshCw,
 } from 'lucide-react';
 import { useConfirmDialog } from '../modals/useConfirmDialog';
 import { createOrInviteAdminUser, fetchAdminUsers, setAdminUserActive, deactivateAdminUser, type AdminUser } from '../../utils/api/usersApi';
@@ -37,6 +37,7 @@ export function UserManagement({ readOnly = false, currentUserId, assignableEven
   const [loading, setLoading] = useState(true);
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [showForm, setShowForm] = useState<'invite' | 'create' | null>(null);
   const [formData, setFormData] = useState({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '', assignedEvents: [] as string[] });
   const [formLoading, setFormLoading] = useState(false);
@@ -45,11 +46,12 @@ export function UserManagement({ readOnly = false, currentUserId, assignableEven
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const fetchUsers = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       // GET /api/v1/users → mapper usersApi (snake_case → AdminUser camelCase).
       setUsers(await fetchAdminUsers());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat data');
+      setLoadError(err instanceof Error ? err.message : 'Gagal memuat data');
     } finally {
       setLoading(false);
     }
@@ -141,7 +143,19 @@ export function UserManagement({ readOnly = false, currentUserId, assignableEven
       </div>
 
       {/* Error */}
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">{error}</div>}
+      {loadError && (
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p>{loadError}</p>
+            <Button variant="ghost" type="button" onClick={() => { void fetchUsers(); }} className="mt-2 h-auto! underline underline-offset-2 active:translate-y-0">
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+              Coba lagi
+            </Button>
+          </div>
+        </div>
+      )}
+      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">{error}</div>}
 
       {/* Create/Invite Form */}
       {showForm && !readOnly && (
@@ -202,7 +216,7 @@ export function UserManagement({ readOnly = false, currentUserId, assignableEven
       {/* Users table */}
       <div className="ui-dashboard-surface">
         <div className="divide-y divide-[var(--wf-rule)]">
-          {users.length === 0 && (
+          {users.length === 0 && !loadError && (
             <div className="p-6">
               <Empty className="border-0 bg-transparent p-0">
                 <EmptyTitle className="text-sm font-semibold text-[var(--wf-ink)]">Belum ada pengguna</EmptyTitle>

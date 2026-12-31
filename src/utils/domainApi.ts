@@ -43,7 +43,6 @@ export {
   deleteAlbum,
   setAlbumCover,
   uploadToR2,
-  deleteFromR2,
   uploadAlbumPhoto,
   deleteAlbumPhoto,
 } from './api/albumsApi';

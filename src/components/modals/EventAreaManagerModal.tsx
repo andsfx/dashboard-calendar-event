@@ -57,6 +57,7 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
   const [selectedArea, setSelectedArea] = useState<EventArea | null>(null);
   const [areaPhotos, setAreaPhotos] = useState<AreaPhoto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -90,11 +91,12 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
 
   const loadAreas = useCallback(async ({ preserveError = false }: { preserveError?: boolean } = {}) => {
     setIsLoading(true);
-    if (!preserveError) setError('');
+    if (!preserveError) setLoadError('');
     try {
       setAreas(await fetchAllEventAreas());
+      setLoadError('');
     } catch (err) {
-      setError(toIndonesianError(err, 'Gagal memuat area'));
+      setLoadError(toIndonesianError(err, 'Gagal memuat area'));
     } finally {
       setIsLoading(false);
     }
@@ -102,15 +104,16 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
 
   const loadAreaPhotos = useCallback(async (area: EventArea, { preserveError = false }: { preserveError?: boolean } = {}) => {
     setIsLoading(true);
-    if (!preserveError) setError('');
+    if (!preserveError) setLoadError('');
     try {
       const latest = await fetchAllEventAreas();
       const fresh = latest.find(a => a.id === area.id) ?? area;
       setSelectedArea(fresh);
       setAreas(latest);
       setAreaPhotos(await fetchAreaPhotos(area.id));
+      setLoadError('');
     } catch (err) {
-      setError(toIndonesianError(err, 'Gagal memuat foto area'));
+      setLoadError(toIndonesianError(err, 'Gagal memuat foto area'));
     } finally {
       setIsLoading(false);
     }
@@ -118,7 +121,7 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
 
   const loadMapping = useCallback(async ({ preserveError = false }: { preserveError?: boolean } = {}) => {
     setIsMappingLoading(true);
-    if (!preserveError) setError('');
+    if (!preserveError) setLoadError('');
     setMappingResult('');
     try {
       const rows = await fetchLocationMapping();
@@ -133,8 +136,9 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
       setMappingChoice(choices);
       setMappingTarget(targets);
       setMappingRename({});
+      setLoadError('');
     } catch (err) {
-      setError(toIndonesianError(err, 'Gagal memuat pemetaan lokasi'));
+      setLoadError(toIndonesianError(err, 'Gagal memuat pemetaan lokasi'));
     } finally {
       setIsMappingLoading(false);
     }
@@ -148,7 +152,7 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
         const rows = await fetchAllEventAreas();
         if (!cancelled) setAreas(rows);
       } catch (err) {
-        if (!cancelled) setError(toIndonesianError(err, 'Gagal memuat area'));
+        if (!cancelled) setLoadError(toIndonesianError(err, 'Gagal memuat area'));
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -177,7 +181,8 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
 
   const handleImageError = (event: React.SyntheticEvent<HTMLImageElement>, fallback: string) => {
     const image = event.currentTarget;
-    image.onerror = null;
+    if (image.dataset.fallbackApplied === '1') return;
+    image.dataset.fallbackApplied = '1';
     image.src = fallback;
   };
 
@@ -351,6 +356,7 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
       setAreaPhotos(next);
       if (selectedArea?.coverPhotoUrl === photo.url) {
         setSelectedArea({ ...selectedArea, coverPhotoUrl: '' });
+        setAreas(prev => prev.map(a => a.id === selectedArea.id ? { ...a, coverPhotoUrl: '' } : a));
       }
       if (next.length > 0) {
         try {
@@ -490,15 +496,23 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
 
       <div className="rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board)]">
         <div className="space-y-3 px-4 py-4 sm:px-6">
+          {loadError && (
+            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:text-red-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p>{loadError}</p>
+                <Button variant="ghost" type="button" onClick={retry} className="mt-2 underline underline-offset-2">
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Coba lagi
+                </Button>
+              </div>
+            </div>
+          )}
           {error && (
             <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:text-red-300">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p>{error}</p>
-                <Button variant="ghost" type="button" onClick={retry} className="mt-2 underline underline-offset-2">
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Coba lagi
-                </Button>
               </div>
             </div>
           )}
@@ -513,6 +527,7 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
           {view === 'list' && !isLoading && (
             <AreaListView
               areas={areas}
+              loadError={loadError}
               readOnly={readOnly}
               editingId={editingId}
               isCreating={isCreating}
@@ -548,6 +563,7 @@ export function EventAreaManagerModal({ readOnly = false, onAreasChanged }: Prop
               isLoading={isMappingLoading}
               isApplying={isApplying}
               result={mappingResult}
+              loadError={loadError}
               readOnly={readOnly}
               onChoiceChange={(lokasi, areaId) => {
                 setMappingChoice(prev => ({ ...prev, [lokasi]: areaId }));

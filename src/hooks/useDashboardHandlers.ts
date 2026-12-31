@@ -106,6 +106,7 @@ export function useDashboardHandlers(deps: DashboardHandlersDeps) {
   }, [dashboardPath, draftError, showToast]);
 
   return {
+    siteSettingsLoadError: site.loadError,
     showLoginModal: site.showLoginModal,
     setShowLoginModal: site.setShowLoginModal,
     showInstagramSettings: site.showInstagramSettings,

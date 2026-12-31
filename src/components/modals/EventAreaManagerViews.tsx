@@ -13,6 +13,8 @@ import { Camera, ChevronLeft, Eye, EyeOff, GripVertical, Layers, Loader2, MapPin
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from '../shadcn/empty';
 export interface AreaListProps {
   areas: EventArea[];
+  /** Galat muat daftar area — Empty "Belum ada area" tidak boleh tampil bersamaan. */
+  loadError?: string;
   readOnly: boolean;
   editingId: string | null;
   isCreating: boolean;
@@ -38,7 +40,7 @@ export interface AreaListProps {
 }
 
 export function AreaListView({
-  areas, readOnly, editingId, isCreating, formName, formDesc, formCapacity, formSpaceType, isSaving,
+  areas, loadError = '', readOnly, editingId, isCreating, formName, formDesc, formCapacity, formSpaceType, isSaving,
   onNameChange, onDescChange, onCapacityChange, onSpaceTypeChange, onCreate, onEdit, onCancelForm, onSave,
   onOpenMapping, onOpenDetail, onToggleActive, onMove, onDelete, onImageError,
 }: AreaListProps) {
@@ -58,7 +60,7 @@ export function AreaListView({
         </Button>
       )}
 
-      {(editingId || isCreating || (areas.length === 0 && !readOnly)) && (
+      {(editingId || isCreating || (areas.length === 0 && !readOnly && !loadError)) && (
         <div className="space-y-3 rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-4">
           <p className="text-xs font-semibold text-[var(--wf-accent)]">
             {editingId ? 'Ubah Area' : 'Area Baru'}
@@ -115,7 +117,7 @@ export function AreaListView({
         </div>
       )}
 
-      {areas.length === 0 && !editingId && !isCreating && (
+      {areas.length === 0 && !editingId && !isCreating && !loadError && (
         <Empty className="border-2 border-dashed border-[var(--wf-rule)] py-10">
           <EmptyMedia><MapPin className="h-10 w-10 text-[var(--wf-ink-muted)]" aria-hidden="true" /></EmptyMedia>
           <EmptyHeader>
@@ -209,6 +211,7 @@ export interface AreaMappingProps {
   isLoading: boolean;
   isApplying: boolean;
   result: string;
+  loadError?: string;
   readOnly: boolean;
   onChoiceChange: (lokasi: string, areaId: string) => void;
   onRenameChange: (lokasi: string, value: boolean) => void;
@@ -217,7 +220,7 @@ export interface AreaMappingProps {
 }
 
 export function AreaMappingView({
-  rows, areas, choice, rename, target, isLoading, isApplying, result, readOnly,
+  rows, areas, choice, rename, target, isLoading, isApplying, result, loadError = '', readOnly,
   onChoiceChange, onRenameChange, onTargetChange, onApply,
 }: AreaMappingProps) {
   return (
@@ -239,7 +242,7 @@ export function AreaMappingView({
           <Loader2 className="h-5 w-5 animate-spin text-[var(--wf-accent)] motion-reduce:animate-none" aria-hidden="true" />
           <span className="ml-3 text-sm text-[var(--wf-ink-muted)]">Memuat lokasi…</span>
         </div>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && !loadError ? (
         <Empty className="border border-dashed border-[var(--wf-rule)] px-4 py-8">
           <EmptyHeader><EmptyTitle className="text-[var(--wf-ink-muted)]">Tidak ada teks lokasi yang perlu dipetakan.</EmptyTitle></EmptyHeader>
         </Empty>

@@ -52,6 +52,7 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
@@ -59,12 +60,12 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
   // Load albums on mount
   const loadAlbums = useCallback(async (isCancelled?: () => boolean) => {
     setIsLoading(true);
-    setError('');
+    setLoadError('');
     try {
       const data = await fetchAlbums();
-      if (!isCancelled?.()) setAlbums(data);
+      if (!isCancelled?.()) { setAlbums(data); setLoadError(''); }
     } catch (err) {
-      if (!isCancelled?.()) setError(err instanceof Error ? err.message : 'Gagal memuat album');
+      if (!isCancelled?.()) setLoadError(err instanceof Error ? err.message : 'Gagal memuat album');
     } finally {
       if (!isCancelled?.()) setIsLoading(false);
     }
@@ -358,6 +359,10 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
     setError('');
     try {
       await deleteAlbumPhoto(id, url);
+      setAlbumPhotos(prev => prev.filter(p => p.id !== id));
+      if (selectedAlbum?.coverPhotoUrl === url) {
+        setSelectedAlbum({ ...selectedAlbum, coverPhotoUrl: '' });
+      }
       await refreshAlbumDetail();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menghapus foto');
@@ -397,15 +402,23 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
       <div className="rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board)]">
         <div className="space-y-3 px-4 py-4 sm:px-6">
           {/* Error message */}
+          {loadError && (
+            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:text-red-300">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p>{loadError}</p>
+                <Button variant="ghost" type="button" onClick={() => { void loadAlbums(); }} className="mt-2 underline underline-offset-2">
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Coba lagi
+                </Button>
+              </div>
+            </div>
+          )}
           {error && (
             <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:text-red-300">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p>{error}</p>
-                <Button variant="ghost" type="button" onClick={() => { void loadAlbums(); }} className="mt-2 underline underline-offset-2">
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Coba lagi
-                </Button>
               </div>
             </div>
           )}
@@ -581,7 +594,7 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
               )}
 
               {/* Album List */}
-              {albums.length === 0 && !showCreateForm && (
+              {albums.length === 0 && !showCreateForm && !loadError && (
                 <Empty className="border-2 border-dashed border-[var(--wf-rule)] py-10">
                   <EmptyMedia>
                     <ImageIcon className="h-10 w-10 text-[var(--wf-ink-muted)]" aria-hidden="true" />
@@ -610,7 +623,7 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
                             alt=""
                             className="h-full w-full object-cover"
                             loading="lazy"
-                            onError={(e) => { (e.target as HTMLImageElement).src = album.coverPhotoUrl; }}
+                            onError={(e) => { const img = e.target as HTMLImageElement; if (img.dataset.fallbackApplied === '1') return; img.dataset.fallbackApplied = '1'; img.src = album.coverPhotoUrl; }}
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center">
@@ -707,7 +720,7 @@ export function AlbumManagerModal({ pastEvents, annualThemes, readOnly = false }
                               alt={photo.caption}
                               className="h-full w-full object-cover"
                               loading="lazy"
-                              onError={(e) => { (e.target as HTMLImageElement).src = photo.url; }}
+                              onError={(e) => { const img = e.target as HTMLImageElement; if (img.dataset.fallbackApplied === '1') return; img.dataset.fallbackApplied = '1'; img.src = photo.url; }}
                             />
                           </div>
 

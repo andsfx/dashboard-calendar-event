@@ -42,6 +42,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [success, setSuccess] = useState('');
   const [updatingLeadId, setUpdatingLeadId] = useState<string | null>(null);
   const [uploadingEventId, setUploadingEventId] = useState<string | null>(null);
@@ -49,13 +50,13 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
   const loadData = useCallback(async () => {
     setIsLoading(true);
-    setError('');
+    setLoadError('');
     try {
       const [evts, lds] = await Promise.all([fetchSponsorEventsWithProposals(), fetchAllSponsorLeads()]);
       setEvents(evts);
       setLeads(lds);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memuat data sponsorship');
+      setLoadError(err instanceof Error ? err.message : 'Gagal memuat data sponsorship');
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +73,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
         const [evts, lds] = await Promise.all([fetchSponsorEventsWithProposals(), fetchAllSponsorLeads()]);
         if (!cancelled) { setEvents(evts); setLeads(lds); }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat data sponsorship');
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Gagal memuat data sponsorship');
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -208,15 +209,23 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
             </TabsList>
 
             {success && <div role="status" className="rounded-xl border border-[var(--wf-live)]/30 bg-[var(--wf-live)]/10 px-4 py-2.5 text-sm font-semibold text-[var(--wf-live)]">{success}</div>}
+            {loadError && (
+              <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-600/20 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p>{loadError}</p>
+                  <Button variant="ghost" type="button" onClick={loadData} className="mt-2 underline underline-offset-2">
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Coba lagi
+                  </Button>
+                </div>
+              </div>
+            )}
             {error && (
               <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-600/20 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p>{error}</p>
-                  <Button variant="ghost" type="button" onClick={loadData} className="mt-2 underline underline-offset-2">
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Coba lagi
-                  </Button>
                 </div>
               </div>
             )}
@@ -240,7 +249,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
               <p className="text-xs text-[var(--wf-ink-muted)]">
                 Lampirkan satu berkas proposal (PDF / gambar / DOCX) per event. Proposal tampil di halaman publik /sponsor.
               </p>
-              {events.length === 0 && (
+              {events.length === 0 && !loadError && (
                 <Empty className="border-2 border-dashed border-[var(--wf-rule)] py-10">
                   <EmptyHeader>
                     <EmptyMedia>
@@ -336,7 +345,7 @@ export function SponsorManagerModal({ readOnly = false }: Props) {
               <p className="text-xs text-[var(--wf-ink-muted)]">
                 Minat support dari pengunjung halaman /sponsor. Perbarui status saat tim menindaklanjuti.
               </p>
-              {leads.length === 0 && (
+              {leads.length === 0 && !loadError && (
                 <Empty className="border-2 border-dashed border-[var(--wf-rule)] py-10">
                   <EmptyHeader>
                     <EmptyMedia>

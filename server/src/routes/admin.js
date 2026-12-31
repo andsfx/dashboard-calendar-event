@@ -893,7 +893,11 @@ async function switchAction(action, req) {
       const { rows } = await db.query('SELECT url FROM event_photos WHERE id = $1', [body.id]);
       const delRes = await db.query('DELETE FROM event_photos WHERE id = $1', [body.id]);
       if (delRes?.rowCount === 0) return { status: 404, error: 'Foto ini tidak ada atau sudah dihapus. Muat ulang galeri foto.' };
-      if (rows[0]?.url) await deleteR2File(rows[0].url);
+      const deletedUrl = rows[0]?.url || '';
+      if (deletedUrl) {
+        await db.query("UPDATE photo_albums SET cover_photo_url = '' WHERE cover_photo_url = $1", [deletedUrl]);
+      }
+      if (deletedUrl) await deleteR2File(deletedUrl);
       logActivity(auth.user, 'delete_album_photo', 'photo', body.id, null, req);
       return { success: true };
     }
@@ -942,7 +946,10 @@ async function switchAction(action, req) {
       // R2 dari `body.url` arbitrer saat baris tidak ada atau ID palsu.
       const { rows } = await db.query('DELETE FROM event_photos WHERE id = $1 RETURNING url', [body.id]);
       if (!rows[0]) return { success: false, error: 'Foto ini tidak ada atau sudah dihapus. Muat ulang galeri foto.' };
-      if (rows[0].url) await deleteR2File(rows[0].url);
+      if (rows[0].url) {
+        await db.query("UPDATE photo_albums SET cover_photo_url = '' WHERE cover_photo_url = $1", [rows[0].url]);
+        await deleteR2File(rows[0].url);
+      }
       logActivity(auth.user, 'delete_event_photo', 'photo', body.id, null, req);
       return { success: true };
     }
@@ -1076,7 +1083,11 @@ async function switchAction(action, req) {
       const { rows } = await db.query('SELECT url FROM area_photos WHERE id = $1', [body.id]);
       const delRes = await db.query('DELETE FROM area_photos WHERE id = $1', [body.id]);
       if (delRes?.rowCount === 0) return { status: 404, error: 'Foto area ini tidak ada atau sudah dihapus. Muat ulang foto area.' };
-      if (rows[0]?.url) await deleteR2File(rows[0].url);
+      const deletedUrl = rows[0]?.url || '';
+      if (deletedUrl) {
+        await db.query("UPDATE event_areas SET cover_photo_url = '' WHERE cover_photo_url = $1", [deletedUrl]);
+      }
+      if (deletedUrl) await deleteR2File(deletedUrl);
       logActivity(auth.user, 'delete_area_photo', 'photo', body.id, null, req);
       return { success: true };
     }

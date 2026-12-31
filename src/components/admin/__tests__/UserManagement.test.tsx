@@ -278,4 +278,23 @@ describe('UserManagement (edit user)', () => {
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toMatchObject({ role: 'eo_tenant', assigned_events: [] });
   });
+
+  it('galat muat menampilkan alert + Coba lagi dan menyembunyikan Empty (O-5)', async () => {
+    let fail = true;
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      if (fail) {
+        return { ok: false, status: 500, json: async () => ({ success: false, error: 'Server sibuk' }), text: async () => '{"success":false,"error":"Server sibuk"}' } as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({ success: true, data: { users: [userFixture] } }), text: async () => JSON.stringify({ success: true, data: { users: [userFixture] } }) } as Response;
+    }));
+
+    render(<UserManagement />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server sibuk');
+    expect(screen.queryByText('Belum ada pengguna')).not.toBeInTheDocument();
+
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: /Coba lagi/ }));
+    await waitFor(() => expect(screen.getByText('Viewer Test')).toBeInTheDocument());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
