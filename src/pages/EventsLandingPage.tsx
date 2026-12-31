@@ -31,8 +31,8 @@ import { CalendarSyncDialog } from '../components/events/CalendarSyncDialog';
 
 /** Anchor milik halaman ini; label dan tujuan tidak ditulis ulang di header. */
 const EVENTS_SECTION_LINKS = [
-  { label: 'Sorotan', href: '#featured' },
   { label: 'Kalender', href: '#calendar' },
+  { label: 'Sorotan', href: '#featured' },
 ] as const;
 
 interface Props {
@@ -403,6 +403,16 @@ export function EventsLandingPage({
           onClearSearch={clearSearch}
         />
 
+        <EventsCalendarSection
+          isLoading={isLoading}
+          error={error}
+          onRetry={onRetry}
+          filteredEvents={filteredEvents}
+          areas={areas}
+          holidays={holidays}
+          onDetail={onDetail}
+        />
+
         <EventsRailSection
           isLoading={isLoading}
           error={error}
@@ -441,16 +451,6 @@ export function EventsLandingPage({
             />
           </div>
         </div>
-
-        <EventsCalendarSection
-          isLoading={isLoading}
-          error={error}
-          onRetry={onRetry}
-          filteredEvents={filteredEvents}
-          areas={areas}
-          holidays={holidays}
-          onDetail={onDetail}
-        />
 
         <EventsCtaSection />
       </main>

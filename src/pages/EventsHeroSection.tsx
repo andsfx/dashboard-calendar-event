@@ -195,16 +195,16 @@ export function EventsHeroSection({
                 satu layar memuat dua daftar tujuan yang sama. */}
             <nav className="order-3 flex flex-wrap gap-2 md:hidden" aria-label="Navigasi section">
               <a
-                href="#featured"
-                className="inline-flex min-h-11 items-center rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--wf-ink-muted)] ui-focus-ring"
-              >
-                Sorotan
-              </a>
-              <a
                 href="#calendar"
                 className="inline-flex min-h-11 items-center rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--wf-ink-muted)] ui-focus-ring"
               >
                 Kalender
+              </a>
+              <a
+                href="#featured"
+                className="inline-flex min-h-11 items-center rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--wf-ink-muted)] ui-focus-ring"
+              >
+                Sorotan
               </a>
             </nav>
 

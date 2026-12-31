@@ -16,7 +16,7 @@ export function EventsCalendarSection({
   onDetail: (ev: EventItem) => void;
 }) {
   return (
-        <section id="calendar" tabIndex={-1} className="border-t border-black/5 bg-[var(--wf-board)]/50 px-4 py-16 outline-none   sm:px-6 sm:py-24 lg:py-32">
+        <section id="calendar" tabIndex={-1} className="border-b border-black/5 bg-[var(--wf-board)]/50 px-4 py-10 outline-none sm:px-6 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl space-y-8">
             <div className="max-w-2xl">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--wf-accent)]">

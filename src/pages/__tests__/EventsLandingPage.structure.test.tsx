@@ -141,6 +141,23 @@ describe('EventsLandingPage — struktur kartu agenda', () => {
     expect(featured().queryByRole('heading', { level: 5 })).toBeNull();
   });
 
+  it('menempatkan seksi kalender di bawah filter dan di atas daftar agenda per lokasi', () => {
+    renderPage();
+    const filter = document.getElementById('filter');
+    const calendar = document.getElementById('calendar');
+    const featuredEl = document.getElementById('featured');
+
+    expect(filter).not.toBeNull();
+    expect(calendar).not.toBeNull();
+    expect(featuredEl).not.toBeNull();
+    expect(
+      (filter!.compareDocumentPosition(calendar!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).toBe(true);
+    expect(
+      (calendar!.compareDocumentPosition(featuredEl!) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    ).toBe(true);
+  });
+
   it('jumlah kartu blok Lokasi Lainnya sama dengan angka di subjudulnya', () => {
     renderPage();
     const subtitle = featured().getByText(/^\d+ agenda di \d+ area$/);
