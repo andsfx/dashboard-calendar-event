@@ -132,7 +132,7 @@ function mockUserApi(users: unknown[]) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input);
     const method = (init?.method || 'GET').toUpperCase();
     let body: unknown = { success: true, data: { users } };
-    if (method === 'POST' && url.includes('/users-update')) {
+    if (method === 'POST' && (url.includes('/users-update') || url.includes('/users-create') || url.includes('/users-invite'))) {
       posted.push(JSON.parse(String(init?.body || '{}')));
       body = { success: true };
     }
@@ -220,5 +220,62 @@ describe('UserManagement (edit user)', () => {
 
     expect((screen.getByLabelText(/^Role$/) as HTMLSelectElement).disabled).toBe(true);
     expect(screen.getByText(/Role akun sendiri tidak bisa diubah/)).toBeInTheDocument();
+  });
+
+  it('eo_tenant bisa ditugaskan event saat edit — assigned_events dikirim', async () => {
+    const posted = mockUserApi([{ ...userFixture, role: 'eo_tenant', assigned_events: [] }]);
+    render(<UserManagement assignableEvents={[{ id: 'ev-1', acara: 'Event Satu' }, { id: 'ev-2', acara: 'Event Dua' }]} />);
+
+    (await screen.findByRole('button', { name: 'Edit Viewer Test (viewer@x.id)' })).click();
+    await screen.findByRole('heading', { name: 'Edit Pengguna' });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Event Satu' }));
+    (screen.getByRole('button', { name: /^Simpan$/ })).click();
+
+    await waitFor(() => expect(posted.length).toBe(1));
+    expect(posted[0]).toEqual({ user_id: 'u-1', assigned_events: ['ev-1'] });
+  });
+
+  it('mengosongkan penugasan eo_tenant mengirim assigned_events kosong', async () => {
+    const posted = mockUserApi([{ ...userFixture, role: 'eo_tenant', assigned_events: ['ev-1'] }]);
+    render(<UserManagement assignableEvents={[{ id: 'ev-1', acara: 'Event Satu' }]} />);
+
+    (await screen.findByRole('button', { name: 'Edit Viewer Test (viewer@x.id)' })).click();
+    await screen.findByRole('heading', { name: 'Edit Pengguna' });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Event Satu' }));
+    (screen.getByRole('button', { name: /^Simpan$/ })).click();
+
+    await waitFor(() => expect(posted.length).toBe(1));
+    expect(posted[0]).toEqual({ user_id: 'u-1', assigned_events: [] });
+  });
+
+  it('form buat user mengirim assigned_events untuk eo_tenant', async () => {
+    const posted = mockUserApi([]);
+    render(<UserManagement assignableEvents={[{ id: 'ev-1', acara: 'Event Satu' }]} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Buat Manual/ }));
+    fireEvent.change(screen.getByLabelText('Alamat email'), { target: { value: 'eo@x.id' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'rahasia123' } });
+    fireEvent.change(screen.getByLabelText('Peran pengguna'), { target: { value: 'eo_tenant' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Event Satu' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Buat User$/ }));
+
+    await waitFor(() => expect(posted.length).toBe(1));
+    expect(posted[0]).toMatchObject({ role: 'eo_tenant', assigned_events: ['ev-1'] });
+  });
+
+  it('form buat eo_tenant tanpa penugasan mengirim assigned_events kosong', async () => {
+    const posted = mockUserApi([]);
+    render(<UserManagement assignableEvents={[{ id: 'ev-1', acara: 'Event Satu' }]} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Buat Manual/ }));
+    fireEvent.change(screen.getByLabelText('Alamat email'), { target: { value: 'eo@x.id' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'rahasia123' } });
+    fireEvent.change(screen.getByLabelText('Peran pengguna'), { target: { value: 'eo_tenant' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Buat User$/ }));
+
+    await waitFor(() => expect(posted.length).toBe(1));
+    expect(posted[0]).toMatchObject({ role: 'eo_tenant', assigned_events: [] });
   });
 });

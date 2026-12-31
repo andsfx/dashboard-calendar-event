@@ -39,6 +39,8 @@ type FormStatus = 'idle' | 'submitting' | 'success' | 'error' | 'duplicate';
 interface TenantSurveyPageProps {
   events: Array<Pick<EventItem, 'id' | 'acara' | 'tanggal' | 'dateStr' | 'lokasi' | 'eo' | 'status'>>;
   isAdmin?: boolean;
+  /** Boleh menulis survei (admin atau eo_tenant). Demo tidak. */
+  canWrite?: boolean;
   isSuperadmin?: boolean;
   /** Boleh unduh CSV (`/tenant/export`): admin saja. Demo/eo/TR disembunyikan. */
   canExportCsv?: boolean;
@@ -48,7 +50,7 @@ interface TenantSurveyPageProps {
   canViewResults?: boolean;
 }
 
-export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin = false, canExportCsv = false, canViewAnalytics = true, canViewResults = false }: TenantSurveyPageProps) {
+export default function TenantSurveyPage({ events, isAdmin = false, canWrite = isAdmin, isSuperadmin = false, canExportCsv = false, canViewAnalytics = true, canViewResults = false }: TenantSurveyPageProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('list');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [editingSurvey, setEditingSurvey] = useState<TenantEventSurvey | null>(null);
@@ -204,6 +206,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
   }, []);
 
   const handleEditDraft = useCallback((survey: TenantEventSurvey) => {
+    if (!canWrite) return;
     setActiveTab('list');
     setEditingSurvey(survey);
     setSelectedEventId(survey.eventId);
@@ -212,7 +215,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setDuplicateError(null);
     setActionNotice(null);
     setViewMode('form');
-  }, []);
+  }, [canWrite]);
 
   const handleViewDetail = useCallback((survey: TenantEventSurvey) => {
     setActiveTab('list');
@@ -227,7 +230,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
   }, []);
 
   const handleEditSurvey = useCallback((survey: TenantEventSurvey) => {
-    if (survey.status === 'reviewed' || (survey.status !== 'draft' && !isAdmin)) return;
+    if (!canWrite || survey.status === 'reviewed' || (survey.status !== 'draft' && !isAdmin)) return;
     setEditingSurvey(survey);
     setSelectedEventId(survey.eventId);
     setFormStatus('idle');
@@ -235,7 +238,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
     setDuplicateError(null);
     setActionNotice(null);
     setViewMode('form');
-  }, [isAdmin]);
+  }, [canWrite, isAdmin]);
 
   const handleCancelForm = useCallback(() => {
     setViewMode('list');
@@ -475,6 +478,7 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
                 error={error}
                 refreshError={refreshError}
                 isAdmin={isAdmin}
+                canWrite={canWrite}
                 onNewSurvey={handleNewSurvey}
                 onEditDraft={handleEditDraft}
                 onEditSurvey={handleEditSurvey}
@@ -538,10 +542,10 @@ export default function TenantSurveyPage({ events, isAdmin = false, isSuperadmin
 
   // DETAIL VIEW
   if (viewMode === 'detail' && editingSurvey && selectedEvent) {
-    const canEdit = editingSurvey.status === 'draft' || (editingSurvey.status === 'submitted' && isAdmin);
+    const canEdit = canWrite && (editingSurvey.status === 'draft' || (editingSurvey.status === 'submitted' && isAdmin));
     const canReview = isAdmin && editingSurvey.status === 'submitted';
     const canDelete = isAdmin && editingSurvey.status !== 'reviewed';
-    const canSubmitDraft = editingSurvey.status === 'draft';
+    const canSubmitDraft = canWrite && editingSurvey.status === 'draft';
 
     return (
       <div className="space-y-4">

@@ -20,6 +20,8 @@ interface TenantSurveyListProps {
   /** Kegagalan refresh latar saat daftar lama masih tampil — non-blocking. */
   refreshError?: string | null;
   isAdmin?: boolean;
+  /** Boleh menulis survei (admin atau eo_tenant). Demo tidak. */
+  canWrite?: boolean;
   onNewSurvey: (eventId: string) => void;
   onEditDraft: (survey: TenantEventSurvey) => void;
   onEditSurvey?: (survey: TenantEventSurvey) => void;
@@ -95,6 +97,7 @@ export default function TenantSurveyList({
   error,
   refreshError,
   isAdmin = false,
+  canWrite = isAdmin,
   onNewSurvey,
   onEditDraft,
   onEditSurvey,
@@ -319,7 +322,7 @@ export default function TenantSurveyList({
           {/* Tombol buat hanya untuk yang boleh menulis. Sebelumnya tombol ini
               tampil juga untuk role read-only (mis. demo) dan selalu gagal 403
               setelah form diisi — lebih baik disembunyikan sejak awal. */}
-          {isAdmin && <div className="relative shrink-0">
+          {canWrite && <div className="relative shrink-0">
             <Button className="w-full min-h-11 sm:min-h-0 sm:w-auto" onClick={() => setShowEventPicker(!showEventPicker)}>
               <ClipboardCheck className="size-4" />
               Buat penilaian mandiri
@@ -550,10 +553,10 @@ export default function TenantSurveyList({
 
                   <div className="mt-3 flex flex-wrap gap-2">
                     <ActionBtn onClick={() => onViewDetail(survey)} icon={Eye} label="Detail" />
-                    {(survey.status === 'draft' || (survey.status === 'submitted' && isAdmin)) && (
+                    {canWrite && (survey.status === 'draft' || (survey.status === 'submitted' && isAdmin)) && (
                       <ActionBtn onClick={() => openEdit(survey)} icon={Edit} label="Ubah" />
                     )}
-                    {survey.status === 'draft' && (
+                    {canWrite && survey.status === 'draft' && (
                       <ActionBtn
                         onClick={() => handleSubmitDraft(survey.id)}
                         icon={Send}
@@ -674,10 +677,10 @@ export default function TenantSurveyList({
                       <TableCell className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <ActionBtn onClick={() => onViewDetail(survey)} icon={Eye} label="Detail" compact />
-                          {(survey.status === 'draft' || (survey.status === 'submitted' && isAdmin)) && (
+                          {canWrite && (survey.status === 'draft' || (survey.status === 'submitted' && isAdmin)) && (
                             <ActionBtn onClick={() => openEdit(survey)} icon={Edit} label="Ubah" compact />
                           )}
-                          {survey.status === 'draft' && (
+                          {canWrite && survey.status === 'draft' && (
                             <ActionBtn
                               onClick={() => handleSubmitDraft(survey.id)}
                               icon={Send}

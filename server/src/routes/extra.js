@@ -800,6 +800,9 @@ router.post('/users-invite', requireRole(['superadmin']), async (req, res, next)
   const role = String(body.role || '').trim();
   const displayName = sanitizeString(body.display_name || '', 100) || email.split('@')[0] || '';
   const eoOrganization = sanitizeString(body.eo_organization || '', 200);
+  const assignedEvents = Array.isArray(body.assigned_events)
+    ? Array.from(new Set(body.assigned_events.map((x) => String(x).trim()).filter(Boolean)))
+    : [];
 
   if (!email || !role) return res.status(400).json({ success: false, error: 'Isi email dan pilih role untuk mengundang pengguna baru.' });
   if (!VALID_ROLES.includes(role)) return res.status(400).json({ success: false, error: 'Role belum tersedia di daftar. Pilih salah satu dari pilihan role yang ada.' });
@@ -812,10 +815,10 @@ router.post('/users-invite', requireRole(['superadmin']), async (req, res, next)
     if (existing[0]) return res.status(409).json({ success: false, error: 'Email ini sudah terdaftar. Gunakan email lain, atau buka data pengguna yang sudah ada.' });
 
     const { rows } = await db.query(
-      `INSERT INTO users (email, display_name, role, is_active, password_hash, eo_organization, created_by, created_at, updated_at)
-       VALUES ($1, $2, $3, false, NULL, $4, $5, NOW(), NOW())
+      `INSERT INTO users (email, display_name, role, is_active, password_hash, eo_organization, assigned_events, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, false, NULL, $4, $5, $6, NOW(), NOW())
        RETURNING id`,
-      [email, displayName, role, eoOrganization, req.auth.user.id],
+      [email, displayName, role, eoOrganization, assignedEvents, req.auth.user.id],
     );
     // Nama kolom saja — email target TIDAK masuk details (PII). Identitas
     // target ada di resource_id (users.id); pola sama dengan users-update.
@@ -839,6 +842,9 @@ router.post('/users-create', requireRole(['superadmin']), async (req, res, next)
   const role = String(body.role || '').trim();
   const displayName = sanitizeString(body.display_name || '', 100) || email.split('@')[0] || '';
   const eoOrganization = sanitizeString(body.eo_organization || '', 200);
+  const assignedEvents = Array.isArray(body.assigned_events)
+    ? Array.from(new Set(body.assigned_events.map((x) => String(x).trim()).filter(Boolean)))
+    : [];
 
   if (!email || !password || !role) {
     return res.status(400).json({ success: false, error: 'Isi email, password, dan pilih role untuk membuat pengguna baru.' });
@@ -855,10 +861,10 @@ router.post('/users-create', requireRole(['superadmin']), async (req, res, next)
 
     const hash = await bcrypt.hash(password, 12);
     const { rows } = await db.query(
-      `INSERT INTO users (email, display_name, role, is_active, password_hash, eo_organization, created_by, created_at, updated_at)
-       VALUES ($1, $2, $3, true, $4, $5, $6, NOW(), NOW())
+      `INSERT INTO users (email, display_name, role, is_active, password_hash, eo_organization, assigned_events, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, true, $4, $5, $6, $7, NOW(), NOW())
        RETURNING id`,
-      [email, displayName, role, hash, eoOrganization, req.auth.user.id],
+      [email, displayName, role, hash, eoOrganization, assignedEvents, req.auth.user.id],
     );
     logActivity(req.auth.user, 'create', 'user', rows[0]?.id || '', { role }, req);
     return res.json({ success: true, user_id: rows[0]?.id || '' });

@@ -11,6 +11,7 @@ import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 import { NativeSelect } from '../shadcn/native-select';
 import { UserEditModal } from './UserEditModal';
+import { UserEventAssignment, type AssignableEvent } from './UserEventAssignment';
 import { Empty, EmptyDescription, EmptyTitle } from '../shadcn/empty';
 
 const ROLE_LABELS: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
@@ -27,15 +28,17 @@ interface UserManagementProps {
   readOnly?: boolean;
   /** Id user yang sedang login — role akun sendiri tidak boleh diubah. */
   currentUserId?: string;
+  /** Event yang bisa ditugaskan ke akun `eo_tenant` (`users.assigned_events`). */
+  assignableEvents?: AssignableEvent[];
 }
 
-export function UserManagement({ readOnly = false, currentUserId }: UserManagementProps = {}) {
+export function UserManagement({ readOnly = false, currentUserId, assignableEvents = [] }: UserManagementProps = {}) {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const { confirm, dialog: confirmDialogEl } = useConfirmDialog();
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState<'invite' | 'create' | null>(null);
-  const [formData, setFormData] = useState({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '' });
+  const [formData, setFormData] = useState({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '', assignedEvents: [] as string[] });
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
@@ -101,9 +104,10 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
         role: formData.role,
         displayName: formData.displayName,
         eoOrganization: formData.eoOrganization,
+        assignedEvents: formData.role === 'eo_tenant' ? formData.assignedEvents : [],
       });
       setFormSuccess(showForm === 'invite' ? 'Undangan terkirim!' : 'User berhasil dibuat!');
-      setFormData({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '' });
+      setFormData({ email: '', password: '', role: 'viewer', displayName: '', eoOrganization: '', assignedEvents: [] });
       fetchUsers();
       setTimeout(() => { setShowForm(null); setFormSuccess(''); }, 2000);
     } catch (err) {
@@ -176,6 +180,14 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
             </NativeSelect>
             {formData.role === 'eo_tenant' && (
               <Input type="text" aria-label="Nama organisasi EO" placeholder="Nama Organisasi EO" value={formData.eoOrganization} onChange={e => setFormData(p => ({ ...p, eoOrganization: e.target.value }))} className="w-full sm:col-span-2" />
+            )}
+            {formData.role === 'eo_tenant' && (
+              <UserEventAssignment
+                idPrefix="new-user-event"
+                events={assignableEvents}
+                selected={formData.assignedEvents}
+                onChange={assignedEvents => setFormData(p => ({ ...p, assignedEvents }))}
+              />
             )}
           </div>
           {formError && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{formError}</p>}
@@ -277,6 +289,7 @@ export function UserManagement({ readOnly = false, currentUserId }: UserManageme
         isOpen={!!editingUser}
         user={editingUser}
         currentUserId={currentUserId}
+        assignableEvents={assignableEvents}
         onClose={() => setEditingUser(null)}
         onSaved={fetchUsers}
       />

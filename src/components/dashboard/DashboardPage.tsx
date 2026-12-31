@@ -806,6 +806,7 @@ export function DashboardPage({
             <TenantSurveyPage
               events={tenantSurveyEvents}
               isAdmin={permissions.canEditEvents}
+              canWrite={permissions.canEditEvents || permissions.isEoTenant}
               isSuperadmin={auth.isSuperadmin}
               canExportCsv={permissions.canExportTenantSurveyCsv}
               canViewResults={permissions.canViewTenantSurveyResults}
@@ -820,7 +821,11 @@ export function DashboardPage({
       {permissions.canViewUsers && dashboardPath === '/users' && (
         <section id="user-management" className="scroll-mt-20">
           <Suspense fallback={<SectionFallback height="h-48" />}>
-            <UserManagement readOnly={!permissions.canManageUsers} currentUserId={auth.user?.id} />
+            <UserManagement
+              readOnly={!permissions.canManageUsers}
+              currentUserId={auth.user?.id}
+              assignableEvents={events.events.map(e => ({ id: e.id, acara: e.acara }))}
+            />
           </Suspense>
         </section>
       )}

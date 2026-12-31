@@ -6,12 +6,14 @@ import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 import { Label } from '../shadcn/label';
 import { NativeSelect } from '../shadcn/native-select';
+import { UserEventAssignment, type AssignableEvent } from './UserEventAssignment';
 
 export interface EditableUser {
   id: string;
   email: string;
   displayName: string;
   role: string;
+  assignedEvents?: string[];
 }
 
 interface Props {
@@ -19,6 +21,8 @@ interface Props {
   user: EditableUser | null;
   /** Id user yang sedang login — role akun sendiri tidak boleh diubah. */
   currentUserId?: string;
+  /** Event yang bisa ditugaskan ke akun `eo_tenant` (`users.assigned_events`). */
+  assignableEvents?: AssignableEvent[];
   onClose: () => void;
   /** true bila server menerima perubahan (pemanggil me-refresh daftar). */
   onSaved: () => void;
@@ -42,10 +46,11 @@ const MIN_PASSWORD = 6;
  * Hanya field yang benar-benar berubah yang dikirim ke `/users-update`, dan
  * password kosong berarti "jangan ubah" — bukan "kosongkan".
  */
-export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }: Props) {
+export function UserEditModal({ isOpen, user, currentUserId, assignableEvents = [], onClose, onSaved }: Props) {
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('viewer');
+  const [assignedEvents, setAssignedEvents] = useState<string[]>([]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -56,6 +61,7 @@ export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }:
     setEmail(user.email);
     setDisplayName(user.displayName);
     setRole(user.role);
+    setAssignedEvents(user.assignedEvents ?? []);
     setPassword('');
     setError('');
     setIsSubmitting(false);
@@ -76,11 +82,15 @@ export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }:
     }
 
     // Kirim hanya yang berubah — server menolak payload kosong.
-    const body: Record<string, string> = { user_id: user.id };
+    const body: Record<string, string | string[]> = { user_id: user.id };
     if (nextEmail !== user.email.toLowerCase()) body.email = nextEmail;
     if (displayName.trim() !== user.displayName) body.display_name = displayName.trim();
     if (role !== user.role) body.role = role;
     if (password) body.password = password;
+    const prevAssigned = user.assignedEvents ?? [];
+    const assignedChanged = assignedEvents.length !== prevAssigned.length
+      || assignedEvents.some(id => !prevAssigned.includes(id));
+    if (role === 'eo_tenant' && assignedChanged) body.assigned_events = assignedEvents;
 
     if (Object.keys(body).length === 1) {
       setError('Tidak ada perubahan.');
@@ -170,6 +180,15 @@ export function UserEditModal({ isOpen, user, currentUserId, onClose, onSaved }:
               </p>
             )}
           </div>
+
+          {role === 'eo_tenant' && (
+            <UserEventAssignment
+              idPrefix="edit-user-event"
+              events={assignableEvents}
+              selected={assignedEvents}
+              onChange={setAssignedEvents}
+            />
+          )}
 
           <div>
             <Label htmlFor="ue-password" className={labelClass}>

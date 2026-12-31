@@ -77,14 +77,17 @@ export async function deactivateAdminUser(userId: string): Promise<void> {
  */
 export async function createOrInviteAdminUser(
   mode: 'create' | 'invite',
-  input: { email: string; password?: string; role: string; displayName: string; eoOrganization: string },
+  input: { email: string; password?: string; role: string; displayName: string; eoOrganization: string; assignedEvents?: string[] },
 ): Promise<void> {
-  const body: Record<string, string> = {
+  const body: Record<string, string | string[]> = {
     email: input.email,
     role: input.role,
     display_name: input.displayName,
     eo_organization: input.eoOrganization,
   };
+  if (input.assignedEvents && (input.role === 'eo_tenant' || input.assignedEvents.length > 0)) {
+    body.assigned_events = input.assignedEvents;
+  }
   if (mode === 'create' && input.password !== undefined) body.password = input.password;
   const result = await apiPost<{ success: boolean; error?: string }>(
     mode === 'invite' ? '/users-invite' : '/users-create',

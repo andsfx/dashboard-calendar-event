@@ -262,6 +262,7 @@ export function AreaMappingView({
                     value={chosen}
                     onChange={e => onChoiceChange(row.lokasi, e.target.value)}
                     aria-label={`Area untuk ${row.lokasi}`}
+                    disabled={readOnly}
                     className="w-full sm:w-52"
                   >
                     <NativeSelectOption value="">- Abaikan -</NativeSelectOption>
@@ -276,6 +277,7 @@ export function AreaMappingView({
                           checked={Boolean(rename[row.lokasi])}
                           onCheckedChange={checked => onRenameChange(row.lokasi, checked === true)}
                           aria-label="Seragamkan teks lokasi"
+                          disabled={readOnly}
                           className="shrink-0"
                         />
                         Seragamkan teks lokasi
@@ -283,7 +285,7 @@ export function AreaMappingView({
                       <Input
                         value={target[row.lokasi] || ''}
                         onChange={e => onTargetChange(row.lokasi, e.target.value)}
-                        disabled={!rename[row.lokasi]}
+                        disabled={readOnly || !rename[row.lokasi]}
                         placeholder="Nama lokasi baru"
                         aria-label={`Teks lokasi baru untuk ${row.lokasi}`}
                         className="w-full"
