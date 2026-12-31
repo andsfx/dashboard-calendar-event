@@ -69,7 +69,6 @@ const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then(m => ({ 
 const AdminLoginModal = lazy(() => import('./components/modals/AdminLoginModal').then(m => ({ default: m.AdminLoginModal })));
 
 const CommunityLandingPage = lazy(() => import('./pages/CommunityLandingPage').then(m => ({ default: m.CommunityLandingPage })));
-const EventSubmissionPage = lazy(() => import('./pages/EventSubmissionPage').then(m => ({ default: m.EventSubmissionPage })));
 const EventsLandingPage = lazy(() => import('./pages/EventsLandingPage').then(m => ({ default: m.EventsLandingPage })));
 const EventPublicDetailPage = lazy(() => import('./pages/EventPublicDetailPage').then(m => ({ default: m.EventPublicDetailPage })));
 const GalleryIndexPage = lazy(() => import('./pages/GalleryIndexPage').then(m => ({ default: m.GalleryIndexPage })));
@@ -529,12 +528,8 @@ export default function App() {
           <RegistrationPage isDark={isDark} onToggleDark={toggleDark} />
         </Suspense>
       } />
-      {/* Pengajuan event publik — form EO/komunitas masuk antrian draft */}
-      <Route path="/ajukan-event" element={
-        <Suspense fallback={<DashboardSkeleton isAdmin={false} />}>
-          <EventSubmissionPage isDark={isDark} onToggleDark={toggleDark} />
-        </Suspense>
-      } />
+      {/* Alias lama pengajuan event — semua pendaftaran lewat /daftar */}
+      <Route path="/ajukan-event" element={<Navigate to="/daftar" replace />} />
       {/* Kolaborasi tenant — pengajuan event/kerja sama tenant + lampiran proposal */}
       <Route path="/kolaborasi-tenant" element={
         <Suspense fallback={<DashboardSkeleton isAdmin={false} />}>

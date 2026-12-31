@@ -108,10 +108,8 @@ const ANONYMOUS_ENDPOINTS = [
   '/tenant/directory',
   '/tenant/tenants',
   '/tenant/tenant-detail',
-  // Pengajuan event publik (POST anonim) + surat terbagikan EO (GET anonim)
-  // + setting publik yang di-allowlist server — 401 di sini bukan sinyal
-  // "sesi berakhir" (endpoint-nya memang tanpa sesi).
-  '/drafts',
+  // Surat terbagikan EO (GET anonim) + setting publik yang di-allowlist server
+  // — 401 di sini bukan sinyal "sesi berakhir" (endpoint-nya memang tanpa sesi).
   '/letters',
   '/settings',
   '/instagram',

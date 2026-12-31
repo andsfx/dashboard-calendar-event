@@ -53,13 +53,9 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 |---|---|
 | ![Berita](./docs/screenshots/public-news.png) | ![Sponsor](./docs/screenshots/public-sponsor.png) |
 
-| Pendaftaran Komunitas (`/daftar`) | Pengajuan Event (`/ajukan-event`) |
+| Pendaftaran Komunitas (`/daftar`) | Dokumentasi (`/docs`) |
 |---|---|
-| ![Daftar](./docs/screenshots/public-register.png) | ![Ajukan Event](./docs/screenshots/public-ajukan-event.png) |
-
-| Dokumentasi (`/docs`) | |
-|---|---|
-| ![Dokumentasi](./docs/screenshots/public-docs.png) | |
+| ![Daftar](./docs/screenshots/public-register.png) | ![Dokumentasi](./docs/screenshots/public-docs.png) |
 
 ### Survey & Evaluasi (Publik)
 
@@ -164,7 +160,7 @@ Kartu area bisa diklik untuk membuka lightbox galeri foto (navigasi prev/next, t
 - **Berita** (`/news`) & **Sponsorship** (`/sponsor`).
 - **Galeri** (`/gallery`) — album foto event.
 - **Pendaftaran** (`/daftar`) — form pengajuan event komunitas + upload proposal.
-- **Pengajuan Event** (`/ajukan-event`) — EO/komunitas mengajukan event (masuk antrian draft).
+- **Pengajuan Event** (`/ajukan-event`) — alias lama, dialihkan ke `/daftar`.
 - **Kolaborasi Tenant** (`/kolaborasi-tenant`) — tenant mengajukan event kerja sama; tenant dipilih dari master tenant MID, lampiran proposal opsional (PDF/Word/PNG/JPEG).
 - **Booth & Voucher Tenant** (`/partisipasi-tenant`) — tenant ikut memeriahkan event terjadwal dengan open booth dan/atau voucher; pemantauan status lewat kode pengajuan (`TPR-XXXXXX`), dan yang disetujui tampil di halaman detail event.
 - **Dokumentasi** (`/docs`).

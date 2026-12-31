@@ -25,7 +25,7 @@ Dokumen ini adalah PRD produk: apa yang dibangun, untuk siapa, dan mengapa. Rinc
 |---|---|---|---|
 | **Pengunjung publik** | Menemukan event, galeri, berita, tenant | Baca semua permukaan publik; isi Survey Kepuasan | Melihat Draft, Event `draft`, apa pun di dashboard |
 | **Pendaftar (EO/komunitas/sekolah/perusahaan/lembaga)** | Mengajukan event kolaborasi | Submit Community Registration (`/daftar`) | Dashboard; mengubah status pengajuan sendiri |
-| **Pengaju event (EO/komunitas)** | Mengajukan event masuk Antrian Draft | Submit Pengajuan Event (`/ajukan-event`, jalur `createDraftEvent`) | Dashboard; mengubah status pengajuan sendiri |
+| **Pengaju event (EO/komunitas)** | Mengajukan event masuk antrian Pendaftaran | Submit Community Registration (`/daftar`); `/ajukan-event` dialihkan ke `/daftar` | Dashboard; mengubah status pengajuan sendiri |
 | **Tenant** | Mengajukan event kerja sama; ikut memeriahkan event terjadwal | Submit Kolaborasi Tenant (`/kolaborasi-tenant`); submit Partisipasi Tenant (`/partisipasi-tenant`); cek status lewat kode pengajuan + nomor telepon; isi Evaluasi Tenant anonim | Antrean admin; mengubah status |
 | **Sponsor** | Melihat event yang punya proposal; menyatakan minat | Baca Landing Sponsor; submit Minat Support | Dashboard |
 | **Responden survei** | Memberi feedback | Isi Survey Kepuasan (`/survey/:eventId`) dan Evaluasi Tenant (`/tenant-survey`) tanpa login | Melihat data responden lain |
@@ -68,7 +68,7 @@ Sinyal sukses detail: PRODUCT.md §Success Signals.
 | Direktori tenant | `/tenants` | Tenant di mall |
 | Pameran & aktivasi | `/kolaborasi`, `/kolaborasi/:id` (alias lama `/pameran` redirect) | Jadwal pameran, tautan aktivasi, pengajuan brand/EO |
 | Pendaftaran komunitas | `/daftar` | Form pengajuan event komunitas + upload proposal |
-| Pengajuan event | `/ajukan-event` | EO/komunitas mengajukan event → masuk Antrian Draft |
+| Pengajuan event | `/ajukan-event` | Alias lama, dialihkan ke `/daftar` |
 | Kolaborasi tenant | `/kolaborasi-tenant` | Pengajuan event kerja sama tenant; tenant dari master MID; lampiran proposal opsional (PDF/Word/PNG/JPEG, ≤ 20 MB) |
 | Partisipasi tenant | `/partisipasi-tenant` | Open booth dan/atau voucher pada event terjadwal; cek status via kode pengajuan |
 | Survey Kepuasan | `/survey/:eventId` | Responden pengunjung/organizer; skala 1–10; tanpa login |

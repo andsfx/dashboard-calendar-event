@@ -38,7 +38,7 @@ Setiap jalur punya tombol sendiri. Menukar label di antara baris tabel ini adala
 | Rute | Label | Isi | Konsekuensi |
 | :---- | :---- | :---- | :---- |
 | `/daftar` | Daftar event | Registrasi komunitas atau organisasi (`src/pages/RegistrationPage.tsx:34`) | Masuk antrean review admin, bukan pengajuan event |
-| `/ajukan-event` | Ajukan event | Pengajuan event oleh EO atau komunitas (`src/pages/EventSubmissionPage.tsx:210`) | Sukses: "Event … sudah masuk antrean tinjauan" (`:179`) |
+| `/ajukan-event` | Ajukan event | Alias lama, dialihkan ke `/daftar` | Form pengajuan event terpisah sudah tidak ada |
 | `/kolaborasi-tenant` | Kolaborasi tenant | Pengajuan event baru oleh tenant | Menyetujui tidak membuat Draft otomatis (ADR 003) |
 | `/partisipasi-tenant` | Booth dan voucher | Open booth atau voucher tenant | Satu-satunya jalur yang menerbitkan kode pengajuan `TPR-XXXXXX` (`TenantParticipationPage.tsx:947`) |
 | `/sponsor` | Sponsor | Minat support atas Proposal Event yang dilampirkan pada Event | Tindak lanjut 5 hari kerja (`SponsorLandingPage.tsx:246`) |
@@ -47,7 +47,7 @@ Label diambil dari `src/components/nav/publicNav.ts:15-48`.
 
 ## 4. Aturan operasional
 
-- **Sapaan.** "kamu" dan akhiran "-mu" untuk halaman publik dan survei anonim (`SurveySuccess.tsx:30`, `TenantSurveyPublicPage.tsx:335`, `TenantSurveyEventPicker.tsx:98`, `EventSubmissionPage.tsx:212`). Dashboard tanpa sapaan, termasuk untuk tenant yang login dan untuk modul survei admin (`SurveyDashboard`, `TenantSurveyPage`, `TenantSurveyForm`). Surat memakai "Kepada Yth," dan nama atau jabatan, tanpa pronomina orang kedua.
+- **Sapaan.** "kamu" dan akhiran "-mu" untuk halaman publik dan survei anonim (`SurveySuccess.tsx:30`, `TenantSurveyPublicPage.tsx:335`, `TenantSurveyEventPicker.tsx:98`). Dashboard tanpa sapaan, termasuk untuk tenant yang login dan untuk modul survei admin (`SurveyDashboard`, `TenantSurveyPage`, `TenantSurveyForm`). Surat memakai "Kepada Yth," dan nama atau jabatan, tanpa pronomina orang kedua.
 - **Batas informalitas.** "nggak" dan "udah" hanya di headline dan subjudul pemasaran. "banget" dihapus; kuota per halaman tidak bisa diukur, jadi jangan dipakai sebagai aturan. Form, validasi, error, dashboard, dan surat memakai bahasa baku.
 - **Istilah Inggris.** Diizinkan hanya untuk daftar baku: Draft, Tenant, Area, Open booth, Lead Sponsor, Proposal Event, venue, sound system, lighting. Kata kerja dan status tetap Indonesia. Kata "field" pada validasi survei (`TenantSurveyPublicPage.tsx:725`) diganti "kolom".
 - **Kapitalisasi.** Nama modul dan entitas memakai Title Case mengikuti `CONTEXT.md`: Pusat Komando, Antrian Draft, Jadwal Event, Insight Cerdas. Label navigasi, tombol, dan judul halaman memakai sentence case mengikuti `publicNav.ts`: "Jadwal event", "Daftar event". Satu string tidak memakai dua gaya sekaligus.
@@ -60,7 +60,7 @@ Label diambil dari `src/components/nav/publicNav.ts:15-48`.
 | Pakai | Jangan pakai | Alasan |
 | :---- | :---- | :---- |
 | Daftar event | Daftar Sekarang, Gabung | Satu label konversi, satu rute. |
-| Ajukan event | Kirim proposal, Ajukan acara | Membedakan jalur `/ajukan-event` dari `/daftar`. |
+| Ajukan event | Kirim proposal, Ajukan acara | Satu pintu: CTA mengarah ke `/daftar`. |
 | Berlangsung | Live | Status jadwal publik hanya tiga label resmi (`StatusBadge.tsx:13`). |
 | Mendatang | Segera Hadir, Upcoming | Sama. |
 | Selesai | Berakhir, Done | Sama. |
@@ -93,7 +93,7 @@ Label diambil dari `src/components/nav/publicNav.ts:15-48`.
 | Empty state koleksi kosong | Data masih kosong. | Belum ada draft event aktif. | Objek dan keadaan disebut (`DraftQueueTable.tsx:25`). |
 | Empty state filter tanpa hasil | Tidak ada data. | Tidak ada acara yang cocok. Ubah filter atau kata kunci. | Hasil filter nol dibedakan dari koleksi kosong (`EventTable.tsx:159`). |
 | Error | Terjadi kesalahan server (503). | Gagal memuat data event. Periksa koneksi, lalu coba lagi. | Sebut yang gagal dan langkah perbaikan, tanpa kode. |
-| Sukses pengajuan event | Form berhasil dikirim, terima kasih! | Event "Bazar Kopi" sudah masuk antrean tinjauan. | Memakai naskah nyata (`EventSubmissionPage.tsx:179`). |
+| Sukses pengajuan event | Form berhasil dikirim, terima kasih! | Pendaftaran terkirim! | Memakai naskah nyata form pendaftaran. |
 | Sukses partisipasi tenant | Terima kasih, pengajuan diterima. | Pengajuanmu sudah terkirim. Simpan kode pengajuan TPR-XXXXXX untuk memantau status. | Kode hanya terbit di jalur ini (`TenantParticipationPage.tsx:463`). |
 | Label form | Jenis Sponsor & Booth | Layanan yang diminati: Open booth atau voucher | Satu pertanyaan, satu daftar baku. |
 | Badge status | Live, Segera Hadir | Berlangsung, Mendatang, Selesai | Tiga label resmi. |

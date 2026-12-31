@@ -330,7 +330,7 @@ Kanal kedua: tenant ikut serta pada **event yang sudah terjadwal** — bukan men
 | `/events` jadwal publik | Publik |
 | `/events/:id` detail event publik (permalink shareable) | Publik |
 | `/daftar` pendaftaran komunitas (form yang sama dengan `#register` di `/`) | Publik |
-| `/ajukan-event` pengajuan event EO/komunitas (masuk antrian draft) | Publik |
+| `/ajukan-event` alias lama, dialihkan ke `/daftar` | Publik |
 | `/kolaborasi-tenant` pengajuan event kerja sama tenant (masuk antrean Kolaborasi Tenant) | Publik |
 | `/partisipasi-tenant` pengajuan open booth & voucher tenant pada event terjadwal (+ cek status kode) | Publik |
 | `/community` direktori komunitas | Publik |
