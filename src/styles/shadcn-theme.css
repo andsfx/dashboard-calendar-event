@@ -26,13 +26,13 @@
      Nilai light: #00706e + #ffffff = 5.85:1; tema gelap memakai pasangan yang sama. */
   --primary: var(--wf-accent);
   --primary-foreground: var(--wf-accent-ink);
-  --secondary: #e6f7f6;             /* tosca 50 */
+  --secondary: #E7EFE6;             /* tosca 50 */
   --secondary-foreground: #007a78;  /* tosca 600 — AA on tosca-50 */
 
   /* Neutrals */
   --muted: #edeee2;                 /* slate-200 */
   --muted-foreground: #586056;      /* slate-500 */
-  --accent: #e6f7f6;                /* tosca 50 */
+  --accent: #E7EFE6;                /* tosca 50 */
   --accent-foreground: #007a78;     /* tosca 600 */
 
   /* Danger — token bahaya dashboard, bukan pink.

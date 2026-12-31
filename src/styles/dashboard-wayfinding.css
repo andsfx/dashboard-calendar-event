@@ -42,13 +42,13 @@
   --wf-accent: #00706e; /* 5.77 on board · 5.19 on board-2 (was #007a78 = 4.53 on board-2) */
   --wf-accent-hover: #005f5e;
   --wf-accent-ink: #ffffff; /* 5.85:1 on the accent fill */
-  --wf-accent-soft: #e6f7f6;
+  --wf-accent-soft: #E7EFE6;
   --wf-action: #9a4a06; /* amber gelap · 6.09 on board · 5.48 on board-2 */
   --wf-live: #046a4e; /* emerald gelap · 6.43 on board · 5.79 on board-2 */
   --wf-danger: #b91c1c; /* merah gelap · 6.29 on board · 5.66 on board-2 */
   --wf-error: #be123c; /* rose-700 · 6.12:1 di atas board — error/required form */
   --wf-cta: #007a78; /* permukaan CTA solid · putih di atasnya AA 5.18:1 */
-  --wf-tint: #e6f7f6; /* wash tosca — latar chip/panel info */
+  --wf-tint: #E7EFE6; /* sage hangat — latar chip/panel info */
   --wf-tint-ink: #006260; /* teks di atas tint · 6.52:1 */
   --wf-pink: #f9c5d7; /* wash pink — maks satu sinyal per region */
   --wf-pink-ink: #721a3a; /* teks di atas wash pink · 8.26:1 */

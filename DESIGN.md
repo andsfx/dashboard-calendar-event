@@ -52,7 +52,7 @@ Cap: at most **one** pink signal per viewport region. If tosca already carries t
 
 | Token | Hex | Use |
 |-------|-----|-----|
-| `brand-primary-50` | `#e6f7f6` | Soft wash / selected row |
+| `brand-primary-50` | `#E7EFE6` | Soft wash / selected row |
 | `brand-primary-100` | `#ccefef` | Chip bg light |
 | `brand-primary-200` | `#99dfde` | Soft border accent |
 | `brand-primary-300` | `#66cfcd` | Hover wash |
@@ -424,7 +424,7 @@ Registry shadcn menulis varian `data-horizontal:*` / `data-vertical:*`, sedangka
 | `--foreground` | `#16211b` | slate-900 ink (`theme.css`) |
 | `--card` / `--popover` | `#fdfcf6` | slate-100 (`theme.css`) |
 | `--primary` | `var(--wf-accent)` | light `#00706e` (terang) / `#33bfbc` (gelap); foreground `var(--wf-accent-ink)` (`#ffffff`/`#06120f`, 5.85:1 & 7.88:1). **Bukan** tosca 500 `#00918e` — putih di atasnya hanya 3.85:1 (lihat `shadcn-theme.css:22-28`) |
-| `--secondary` / `--accent` | `#e6f7f6` | tosca 50; foreground `#007a78` (tosca 600, AA) |
+| `--secondary` / `--accent` | `#E7EFE6` | sage wash; foreground `#007a78` (tosca 600, AA) |
 | `--muted` / `--border` | `#edeee2` | slate-200 (`theme.css`) |
 | `--input` | `#7d847e` / dark `#969b98` | `--wf-rule-control` (`dashboard-wayfinding.css`, 3.73:1 & 5.87:1 — batas kontrol, ambang 3:1) |
 | `--muted-foreground` | `#586056` | slate-500 (`theme.css`) |

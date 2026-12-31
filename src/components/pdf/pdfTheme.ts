@@ -23,7 +23,7 @@ export const PDF_BRAND = {
   /** Permukaan berteks (heading, header tabel) — kontras aman. */
   primaryDark: '#007a78',
   primaryDeep: '#006260',
-  primaryWash: '#e6f7f6',
+  primaryWash: '#e7efe6',
   /** Sekunder — maksimal satu sinyal pink per halaman. */
   pink: '#e24378',
   ink: '#16211b',
