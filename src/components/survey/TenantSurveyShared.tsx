@@ -139,6 +139,8 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
   const [retryTick, setRetryTick] = useState(0);
   const [highlighted, setHighlighted] = useState(-1);
   const listboxId = `${id}-listbox`;
+  const isOpen = open && !disabled;
+  const visibleTenants = loading || searchError ? [] : tenants;
 
   // Sync display when parent commits selection / form reset.
   // Jangan overwrite query saat user ketik ulang (value '' tapi input masih isi).
@@ -151,6 +153,12 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
   }, [value, open]);
 
   useEffect(() => { setHighlighted(-1); }, [tenants]);
+
+  useEffect(() => {
+    if (isOpen && highlighted >= 0) {
+      document.getElementById(`${listboxId}-option-${highlighted}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlighted, isOpen, listboxId]);
 
   useEffect(() => {
     if (disabled) return;
@@ -185,14 +193,9 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
     function onClick(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOpen(false);
     }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
-    }
     document.addEventListener('mousedown', onClick);
-    document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('mousedown', onClick);
-      document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
@@ -217,6 +220,7 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
   function handleInputChange(next: string) {
     setQuery(next);
     setOpen(true);
+    setHighlighted(-1);
     // Retype after pick → drop committed selection + auto-fill parent
     if (value) clearSelection();
   }
@@ -224,29 +228,53 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
   function handleClear() {
     setQuery('');
     setOpen(false);
+    setHighlighted(-1);
     clearSelection();
+    inputRef.current?.focus();
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (!open || tenants.length === 0) return;
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'Escape') {
       e.preventDefault();
-      setHighlighted(prev => (prev < tenants.length - 1 ? prev + 1 : 0));
-    } else if (e.key === 'ArrowUp') {
+      e.stopPropagation();
+      setOpen(false);
+      setHighlighted(-1);
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      setHighlighted(prev => (prev > 0 ? prev - 1 : tenants.length - 1));
-    } else if (e.key === 'Enter' && highlighted >= 0 && tenants[highlighted]) {
+      setOpen(true);
+      if (visibleTenants.length === 0) return;
+      setHighlighted((previous) => {
+        if (e.key === 'ArrowDown') return isOpen && previous < visibleTenants.length - 1 ? previous + 1 : 0;
+        return isOpen && previous > 0 ? previous - 1 : visibleTenants.length - 1;
+      });
+    } else if (e.key === 'Enter' && isOpen && highlighted >= 0) {
+      const tenant = visibleTenants[highlighted];
+      if (!tenant) return;
       e.preventDefault();
-      selectTenant(tenants[highlighted]);
+      selectTenant(tenant);
     }
   }
 
   const hintId = `${id}-hint`;
   const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [!value ? hintId : null, errorId].filter(Boolean).join(' ') || undefined;
+  const describedBy = [!value && !error ? hintId : null, errorId].filter(Boolean).join(' ') || undefined;
+  const activeOptionId = isOpen && highlighted >= 0 && visibleTenants[highlighted]
+    ? `${listboxId}-option-${highlighted}`
+    : undefined;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+          setHighlighted(-1);
+        }
+      }}
+    >
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--wf-ink-muted)]" aria-hidden="true" />
         <Input
@@ -261,10 +289,10 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
           disabled={disabled}
           autoComplete="off"
           role="combobox"
-          aria-expanded={open}
+          aria-expanded={isOpen}
           aria-autocomplete="list"
-          aria-controls={listboxId}
-          aria-activedescendant={highlighted >= 0 ? `tenant-opt-${highlighted}` : undefined}
+          aria-controls={isOpen ? listboxId : undefined}
+          aria-activedescendant={activeOptionId}
           aria-required={required || undefined}
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
@@ -284,11 +312,11 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
         )}
       </div>
 
-      {open && !disabled && (
-        <div id={listboxId} role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] shadow-lg">
+      {isOpen && (
+        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-[var(--wf-rule)] bg-[var(--wf-board)] shadow-lg">
           {loading ? (
-            <div className="flex items-center justify-center px-4 py-3 text-xs text-[var(--wf-ink-muted)]">
-              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+            <div role="status" className="flex items-center justify-center px-4 py-3 text-xs text-[var(--wf-ink-muted)]">
+              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               {loadingLabel ?? 'Memuat tenant…'}
             </div>
           ) : searchError ? (
@@ -299,28 +327,31 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
                 type="button"
                 variant="link"
                 size="xs"
-                onClick={() => setRetryTick((n) => n + 1)}
+                onClick={() => { setRetryTick((n) => n + 1); inputRef.current?.focus(); }}
                 className="h-auto min-h-11 p-0 font-medium text-red-600 underline underline-offset-2 hover:text-red-700 hover:no-underline sm:min-h-0 dark:text-red-400 dark:hover:text-red-300"
               >
                 Coba lagi
               </Button>
             </div>
           ) : tenants.length === 0 ? (
-            <div className="px-4 py-3 text-xs text-[var(--wf-ink-muted)]">
+            <div role="status" className="px-4 py-3 text-xs text-[var(--wf-ink-muted)]">
               {query.trim().length < 2
                 ? 'Ketik minimal 2 huruf, lalu pilih dari daftar'
                 : `Tidak ada tenant cocok "${query}"`}
             </div>
-          ) : (
-            tenants.map((t, i) => (
+          ) : null}
+          <div id={listboxId} role="listbox" aria-label="Daftar tenant" aria-busy={loading || undefined}>
+            {visibleTenants.map((t, i) => (
               <Button
                 key={t.id}
                 variant="ghost"
-                id={`tenant-opt-${i}`}
+                id={`${listboxId}-option-${i}`}
                 type="button"
                 role="option"
-                aria-selected={i === highlighted}
+                tabIndex={-1}
+                aria-selected={value === t.name}
                 onClick={() => selectTenant(t)}
+                onMouseDown={(event) => event.preventDefault()}
                 onMouseEnter={() => setHighlighted(i)}
                 className={`h-auto flex w-full items-start justify-start gap-3 rounded-none border-b border-[var(--wf-rule)] px-3 py-2 text-left font-normal whitespace-normal transition-colors last:border-b-0 ${
                   i === highlighted
@@ -346,8 +377,8 @@ export function TenantSearchSelect({ value, onChange, onTenantSelect, disabled, 
                   </p>
                 </div>
               </Button>
-            ))
-          )}
+            ))}
+          </div>
         </div>
       )}
       {!value && !error && (

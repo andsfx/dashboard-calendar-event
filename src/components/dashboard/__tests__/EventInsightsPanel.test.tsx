@@ -239,4 +239,52 @@ describe('EventInsightsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Salin ringkasan/ }));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Antrian menunggu tindakan'));
   });
+
+  it('mengumumkan ringkasan berhasil disalin', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<EventInsightsPanel {...emptyProps} activeDrafts={[draft({ id: 'd1' })]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Salin ringkasan/ }));
+
+    const notice = await screen.findByText('Ringkasan disalin.');
+    expect(notice).toHaveAttribute('role', 'status');
+  });
+
+  it('menunggu clipboard sebelum mengumumkan sukses', async () => {
+    let finishCopy: (() => void) | undefined;
+    const writeText = vi.fn(() => new Promise<void>((resolve) => { finishCopy = resolve; }));
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<EventInsightsPanel {...emptyProps} activeDrafts={[draft({ id: 'd1' })]} />);
+    fireEvent.click(screen.getByRole('button', { name: /Salin ringkasan/ }));
+
+    expect(screen.queryByText('Ringkasan disalin.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Salin ringkasan/ })).toBeDisabled();
+    finishCopy?.();
+    expect(await screen.findByText('Ringkasan disalin.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Salin ringkasan/ })).toBeEnabled();
+  });
+
+  it('mengumumkan clipboard ditolak dan memperbolehkan mencoba lagi', async () => {
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('Permission denied')).mockResolvedValueOnce(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<EventInsightsPanel {...emptyProps} activeDrafts={[draft({ id: 'd1' })]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Salin ringkasan/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Gagal menyalin ringkasan');
+    expect(screen.getByRole('button', { name: /Salin ringkasan/ })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Salin ringkasan/ }));
+    expect(await screen.findByText('Ringkasan disalin.')).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledTimes(2);
+  });
+
+  it('mengumumkan saat clipboard tidak tersedia', async () => {
+    Object.assign(navigator, { clipboard: undefined });
+    render(<EventInsightsPanel {...emptyProps} activeDrafts={[draft({ id: 'd1' })]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Salin ringkasan/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Gagal menyalin ringkasan');
+  });
 });

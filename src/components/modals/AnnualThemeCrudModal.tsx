@@ -36,6 +36,7 @@ export function AnnualThemeCrudModal({ isOpen, onClose, onSave, editingTheme }: 
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     if (editingTheme) {
@@ -50,6 +51,7 @@ export function AnnualThemeCrudModal({ isOpen, onClose, onSave, editingTheme }: 
     }
     setErrors({});
     setIsSubmitting(false);
+    setSubmitError('');
   }, [editingTheme, isOpen]);
 
   const validate = () => {
@@ -66,6 +68,8 @@ export function AnnualThemeCrudModal({ isOpen, onClose, onSave, editingTheme }: 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setSubmitError('');
     const nextErrors = validate();
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -73,19 +77,22 @@ export function AnnualThemeCrudModal({ isOpen, onClose, onSave, editingTheme }: 
     }
 
     setIsSubmitting(true);
-    const success = await onSave({
-      id: editingTheme?.id || `theme-${Date.now()}`,
-      sheetRow: editingTheme?.sheetRow,
-      name: form.name,
-      dateStart: form.dateStart,
-      dateEnd: form.dateEnd,
-      color: form.color,
-    });
-    if (!success) {
+    try {
+      const success = await onSave({
+        // ID kosong menandai tema baru; ID tersimpan memilih jalur update.
+        id: editingTheme?.id ?? '',
+        sheetRow: editingTheme?.sheetRow,
+        name: form.name,
+        dateStart: form.dateStart,
+        dateEnd: form.dateEnd,
+        color: form.color,
+      });
+      if (success) onClose();
+    } catch {
+      setSubmitError('Gagal menyimpan tema. Coba lagi.');
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-    onClose();
   };
 
   return (
@@ -102,6 +109,7 @@ export function AnnualThemeCrudModal({ isOpen, onClose, onSave, editingTheme }: 
         />
 
         <form onSubmit={handleSubmit} className="space-y-3 px-4 py-4 sm:px-6">
+          {submitError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{submitError}</p>}
           <div>
             <Label htmlFor="annual-theme-name" className="mb-1 block text-xs font-semibold text-[var(--wf-ink-muted)]">Nama Tema *</Label>
             <Input
@@ -109,21 +117,22 @@ export function AnnualThemeCrudModal({ isOpen, onClose, onSave, editingTheme }: 
               value={form.name}
               onChange={(e) => { setForm(prev => ({ ...prev, name: e.target.value })); setErrors(prev => ({ ...prev, name: '' })); }}
               aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? 'annual-theme-name-error' : undefined}
               className="w-full"
             />
-            {errors.name && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{errors.name}</p>}
+            {errors.name && <p id="annual-theme-name-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{errors.name}</p>}
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
               <Label htmlFor="annual-theme-date-start" className="mb-1 block text-xs font-semibold text-[var(--wf-ink-muted)]">Tanggal Mulai <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
-              <Input id="annual-theme-date-start" type="date" value={form.dateStart} onChange={e => { setForm(prev => ({ ...prev, dateStart: e.target.value })); setErrors(prev => ({ ...prev, dateStart: '' })); }} className={`w-full rounded-xl border bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition-colors focus:ring-2 dark:[color-scheme:dark] ${errors.dateStart ? 'border-red-400 focus:ring-red-100' : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'}`} />
-              {errors.dateStart && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{errors.dateStart}</p>}
+              <Input id="annual-theme-date-start" type="date" value={form.dateStart} onChange={e => { setForm(prev => ({ ...prev, dateStart: e.target.value })); setErrors(prev => ({ ...prev, dateStart: '' })); }} aria-invalid={errors.dateStart ? true : undefined} aria-describedby={errors.dateStart ? 'annual-theme-date-start-error' : undefined} className={`w-full rounded-xl border bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition-colors focus:ring-2 dark:[color-scheme:dark] ${errors.dateStart ? 'border-red-400 focus:ring-red-100' : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'}`} />
+              {errors.dateStart && <p id="annual-theme-date-start-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{errors.dateStart}</p>}
             </div>
             <div>
               <Label htmlFor="annual-theme-date-end" className="mb-1 block text-xs font-semibold text-[var(--wf-ink-muted)]">Tanggal Selesai <span className="text-red-500" aria-hidden="true">*</span><span className="sr-only">(wajib diisi)</span></Label>
-              <Input id="annual-theme-date-end" type="date" value={form.dateEnd} onChange={e => { setForm(prev => ({ ...prev, dateEnd: e.target.value })); setErrors(prev => ({ ...prev, dateEnd: '' })); }} className={`w-full rounded-xl border bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition-colors focus:ring-2 dark:[color-scheme:dark] ${errors.dateEnd ? 'border-red-400 focus:ring-red-100' : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'}`} />
-              {errors.dateEnd && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{errors.dateEnd}</p>}
+              <Input id="annual-theme-date-end" type="date" value={form.dateEnd} onChange={e => { setForm(prev => ({ ...prev, dateEnd: e.target.value })); setErrors(prev => ({ ...prev, dateEnd: '' })); }} aria-invalid={errors.dateEnd ? true : undefined} aria-describedby={errors.dateEnd ? 'annual-theme-date-end-error' : undefined} className={`w-full rounded-xl border bg-[var(--wf-board)] px-3 py-2 text-sm text-[var(--wf-ink)] outline-none transition-colors focus:ring-2 dark:[color-scheme:dark] ${errors.dateEnd ? 'border-red-400 focus:ring-red-100' : 'border-[var(--wf-rule-control)] focus:border-[var(--wf-accent)] focus:ring-[var(--wf-accent-soft)]'}`} />
+              {errors.dateEnd && <p id="annual-theme-date-end-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">{errors.dateEnd}</p>}
             </div>
           </div>
 

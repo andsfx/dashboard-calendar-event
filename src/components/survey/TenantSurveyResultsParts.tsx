@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, useEffect, useRef, lazy, Suspense, type ReactNode } from 'react';
+import { useMemo, useState, useCallback, useEffect, useRef, useId, lazy, Suspense, type KeyboardEvent, type ReactNode } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -398,8 +398,11 @@ export function EventFilterSearch({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [highlighted, setHighlighted] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listboxId = `${useId()}-event-listbox`;
 
   const selected = value === 'all' ? null : options.find((o) => o.id === value) || null;
 
@@ -417,6 +420,7 @@ export function EventFilterSearch({
   useEffect(() => {
     if (!open) {
       setQuery('');
+      setHighlighted(-1);
       return;
     }
     // focus search when open
@@ -431,35 +435,80 @@ export function EventFilterSearch({
         setOpen(false);
       }
     }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
-    }
     document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (open && highlighted >= 0) {
+      document.getElementById(`${listboxId}-option-${highlighted}`)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlighted, listboxId, open]);
 
   const pick = useCallback(
     (id: string) => {
       onChange(id);
       setOpen(false);
       setQuery('');
+      triggerRef.current?.focus();
     },
     [onChange],
   );
 
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setHighlighted((previous) => previous < filtered.length ? previous + 1 : 0);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setHighlighted((previous) => previous > 0 ? previous - 1 : filtered.length);
+    } else if (event.key === 'Enter' && highlighted >= 0) {
+      event.preventDefault();
+      const option = filtered[highlighted - 1];
+      if (highlighted === 0) pick('all');
+      else if (option) pick(option.id);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+  }
+
+  const activeOptionId = highlighted >= 0 && highlighted <= filtered.length
+    ? `${listboxId}-option-${highlighted}`
+    : undefined;
+
   return (
-    <div ref={containerRef} className="relative z-50 min-w-0">
+    <div
+      ref={containerRef}
+      className="relative z-50 min-w-0"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <Button
+        ref={triggerRef}
         type="button"
         variant="ghost"
         onClick={() => setOpen((v) => !v)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setOpen(true);
+            setHighlighted(event.key === 'ArrowDown' ? 0 : filtered.length);
+          } else if (event.key === 'Escape' && open) {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+          }
+        }}
         className={`${FIELD} h-auto flex items-center gap-2 text-left`}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
         aria-label="Filter nama event"
       >
         <span className="min-w-0 flex-1 truncate">
@@ -485,7 +534,6 @@ export function EventFilterSearch({
       {open && (
         <div
           className="ui-dashboard-surface absolute left-0 right-0 z-[60] mt-1 flex max-h-[min(28rem,65dvh)] w-full flex-col overflow-hidden shadow-xl sm:left-0 sm:right-auto sm:min-w-[22rem] sm:max-w-[min(calc(100%-2rem),28rem)]"
-          role="listbox"
         >
           <div className="shrink-0 border-b border-[var(--wf-rule)] p-2">
             <div className="relative">
@@ -497,25 +545,37 @@ export function EventFilterSearch({
                 ref={inputRef}
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => { setQuery(e.target.value); setHighlighted(-1); }}
+                onKeyDown={handleKeyDown}
+                role="combobox"
+                aria-expanded={open}
+                aria-autocomplete="list"
+                aria-controls={listboxId}
+                aria-activedescendant={activeOptionId}
                 placeholder="Cari nama event…"
                 className="ui-focus-ring h-auto w-full rounded-lg border border-[var(--wf-rule-control)] bg-[var(--wf-board)] py-2 pl-8 pr-2 text-xs text-[var(--wf-ink)]"
                 aria-label="Cari event"
               />
             </div>
-            <p className="mt-1.5 px-0.5 text-[10px] text-[var(--wf-ink-muted)]">
-              {filtered.length} event · terbaru dulu
+            <p role="status" className="mt-1.5 px-0.5 text-[10px] text-[var(--wf-ink-muted)]">
+              {filtered.length === 0
+                ? `Tidak ada event cocok “${query}”`
+                : `${filtered.length} event · terbaru dulu`}
             </p>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
+          <div id={listboxId} role="listbox" aria-label="Nama event" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
             <Button
+              id={`${listboxId}-option-0`}
               type="button"
               variant="ghost"
               role="option"
+              tabIndex={-1}
               aria-selected={value === 'all'}
               onClick={() => pick('all')}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setHighlighted(0)}
               className={`h-auto flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition-colors hover:bg-[var(--wf-board-2)] ${
-                value === 'all'
+                value === 'all' || highlighted === 0
                   ? 'bg-[var(--wf-accent-soft)] font-semibold text-[var(--wf-accent)]'
                   : 'text-[var(--wf-ink)]'
               }`}
@@ -523,21 +583,20 @@ export function EventFilterSearch({
               Semua event
               <span className="ml-auto text-[10px] font-normal text-[var(--wf-ink-muted)]">{options.length}</span>
             </Button>
-            {filtered.length === 0 ? (
-              <p className="px-3 py-6 text-center text-[11px] text-[var(--wf-ink-muted)]">
-                Tidak ada event cocok “{query}”
-              </p>
-            ) : (
-              filtered.map((o) => (
+            {filtered.map((o, index) => (
                 <Button
                   key={o.id}
+                  id={`${listboxId}-option-${index + 1}`}
                   type="button"
                   variant="ghost"
                   role="option"
+                  tabIndex={-1}
                   aria-selected={value === o.id}
                   onClick={() => pick(o.id)}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setHighlighted(index + 1)}
                   className={`h-auto flex w-full items-start gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[var(--wf-board-2)] ${
-                    value === o.id
+                    value === o.id || highlighted === index + 1
                       ? 'bg-[var(--wf-accent-soft)]'
                       : ''
                   }`}
@@ -567,8 +626,7 @@ export function EventFilterSearch({
                     <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--wf-accent)]" aria-hidden />
                   )}
                 </Button>
-              ))
-            )}
+              ))}
           </div>
         </div>
       )}
@@ -587,16 +645,30 @@ export function EventShareRow({
   defaultOpen?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState(false);
   const [showQR, setShowQR] = useState(defaultOpen);
+  const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const url = publicSurveyUrl(event.id);
 
+  useEffect(() => () => {
+    if (copyResetRef.current) clearTimeout(copyResetRef.current);
+  }, []);
+
   const handleCopy = useCallback(async () => {
+    setCopying(true);
+    setCopied(false);
+    setCopyError(false);
+    if (copyResetRef.current) clearTimeout(copyResetRef.current);
     try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard tidak tersedia');
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      copyResetRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* ignore */
+      setCopyError(true);
+    } finally {
+      setCopying(false);
     }
   }, [url]);
 
@@ -627,6 +699,7 @@ export function EventShareRow({
             type="button"
             variant="outline"
             onClick={handleCopy}
+            disabled={copying}
             className="ui-focus-ring h-auto inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--wf-rule)] bg-[var(--wf-board)] px-2.5 py-2 text-[11px] font-semibold text-[var(--wf-ink-muted)] transition-colors hover:bg-[var(--wf-board-2)]"
             title="Salin tautan formulir survei"
           >
@@ -635,7 +708,7 @@ export function EventShareRow({
             ) : (
               <Link2 className="h-3.5 w-3.5" aria-hidden />
             )}
-            {copied ? 'Tersalin' : 'Salin tautan'}
+            {copying ? 'Menyalin…' : copied ? 'Tersalin' : 'Salin tautan'}
           </Button>
           <Button
             type="button"
@@ -654,6 +727,13 @@ export function EventShareRow({
           </Button>
         </div>
       </div>
+      <p role="status" className="sr-only">{copied ? 'Tautan formulir berhasil disalin.' : ''}</p>
+      {copyError && (
+        <p role="alert" className="px-3 pb-3 text-xs text-red-700 dark:text-red-300 sm:px-4">
+          Gagal menyalin tautan. Salin alamat formulir berikut secara manual:{' '}
+          <span className="select-all [overflow-wrap:anywhere]">{url}</span>
+        </p>
+      )}
       {showQR && (
         <div className="border-t border-[var(--wf-rule)] bg-[var(--wf-board-2)] px-3 py-4 sm:px-4">
           <p className="mb-3 text-center text-xs font-medium text-[var(--wf-ink-muted)]">

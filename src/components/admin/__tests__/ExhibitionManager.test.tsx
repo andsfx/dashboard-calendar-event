@@ -60,6 +60,32 @@ const props = {
 };
 
 describe('ExhibitionManager', () => {
+  it('mengumumkan kegagalan muat dan menyediakan percobaan ulang', async () => {
+    const onRetry = vi.fn();
+    const user = userEvent.setup();
+    render(<ExhibitionManager {...props} error="Gagal memuat data pameran" loadError="Gagal memuat data pameran" onRetry={onRetry} />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Gagal memuat data pameran');
+    await user.click(within(alert).getByRole('button', { name: 'Coba lagi' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('mengumumkan kegagalan mutasi tanpa menawarkan muat ulang sebagai retry aksi', () => {
+    render(<ExhibitionManager {...props} error="Gagal menyimpan program" loadError="" onRetry={vi.fn()} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Gagal menyimpan program');
+    expect(screen.queryByRole('button', { name: 'Coba lagi' })).not.toBeInTheDocument();
+  });
+
+  it('tetap menampilkan galat mutasi saat kegagalan muat sebelumnya belum pulih', () => {
+    render(<ExhibitionManager {...props} error="Gagal menyimpan program" loadError="Gagal memuat data pameran" onRetry={vi.fn()} />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Gagal memuat data pameran');
+    expect(alert).toHaveTextContent('Gagal menyimpan program');
+  });
+
   it('menampilkan daftar program dan jumlah pengajuan', () => {
     render(<ExhibitionManager {...props} />);
     // Nama program muncul di kartu program dan di baris register pengajuan.

@@ -576,6 +576,8 @@ export function DashboardPage({
               events={events.events}
               isLoading={exhibitions.isLoading}
               error={exhibitions.error}
+              loadError={exhibitions.loadError}
+              onRetry={exhibitions.onRetry}
               canDelete={permissions.canDeleteEvents}
               onSave={exhibitions.onSave}
               onDelete={exhibitions.onDelete}

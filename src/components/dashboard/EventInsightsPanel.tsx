@@ -116,6 +116,7 @@ export function EventInsightsPanel({
 
   const [severityFilter, setSeverityFilter] = useState<InsightSeverity | 'Semua'>('Semua');
   const [dismissed, setDismissed] = useState<string[]>(() => loadDismissed());
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'success' | 'error'>('idle');
 
   const visible = insights.filter((insight) => !dismissed.includes(insight.id));
   const filtered = severityFilter === 'Semua' ? visible : visible.filter((insight) => insight.severity === severityFilter);
@@ -140,11 +141,21 @@ export function EventInsightsPanel({
     persistDismissed([]);
   }, []);
 
-  const copySummary = useCallback(() => {
+  const copySummary = useCallback(async () => {
+    setCopyState('copying');
     const text = filtered
       .map((insight) => `• [${SEVERITY[insight.severity].label}] ${insight.title} — ${insight.body}`)
       .join('\n');
-    void navigator.clipboard?.writeText(text);
+    try {
+      if (!navigator.clipboard?.writeText) {
+        setCopyState('error');
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopyState('success');
+    } catch {
+      setCopyState('error');
+    }
   }, [filtered]);
 
   const generatedLabel = new Date(generatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -164,12 +175,14 @@ export function EventInsightsPanel({
           {crossModuleCount > 0 ? ` · ${crossModuleCount} dari modul lain` : ''}
         </p>
         {visible.length > 0 && (
-          <Button type="button" variant="ghost" size="sm" onClick={copySummary} className="active:translate-y-0">
+          <Button type="button" variant="ghost" size="sm" onClick={() => { void copySummary(); }} disabled={copyState === 'copying'} className="active:translate-y-0">
             <Copy className="h-3.5 w-3.5" aria-hidden />
             Salin ringkasan
           </Button>
         )}
       </div>
+      {copyState === 'success' && <p role="status" className="mt-2 text-xs text-[var(--wf-ink-muted)]">Ringkasan disalin.</p>}
+      {copyState === 'error' && <p role="alert" className="mt-2 text-xs text-[var(--wf-danger)]">Gagal menyalin ringkasan. Coba lagi atau salin secara manual.</p>}
       {visible.length === 0 ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-[var(--wf-ink-muted)]">

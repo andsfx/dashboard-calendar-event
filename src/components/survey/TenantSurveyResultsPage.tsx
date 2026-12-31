@@ -25,6 +25,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '../shadcn/empty';
 import { Input } from '../shadcn/input';
 import { NativeSelect } from '../shadcn/native-select';
 import { Label } from '../shadcn/label';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../shadcn/tabs';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../shadcn/table';
 import type { EventItem, TenantEventSurvey } from '../../types';
 import { useTenantSurveys } from '../../hooks/useTenantSurveys';
@@ -485,6 +486,7 @@ export default function TenantSurveyResultsPage({
                 type="button"
                 variant="ghost"
                 onClick={resetFilter}
+                aria-label="Reset filter"
                 className="ui-focus-ring inline-flex h-auto items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[var(--wf-accent)] transition-colors hover:bg-[var(--wf-accent-soft)]"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden />
@@ -680,20 +682,17 @@ export default function TenantSurveyResultsPage({
       </section>
 
       {/* Main tabs — short labels on phone */}
-      <div
-        role="tablist"
+      <Tabs value={mainTab} onValueChange={(value) => setMainTab(value as MainTab)} className="gap-4">
+      <TabsList
         aria-label="Bagian konten"
-        className="grid grid-cols-4 gap-1 rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-1"
+        className="grid h-auto! w-full grid-cols-4 gap-1 rounded-[var(--wf-radius-board)] border border-[var(--wf-rule)] bg-[var(--wf-board-2)] p-1"
       >
         {mainTabs.map((t) => {
           const active = mainTab === t.id;
           return (
-            <Button
+            <TabsTrigger
               key={t.id}
-              type="button"
-              variant="ghost"
-              role="tab"
-              aria-selected={active}
+              value={t.id}
               onClick={() => setMainTab(t.id)}
               className={`ui-focus-ring h-auto flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-2 text-center transition-colors sm:flex-row sm:gap-1.5 sm:px-2 sm:text-sm ${
                 active
@@ -716,13 +715,13 @@ export default function TenantSurveyResultsPage({
                   {t.count}
                 </span>
               )}
-            </Button>
+            </TabsTrigger>
           );
         })}
-      </div>
+      </TabsList>
 
       {/* Tab: Bagikan */}
-      {mainTab === 'bagikan' && (
+      <TabsContent value="bagikan" className="mt-0">
       <section
         aria-labelledby="share-heading"
         className="ui-dashboard-surface overflow-hidden"
@@ -788,10 +787,10 @@ export default function TenantSurveyResultsPage({
           </div>
         )}
       </section>
-      )}
+      </TabsContent>
 
       {/* Tab: Checklist */}
-      {mainTab === 'checklist' && (
+      <TabsContent value="checklist" className="mt-0">
       <section
         aria-label="Daftar periksa tenant"
         className="ui-dashboard-surface overflow-hidden"
@@ -933,11 +932,11 @@ export default function TenantSurveyResultsPage({
           </ul>
         )}
       </section>
-      )}
+      </TabsContent>
 
       {/* Tab: Ringkasan (charts) */}
-      {mainTab === 'ringkasan' && (
-        agg.total === 0 ? (
+      <TabsContent value="ringkasan" className="mt-0">
+        {agg.total === 0 ? (
           <div className="ui-empty-panel px-6 py-14">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--wf-board-2)]">
               <Inbox className="h-6 w-6 text-[var(--wf-ink-muted)]" aria-hidden />
@@ -1091,11 +1090,11 @@ export default function TenantSurveyResultsPage({
 
             <TenantSurveyTrendChart eventFilter={trendEventId} publicMode={publicMode} />
           </div>
-        )
-      )}
+        )}
+      </TabsContent>
 
       {/* Tab: Detail (feedback + table) */}
-      {mainTab === 'detail' && (
+      <TabsContent value="detail" className="mt-0">
         <div className="space-y-4">
           <section className="ui-dashboard-surface overflow-hidden" aria-labelledby="feedback-heading">
             <div className="bg-[var(--wf-board-2)] flex flex-col gap-2.5 border-b border-[var(--wf-rule)] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -1300,7 +1299,8 @@ export default function TenantSurveyResultsPage({
             )}
           </section>
         </div>
-      )}
+      </TabsContent>
+      </Tabs>
 
       {hasOpenedExportOptions && (
         <Suspense fallback={null}>

@@ -155,6 +155,8 @@ interface Props {
   events: EventItem[];
   isLoading: boolean;
   error: string;
+  loadError?: string;
+  onRetry?: () => void;
   canDelete: boolean;
   onSave: (input: ExhibitionInput, id?: string) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
@@ -172,7 +174,7 @@ interface Props {
 }
 
 export function ExhibitionManager({
-  exhibitions, leads, activations, slots, events, isLoading, error, canDelete,
+  exhibitions, leads, activations, slots, events, isLoading, error, loadError = '', onRetry, canDelete,
   onSave, onDelete, onReviewLead, onPublishLead, onTogglePublication, onSaveSlot, onDeleteSlot, onGenerateSlots,
   onLinkActivation, onUnlinkActivation, onConfirm, readOnly = false,
 }: Props) {
@@ -326,10 +328,16 @@ export function ExhibitionManager({
 
   return (
     <div className="space-y-6">
-      {error && (
-        <p className="rounded-[var(--radius-card)] border border-[var(--wf-danger)]/30 bg-[var(--wf-danger)]/10 px-4 py-3 text-sm text-[var(--wf-danger)]">
-          {error}
-        </p>
+      {(loadError || error) && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--wf-danger)]/30 bg-[var(--wf-danger)]/10 px-4 py-3 text-sm text-[var(--wf-danger)]">
+          <div>
+            {loadError && <p>{loadError}</p>}
+            {error && error !== loadError && <p>{error}</p>}
+          </div>
+          {loadError && onRetry && (
+            <Button type="button" variant="outline" onClick={onRetry} disabled={isLoading}>Coba lagi</Button>
+          )}
+        </div>
       )}
 
       <section aria-labelledby="exh-queue-title" className="ui-dashboard-surface p-5">
