@@ -18,7 +18,7 @@
  */
 import { Router } from 'express';
 import { db } from '../db.js';
-import { requireRole, logActivity, DEMO_ROLE, ADMIN_READ_ROLES, canPerformAdminAction, maskEmail, maskName, maskPhone, maskPiiDeep } from '../auth.js';
+import { requireRole, logActivity, DEMO_ROLE, ADMIN_READ_ROLES, canPerformAdminAction, maskEmail, maskName, maskPhone, maskPiiDeep, redactPiiText } from '../auth.js';
 import { validateAction } from '../lib/schemas.js';
 import { isAiEnabled, generateInsightNarrative } from '../lib/ai.js';
 import { mapPgInputError } from '../lib/pgErrors.js';
@@ -514,6 +514,18 @@ async function switchAction(action, req) {
       const data = body.data || {};
       const keys = Object.keys(data);
       if (keys.length === 0) return { success: false, error: 'Belum ada isian yang berubah. Ubah dulu datanya sebelum menyimpan.' };
+      // Partial update: rentang gabungan dengan baris tersimpan harus valid
+      // (mis. hanya date_end dikirim dan jatuh sebelum date_start lama).
+      if ('date_start' in data || 'date_end' in data) {
+        const { rows: curRows } = await db.query('SELECT date_start, date_end FROM annual_themes WHERE id = $1', [body.id]);
+        const cur = curRows[0];
+        if (!cur) return { status: 404, error: 'Tema ini tidak ada atau sudah dihapus. Muat ulang daftar tema.' };
+        const nextStart = 'date_start' in data ? String(data.date_start ?? '') : String(cur.date_start ?? '');
+        const nextEnd = 'date_end' in data ? String(data.date_end ?? '') : String(cur.date_end ?? '');
+        if (nextStart && nextEnd && nextEnd < nextStart) {
+          return { status: 400, error: 'Tanggal selesai tema tidak boleh sebelum tanggal mulai.' };
+        }
+      }
       const sets = [];
       const values = [];
       for (const key of keys) {
@@ -1516,7 +1528,15 @@ async function switchAction(action, req) {
       // bandingkan extra.js:518 yang sudah menyamarkan email untuk /users.
       const isDemo = req.auth?.user?.role === DEMO_ROLE;
       const data = isDemo
-        ? rows.map(r => ({ ...r, contact_name: maskName(r.contact_name), phone: maskPhone(r.phone), email: maskEmail(r.email) }))
+        ? rows.map(r => ({
+          ...r,
+          contact_name: maskName(r.contact_name),
+          phone: maskPhone(r.phone),
+          email: maskEmail(r.email),
+          // Teks bebas bisa memuat nama/telepon/email — samarkan pola PII di dalamnya.
+          message: redactPiiText(r.message),
+          internal_notes: redactPiiText(r.internal_notes),
+        }))
         : rows;
       return { success: true, data };
     }
@@ -2135,6 +2155,18 @@ async function switchAction(action, req) {
       // Kolom ditulis lewat SET tetap (whitelist manual) — bukan spread body,
       // supaya key asing tidak pernah bisa jadi nama kolom. Koreksi isian (K10)
       // memakai field yang sama dengan form publik.
+      if (body.boothStart !== undefined || body.boothEnd !== undefined) {
+        const { rows } = await db.query(
+          'SELECT booth_start, booth_end FROM tenant_participations WHERE id = $1', [body.id],
+        );
+        const current = rows[0];
+        if (!current) return { status: 404, error: 'Pengajuan ini tidak ada atau sudah dihapus. Muat ulang daftar pengajuan.' };
+        const start = body.boothStart !== undefined ? body.boothStart : current.booth_start;
+        const end = body.boothEnd !== undefined ? body.boothEnd : current.booth_end;
+        if (start && end && end < start) {
+          return { status: 400, error: 'Tanggal selesai booth tidak boleh sebelum tanggal mulai' };
+        }
+      }
       const sets = [];
       const values = [];
       const push = (column, value) => { values.push(value); sets.push(`${column} = $${values.length}`); };

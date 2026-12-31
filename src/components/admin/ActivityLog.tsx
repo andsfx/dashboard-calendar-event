@@ -25,6 +25,77 @@ const ACTION_LABELS: Record<string, string> = {
   login: 'Login',
   logout: 'Logout',
   invite: 'Mengundang',
+  create_event: 'Membuat event',
+  update_event: 'Mengubah event',
+  delete_event: 'Menghapus event',
+  batch_create_events: 'Membuat event massal',
+  delete_recurring_series: 'Menghapus seri berulang',
+  create_draft: 'Membuat draf',
+  update_draft: 'Mengubah draf',
+  delete_draft: 'Menghapus draf',
+  publish_draft: 'Menerbitkan draf',
+  restore_draft: 'Memulihkan draf',
+  create_theme: 'Membuat tema',
+  update_theme: 'Mengubah tema',
+  delete_theme: 'Menghapus tema',
+  create_album: 'Membuat album',
+  delete_album: 'Menghapus album',
+  set_album_cover: 'Mengatur cover album',
+  link_album_event: 'Menautkan album ke event',
+  create_album_photo: 'Mengunggah foto album',
+  delete_album_photo: 'Menghapus foto album',
+  create_event_photo: 'Mengunggah foto event',
+  delete_event_photo: 'Menghapus foto event',
+  update_event_photo_order: 'Mengubah urutan foto event',
+  create_event_area: 'Membuat area',
+  update_event_area: 'Mengubah area',
+  delete_event_area: 'Menghapus area',
+  create_area_photo: 'Mengunggah foto area',
+  delete_area_photo: 'Menghapus foto area',
+  update_area_photo_order: 'Mengubah urutan foto area',
+  apply_location_mapping: 'Memetakan lokasi',
+  create_news: 'Membuat berita',
+  update_news: 'Mengubah berita',
+  delete_news: 'Menghapus berita',
+  create_letter: 'Membuat surat',
+  update_letter: 'Mengubah surat',
+  delete_letter: 'Menghapus surat',
+  update_site_settings: 'Mengubah pengaturan situs',
+  instagram_sync: 'Sinkronisasi Instagram',
+  insight_narrative: 'Narasi insight',
+  set_event_proposal: 'Mengatur proposal event',
+  delete_event_proposal: 'Menghapus proposal event',
+  create_exhibition: 'Membuat pameran',
+  update_exhibition: 'Mengubah pameran',
+  delete_exhibition: 'Menghapus pameran',
+  set_exhibition_publication: 'Mengubah publikasi pameran',
+  create_exhibition_slot: 'Membuat slot pameran',
+  update_exhibition_slot: 'Mengubah slot pameran',
+  delete_exhibition_slot: 'Menghapus slot pameran',
+  generate_exhibition_slots: 'Membuat slot pameran',
+  link_exhibition_activation: 'Menautkan aktivasi pameran',
+  unlink_exhibition_activation: 'Melepas aktivasi pameran',
+  update_exhibition_lead: 'Mengubah lead pameran',
+  update_sponsor_lead: 'Mengubah lead sponsor',
+  delete_sponsor_lead: 'Menghapus lead sponsor',
+  update_registration_status: 'Mengubah status registrasi',
+  link_registration_event: 'Menautkan registrasi ke event',
+  create_tenant_survey: 'Membuat survei tenant',
+  update_tenant_survey: 'Mengubah survei tenant',
+  delete_tenant_survey: 'Menghapus survei tenant',
+  review_tenant_survey: 'Meninjau survei tenant',
+  reopen_tenant_survey: 'Membuka ulang survei tenant',
+  set_survey_config: 'Mengatur konfigurasi survei',
+  set_tenant_survey_config: 'Mengatur konfigurasi survei tenant',
+  create_tenant_participation_option: 'Membuat opsi partisipasi',
+  update_tenant_participation_option: 'Mengubah opsi partisipasi',
+  delete_tenant_participation_option: 'Menghapus opsi partisipasi',
+  create_tenant_event_proposal: 'Membuat proposal tenant',
+  update_tenant_event_proposal: 'Mengubah proposal tenant',
+  delete_tenant_event_proposal: 'Menghapus proposal tenant',
+  update_tenant_participation: 'Mengubah partisipasi tenant',
+  delete_tenant_participation: 'Menghapus partisipasi tenant',
+  publish_collaboration_event: 'Menerbitkan event kolaborasi',
 };
 
 const RESOURCE_LABELS: Record<string, string> = {
@@ -34,7 +105,44 @@ const RESOURCE_LABELS: Record<string, string> = {
   user: 'Pengguna',
   survey_config: 'Konfigurasi survei',
   registration: 'Registrasi',
+  album: 'Album',
+  photo: 'Foto',
+  event_area: 'Area event',
+  news: 'Berita',
+  generated_letter: 'Surat',
+  settings: 'Pengaturan situs',
+  sponsor_lead: 'Lead sponsor',
+  exhibition: 'Pameran',
+  exhibition_slot: 'Slot pameran',
+  exhibition_lead: 'Lead pameran',
+  tenant_survey: 'Survei tenant',
+  tenant_survey_config: 'Konfigurasi survei tenant',
+  tenant_event_proposal: 'Proposal tenant',
+  tenant_participation: 'Partisipasi tenant',
+  tenant_participation_option: 'Opsi partisipasi tenant',
+  ai: 'AI',
+  instagram: 'Instagram',
 };
+
+/** Kelompok aksi untuk filter — server mencocokkan prefix (`create%`). */
+function actionGroup(action: string): string {
+  if (action === 'create' || action.startsWith('create_') || action.startsWith('batch_create_')) return 'create';
+  if (action === 'update' || action.startsWith('update_') || action.startsWith('set_') || action.startsWith('apply_') || action.startsWith('review_') || action.startsWith('reopen_') || action.startsWith('publish_') || action.startsWith('restore_') || action.startsWith('link_')) return 'update';
+  if (action === 'delete' || action.startsWith('delete_') || action.startsWith('unlink_')) return 'delete';
+  if (action === 'invite') return 'invite';
+  if (action === 'login') return 'login';
+  if (action === 'logout') return 'logout';
+  return action;
+}
+
+function actionIcon(action: string): React.ReactNode {
+  const group = actionGroup(action);
+  return ACTION_ICONS[group] || <Settings className="h-3 w-3 text-[var(--wf-ink-muted)]" />;
+}
+
+function actionLabel(action: string): string {
+  return ACTION_LABELS[action] || ACTION_LABELS[actionGroup(action)] || action.replace(/_/g, ' ');
+}
 
 /** Label ramah untuk kunci `details` yang dikenal (bukan JSON mentah). */
 const DETAIL_LABELS: Record<string, string> = {
@@ -174,14 +282,14 @@ export function ActivityLog() {
                 <div className="flex items-start gap-3">
                   {/* Icon */}
                   <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--wf-board-2)]">
-                    {ACTION_ICONS[log.action] || <Settings className="h-3 w-3 text-[var(--wf-ink-muted)]" />}
+                    {actionIcon(log.action)}
                   </div>
                   {/* Content */}
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-[var(--wf-ink)]">
                       <span className="font-semibold">{log.userEmail}</span>
                       {' '}
-                      <span className="text-[var(--wf-ink-muted)]">{ACTION_LABELS[log.action] || log.action}</span>
+                      <span className="text-[var(--wf-ink-muted)]">{actionLabel(log.action)}</span>
                       {log.resourceType && (
                         <span className="text-[var(--wf-ink-muted)]"> {RESOURCE_LABELS[log.resourceType] || log.resourceType}</span>
                       )}

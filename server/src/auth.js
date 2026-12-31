@@ -580,6 +580,20 @@ export function maskPhone(phone) {
   return `${'*'.repeat(digits.length - 4)}${digits.slice(-4)}`;
 }
 
+/**
+ * Samarkan pola PII (email, nomor telepon panjang, NIK 16 digit) di dalam teks
+ * bebas — mis. `message`/`internal_notes` lead sponsor untuk role demo. Nama
+ * orang tidak bisa dideteksi andal dari teks bebas tanpa salah samar, jadi
+ * hanya pola berstruktur yang ditutup.
+ */
+export function redactPiiText(text) {
+  if (typeof text !== 'string' || text === '') return text;
+  return text
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, (email) => maskEmail(email))
+    .replace(/(?<!\d)(\+?\d[\d\s().-]{7,}\d)(?!\d)/g, (phone) => maskPhone(phone))
+    .replace(/(?<!\d)(\d{16})(?!\d)/g, (nik) => `${nik.slice(0, 4)}${'*'.repeat(8)}${nik.slice(-4)}`);
+}
+
 /** Public user row → session payload (untuk /auth/me dan /auth/login). */
 export const sessionUserPayload = publicUser;
 

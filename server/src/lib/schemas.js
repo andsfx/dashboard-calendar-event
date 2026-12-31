@@ -29,6 +29,8 @@ const isoDateString = z.string().superRefine((value, ctx) => {
     ctx.addIssue({ code: 'custom', message: 'Tanggal ini tidak ada di kalender. Periksa bulan dan hari-nya.' });
   }
 });
+const themeDateString = z.string().trim().pipe(isoDateString)
+  .refine((value) => value !== '', 'Tanggal tema belum diisi.');
 
 const prioritySchema = z.enum(['high', 'medium', 'low']);
 
@@ -145,9 +147,29 @@ const ACTION_SCHEMAS = {
   readDrafts: z.object({ action: z.literal('readDrafts') }),
   createTheme: z.object({
     action: z.literal('createTheme'),
-    data: z.object({ name: z.string().min(1), date_start: z.string(), date_end: z.string(), color: z.string() }).passthrough(),
+    data: z.object({
+      name: z.string().trim().min(1, 'Nama tema belum diisi.'),
+      date_start: themeDateString,
+      date_end: themeDateString,
+      color: z.string().trim().min(1, 'Warna tema belum diisi.'),
+    }).passthrough().refine((v) => v.date_end >= v.date_start, {
+      message: 'Tanggal selesai tema tidak boleh sebelum tanggal mulai.',
+      path: ['date_end'],
+    }),
   }),
-  updateTheme: z.object({ action: z.literal('updateTheme'), id: z.string().min(1), data: z.object({}).passthrough() }),
+  updateTheme: z.object({
+    action: z.literal('updateTheme'),
+    id: z.string().min(1),
+    data: z.object({
+      name: z.string().trim().min(1, 'Nama tema belum diisi.').optional(),
+      date_start: themeDateString.optional(),
+      date_end: themeDateString.optional(),
+      color: z.string().trim().min(1, 'Warna tema belum diisi.').optional(),
+    }).passthrough().refine((v) => !v.date_start || !v.date_end || v.date_end >= v.date_start, {
+      message: 'Tanggal selesai tema tidak boleh sebelum tanggal mulai.',
+      path: ['date_end'],
+    }),
+  }),
   deleteTheme: z.object({ action: z.literal('deleteTheme'), id: z.string().min(1) }),
   updateSiteSettings: z.object({ action: z.literal('updateSiteSettings'), key: z.string().min(1), value: z.unknown() }),
   createAlbum: z.object({ action: z.literal('createAlbum'), data: z.object({ name: z.string().min(1) }).passthrough() }),

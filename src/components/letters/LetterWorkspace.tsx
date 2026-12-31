@@ -9,7 +9,7 @@ import { SikPaper } from './SikPaper';
 import { LetterHistoryList } from './LetterHistoryList';
 import { renderLetterPdfBase64, downloadLetterPdf } from '../../utils/letterPdfExport';
 import { renderSikPdfBase64, downloadSikPdf } from '../../utils/sikPdfExport';
-import { createGeneratedLetter, updateGeneratedLetter } from '../../utils/domainApi';
+import { createGeneratedLetter, updateGeneratedLetter, fetchGeneratedLetters, deleteGeneratedLetter } from '../../utils/domainApi';
 import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../ui/ToastContainer';
 import { Button } from '../shadcn/button';
@@ -49,6 +49,19 @@ function pairToState(pair: LetterPair) {
     ske: { ...EMPTY_SKE, ...(pair.ske as Partial<LetterRequestItem>) } as LetterRequestItem,
     sik: { ...EMPTY_SIK, ...(pair.sik as Partial<SikRequestItem>) } as SikRequestItem,
   };
+}
+
+function withoutPublishedId(ids: LetterPair['publishedIds'], id: string): LetterPair['publishedIds'] {
+  if (ids?.ske !== id && ids?.sik !== id) return ids;
+  const next = { ...ids };
+  if (next.ske === id) delete next.ske;
+  if (next.sik === id) delete next.sik;
+  return next.ske || next.sik ? next : undefined;
+}
+
+function detachPublishedLetter(pair: LetterPair, id: string): LetterPair {
+  const ids = withoutPublishedId(pair.publishedIds, id);
+  return ids === pair.publishedIds ? pair : { ...pair, status: 'draft', publishedIds: ids };
 }
 
 function numbersOf(pairs: LetterPair[], docType: LetterDocType): string[] {
@@ -95,6 +108,9 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
   const [pratinjauBersih, setPratinjauBersih] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [pairs, setPairs] = useState<LetterPair[]>(loadPairs);
+  const [serverLetters, setServerLetters] = useState<GeneratedLetter[]>([]);
+  const [lettersLoading, setLettersLoading] = useState(false);
+  const [lettersError, setLettersError] = useState('');
 
   const savedRef = useRef<SavedRef>({
     ske: initial.pair.publishedIds?.ske ? ({ id: initial.pair.publishedIds.ske } as GeneratedLetter) : null,
@@ -280,11 +296,109 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
     setMode('write');
   }, []);
 
+  const loadServerLetters = useCallback(async () => {
+    setLettersLoading(true);
+    setLettersError('');
+    try {
+      setServerLetters(await fetchGeneratedLetters(undefined, undefined, { includeArchived: true }));
+    } catch (err) {
+      setLettersError(err instanceof Error ? err.message : 'Gagal memuat riwayat surat');
+    } finally {
+      setLettersLoading(false);
+    }
+  }, []);
+
   const handleOpenLetter = useCallback((id: string) => {
     const found = loadPairs().find((p) => p.id === id);
-    if (found) handleOpenPair(found);
-    else showToast('error', 'Surat tidak ditemukan', 'Muat ulang riwayat lalu coba lagi');
-  }, [handleOpenPair, showToast]);
+    if (found) {
+      handleOpenPair(found);
+      return;
+    }
+    const letter = serverLetters.find((l) => l.id === id);
+    if (!letter) {
+      showToast('error', 'Surat tidak ditemukan', 'Muat ulang riwayat lalu coba lagi');
+      return;
+    }
+    // Surat server = SATU dokumen (SKE atau SIK). Isi hanya sisi yang cocok;
+    // sisi lain mulai dari kosong supaya data SKE tidak nyasar ke form SIK.
+    const doc = (letter.letterData ?? {}) as unknown as Record<string, unknown>;
+    const state = pairToState({
+      id: letter.id,
+      eventId: letter.eventId,
+      title: '',
+      ske: letter.docType === 'sik' ? {} : doc,
+      sik: letter.docType === 'sik' ? doc : {},
+      status: letter.status === 'active' ? 'published' : 'draft',
+      createdAt: letter.createdAt,
+      updatedAt: letter.createdAt,
+    });
+    setSke(state.ske);
+    setSik(state.sik);
+    setActiveId(letter.id);
+    setCreatedAt(letter.createdAt);
+    setEventId(letter.eventId);
+    setStatus(letter.status === 'active' ? 'published' : 'draft');
+    const ids = letter.docType === 'sik' ? { sik: letter.id } : { ske: letter.id };
+    setPublishedIds(ids);
+    savedRef.current = { ske: letter.docType === 'ske' ? letter : null, sik: letter.docType === 'sik' ? letter : null };
+    setBaseline({ ske: state.ske, sik: state.sik });
+    setErrors(EMPTY_ERRORS);
+    setPratinjauBersih(false);
+    setDocType(letter.docType);
+    setMode('write');
+  }, [handleOpenPair, serverLetters, showToast]);
+
+  const handleShareServerLetter = useCallback(async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/letter/${id}`);
+      showToast('success', 'Tautan disalin', 'Tautan publik surat sudah disalin');
+    } catch {
+      showToast('error', 'Gagal menyalin tautan', 'Salin manual dari kotak tautan, atau coba browser lain.');
+    }
+  }, [showToast]);
+
+  const handleArchiveLetter = useCallback(async (id: string, target: 'active' | 'archived') => {
+    try {
+      await updateGeneratedLetter(id, { status: target });
+      setServerLetters((prev) => prev.map((l) => (l.id === id ? { ...l, status: target } : l)));
+      showToast('success', target === 'archived' ? 'Diarsipkan' : 'Dipulihkan', 'Status surat diperbarui.');
+    } catch (err) {
+      showToast('error', 'Gagal memperbarui surat', err instanceof Error ? err.message : 'Terjadi kesalahan');
+    }
+  }, [showToast]);
+
+  const handleDeleteServerLetter = useCallback(async (id: string) => {
+    if (!(await confirm({
+      title: 'Hapus surat dari server?',
+      message: 'Tautan publik surat ini akan berhenti aktif.',
+      confirmLabel: 'Hapus',
+      tone: 'danger',
+    }))) return;
+    try {
+      await deleteGeneratedLetter(id);
+      setServerLetters((prev) => prev.filter((l) => l.id !== id));
+      // Pair lokal yang menunjuk surat server ini tidak lagi punya tautan publik.
+      const updated = loadPairs().map((p) => detachPublishedLetter(p, id));
+      savePairs(updated);
+      setPairs(updated);
+      // Bersihkan draf segera: reload sebelum debounce tidak boleh memulihkan ID lama.
+      const draft = loadDraft();
+      if (draft) saveDraft(detachPublishedLetter(draft, id));
+      // Ref terkini tetap aman bila editor berganti pasangan selama request berjalan.
+      const current = savedRef.current;
+      if (current.ske?.id === id || current.sik?.id === id) {
+        savedRef.current = {
+          ske: current.ske?.id === id ? null : current.ske,
+          sik: current.sik?.id === id ? null : current.sik,
+        };
+        setPublishedIds((ids) => withoutPublishedId(ids, id));
+        setStatus('draft');
+      }
+      showToast('success', 'Dihapus', 'Surat dihapus dari riwayat server');
+    } catch (err) {
+      showToast('error', 'Gagal menghapus surat', err instanceof Error ? err.message : 'Terjadi kesalahan');
+    }
+  }, [confirm, showToast]);
 
   const handleDuplicate = useCallback((pair: LetterPair) => {
     const state = pairToState(pair);
@@ -363,9 +477,17 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
     return (
       <div className="space-y-4">
         {dialog}
+        {lettersError && (
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-600/20 bg-red-600/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+            <span className="min-w-0 flex-1">{lettersError}</span>
+            <Button variant="ghost" type="button" onClick={() => { void loadServerLetters(); }} className="underline underline-offset-2">
+              Coba lagi
+            </Button>
+          </div>
+        )}
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[var(--wf-ink)]">Riwayat dokumen lokal</h2>
+            <h2 className="text-base font-bold text-[var(--wf-ink)]">Riwayat dokumen</h2>
             <p className="text-xs text-[var(--wf-ink-muted)]">Cari, buka, duplikat, atau hapus.</p>
           </div>
           <Button variant="outline" onClick={() => setMode('write')} aria-label="Kembali ke editor">
@@ -375,10 +497,14 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
         </div>
         <LetterHistoryList
           localPairs={pairs}
-          isLoading={false}
+          letters={serverLetters}
+          isLoading={lettersLoading}
           readOnly={readOnly}
           onOpen={handleOpenLetter}
           onOpenPair={handleOpenPair}
+          onShare={(id) => void handleShareServerLetter(id)}
+          onArchive={(id, target) => void handleArchiveLetter(id, target)}
+          onDelete={(id) => void handleDeleteServerLetter(id)}
           onDuplicate={handleDuplicate}
           onDeletePair={(p) => void handleDeletePair(p)}
         />
@@ -404,7 +530,7 @@ export function LetterWorkspace({ events, readOnly }: LetterWorkspaceProps) {
           <Button variant="outline" onClick={() => setShowPicker(true)} aria-label="Isi dari event" disabled={readOnly}>
             Isi dari event
           </Button>
-          <Button variant="outline" onClick={() => { setPairs(loadPairs()); setMode('history'); }} aria-label="Buka riwayat surat">
+          <Button variant="outline" onClick={() => { setPairs(loadPairs()); setMode('history'); void loadServerLetters(); }} aria-label="Buka riwayat surat">
             <History className="mr-1 h-4 w-4" />
             Riwayat
           </Button>

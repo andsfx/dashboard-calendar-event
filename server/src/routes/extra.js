@@ -31,7 +31,7 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 
 import { db } from '../db.js';
 import { toTextArray } from '../lib/pgValues.js';
-import { requireRole, logActivity, STAFF_ROLES, DEMO_ROLE, DEMO_READ_ROLES, maskEmail, maskPiiDeep } from '../auth.js';
+import { requireRole, logActivity, STAFF_ROLES, DEMO_ROLE, DEMO_READ_ROLES, maskEmail, maskName, maskPiiDeep } from '../auth.js';
 import { enforceRateLimit } from '../lib/rateLimit.js';
 import { jakartaToday, notStartedOn } from '../lib/eventWindow.js';
 import {
@@ -785,7 +785,14 @@ router.get('/users', requireRole(['superadmin', DEMO_ROLE]), async (req, res, ne
     );
     // Demo: samarkan email (PII) — struktur tetap terlihat, identitas tidak.
     const isDemo = req.auth?.user?.role === DEMO_ROLE;
-    const users = isDemo ? rows.map(u => ({ ...u, email: maskEmail(u.email) })) : rows;
+    const users = isDemo
+      ? rows.map(u => ({
+        ...u,
+        email: maskEmail(u.email),
+        display_name: maskName(u.display_name),
+        eo_organization: maskName(u.eo_organization),
+      }))
+      : rows;
     return res.json({ success: true, data: { users } });
   } catch (err) {
     return next(err);
@@ -1049,8 +1056,29 @@ router.get('/activity-log', requireRole(DEMO_READ_ROLES), async (req, res, next)
       where.push(`user_id = $${params.length}`);
     }
     if (req.query?.action_type) {
-      params.push(String(req.query.action_type).trim());
-      where.push(`action = $${params.length}`);
+      // Filter kelompok harus sama dengan `actionGroup()` di ActivityLog.tsx:
+      // "update" juga mencakup set_/publish_/link_/apply_/review_/reopen_/restore_,
+      // "delete" mencakup delete_ dan unlink_ — aksi konten ditulis ber-sufiks.
+      const group = String(req.query.action_type).trim();
+      const prefixMap = {
+        create: ['create_', 'batch_create_'],
+        update: ['update_', 'set_', 'publish_', 'link_', 'apply_', 'review_', 'reopen_', 'restore_'],
+        delete: ['delete_', 'unlink_'],
+      };
+      const prefixes = prefixMap[group];
+      if (prefixes) {
+        const clauses = prefixes.map((prefix) => {
+          params.push(`${prefix}%`);
+          return `action LIKE $${params.length}`;
+        });
+        // CRUD pengguna memakai aksi tanpa sufiks: create/update/delete.
+        params.push(group);
+        clauses.push(`action = $${params.length}`);
+        where.push(`(${clauses.join(' OR ')})`);
+      } else {
+        params.push(group);
+        where.push(`action = $${params.length}`);
+      }
     }
     if (req.query?.resource_type) {
       params.push(String(req.query.resource_type).trim());

@@ -215,6 +215,9 @@ export const TENANT_PARTICIPATION_ACTION_SCHEMAS = {
       z.null(),
     ]).optional(),
     voucherFormat: z.enum(TENANT_PARTICIPATION_VOUCHER_FORMATS).optional(),
+  }).refine((v) => v.boothEnd === undefined || v.boothStart === undefined || v.boothEnd === '' || v.boothStart === '' || v.boothEnd >= v.boothStart, {
+    message: 'Tanggal selesai booth tidak boleh sebelum tanggal mulai',
+    path: ['boothEnd'],
   }).refine((v) => Object.keys(v).some((key) => key !== 'action' && key !== 'id'), {
     message: 'Tidak ada perubahan yang dikirim',
     path: ['status'],

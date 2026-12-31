@@ -54,14 +54,6 @@ export function LetterHistoryList({
     return hay.includes(q.toLowerCase());
   });
 
-  if (isLoading) {
-    return (
-      <div className="space-y-3" aria-busy="true" aria-label="Memuat riwayat surat">
-        <div className="h-4 w-24 animate-pulse rounded bg-[var(--wf-board-2)]" />
-      </div>
-    );
-  }
-
   const handleQuery = (v: string) => {
     setQ(v);
     onSearchChange?.(v);
@@ -87,6 +79,12 @@ export function LetterHistoryList({
           aria-label="Cari riwayat"
         />
       </div>
+
+      {isLoading && localPairs.length === 0 && (
+        <div className="space-y-3" aria-busy="true" aria-label="Memuat riwayat surat">
+          <div className="h-4 w-24 animate-pulse rounded bg-[var(--wf-board-2)]" />
+        </div>
+      )}
 
       {localPairs.length > 0 && (
         <ul className="divide-y divide-[var(--wf-rule)] overflow-hidden rounded-xl border border-[var(--wf-rule)]">
@@ -121,6 +119,12 @@ export function LetterHistoryList({
             </li>
           ))}
         </ul>
+      )}
+
+      {isLoading && localPairs.length > 0 && (
+        <div className="space-y-3" aria-busy="true" aria-label="Memuat riwayat surat server">
+          <div className="h-4 w-24 animate-pulse rounded bg-[var(--wf-board-2)]" />
+        </div>
       )}
 
       {letters.length > 0 && (
@@ -170,7 +174,7 @@ export function LetterHistoryList({
         </ul>
       )}
 
-      {localPairs.length === 0 && letters.length === 0 && (
+      {localPairs.length === 0 && letters.length === 0 && !isLoading && (
         <Empty className="border border-[var(--wf-rule)] px-6 py-12">
           <EmptyHeader>
             <EmptyMedia>
