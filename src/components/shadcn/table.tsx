@@ -3,6 +3,7 @@ import { cn } from "cn"
 
 function Table({
   className,
+  containerClassName,
   tableLabel,
   children,
   ...props
@@ -13,19 +14,17 @@ function Table({
    * teks supaya keduanya tidak pernah menyimpang.
    */
   tableLabel: string
+  /** Kelas wrapper gulir, termasuk batas tinggi untuk header sticky. */
+  containerClassName?: string
 }) {
   return (
     <div
       data-slot="table-container"
       /*
-       * `overflow-y-clip` WAJIB berpasangan dengan `overflow-x-auto`: satu sumbu
-       * `auto` memaksa sumbu lain ikut `auto`, sehingga div ini menjadi scrollport
-       * terdekat untuk `sticky` di dalamnya. Karena tingginya = tinggi konten, div
-       * ini tidak pernah menggulir vertikal, dan header tabel `sticky top-0`
-       * (EventTable) ikut tergulir bersama isi pada scroller luar — terukur:
-       * offset header −900px setelah region digulir 900px. Dengan `clip`, div
-       * ini bukan scroll container di sumbu Y, jadi sticky kembali merujuk ke
-       * scroller luar yang memang menggulir. Gulir horizontal tetap di sini.
+       * Header sticky dan tinggi terbatas harus memakai wrapper gulir yang
+       * sama: pasang batas tinggi + `overflow-auto` lewat `containerClassName`.
+       * Dengan overflow X auto, overflow Y clip dihitung menjadi hidden;
+       * wrapper ini tetap menjadi acuan sticky meski tidak menggulir vertikal.
        *
        * `role="region"` + `tabIndex={0}`: wrapper inilah yang menggulir
        * horizontal, dan tanpa keduanya pengguna keyboard tidak punya cara
@@ -36,7 +35,10 @@ function Table({
       role="region"
       aria-label={tableLabel}
       tabIndex={0}
-      className="relative w-full overflow-x-auto overflow-y-clip focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--wf-accent)] focus-visible:outline-none"
+      className={cn(
+        "relative w-full overflow-x-auto overflow-y-clip focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--wf-accent)] focus-visible:outline-none",
+        containerClassName
+      )}
     >
       <table
         data-slot="table"

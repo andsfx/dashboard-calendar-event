@@ -284,21 +284,16 @@ export function EventTable({ events, isAdmin, areas, onEdit, onDelete, onToggleV
         })}
       </div>
 
-      {/* Panel scroll sendiri (dua sumbu) + tinggi terbatas: `<thead>` sticky
-          hanya benar-benar menempel bila kontainer scroll punya tinggi terbatas.
-          Dulu `overflow-x-auto` membuat wrapper jadi scroll-container dua sumbu
-          TANPA tinggi terbatas, sehingga `sticky top-0` jadi no-op (header ikut
-          tergulung) DAN `min-w-[750px]` yang lebih kecil dari kebutuhan konten
-          nyata (~1110px) memotong kolom Aksi tanpa memunculkan scrollbar sama
-          sekali — tombol Ubah/Hapus tak bisa dijangkau. Pola ini (max-h + sticky
-          thead) juga dipakai tabel lain di dashboard.
-          Nama region (`role="region"` + `aria-label`) dan `tabIndex={0}` tidak
-          lagi dipasang di sini: itu sekarang tugas `<Table>` (satu sumber untuk
-          semua tabel). Fokus di wrapper dalam tetap menggulir panel ini secara
-          vertikal karena wrapper dalam tidak bisa menggulir di sumbu Y. */}
-      <div className="hidden max-h-[70vh] overflow-auto md:block">
-        <Table tableLabel="Daftar jadwal event" className="min-w-[58rem]">
-          <TableHeader className="sticky top-0 z-10 bg-[var(--wf-board-2)] [&_tr]:border-b-0">
+      {/* Satu region fokusabel menggulir kedua sumbu. Batas tinggi dipasang
+          pada wrapper Table agar header sticky mengikuti panel yang digulir. */}
+      <div className="hidden md:block">
+        <Table
+          tableLabel="Daftar jadwal event"
+          className="min-w-[58rem]"
+          containerClassName="max-h-[70vh] overflow-auto"
+        >
+          {/* Header harus di atas sel Aksi sticky z-10 pada seluruh baris. */}
+          <TableHeader className="sticky top-0 z-20 bg-[var(--wf-board-2)] [&_tr]:border-b-0">
             <TableRow className="ui-dashboard-muted border-b border-[var(--wf-rule)] hover:bg-transparent">
               <TableHead scope="col" className="h-auto px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[var(--wf-ink-muted)]">Nama event</TableHead>
               <TableHead scope="col" className="h-auto px-4 py-3 text-left">

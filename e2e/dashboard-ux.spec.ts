@@ -26,6 +26,9 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(firstCard).toBeVisible();
         const title = firstCard.locator('.ui-text-strong').first();
         await expect(title).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole('region', { name: 'Daftar jadwal event', exact: true, includeHidden: true })).toBeHidden();
+        await expect(page.getByRole('button', { name: 'Lihat detail Talkshow Brand Lokal', exact: true }).getByText('Mendatang', { exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Lihat detail Workshop Komunitas', exact: true }).getByText('Reguler', { exact: true })).toBeVisible();
         await extras.press('Enter');
         await expect(category).toBeVisible();
         await filters.getByRole('combobox', { name: 'Prioritas' }).click();
@@ -54,6 +57,131 @@ for (const theme of ['light', 'dark'] as const) {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
   }
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const width of [768, 1024, 1280, 1440]) {
+    for (const role of ['superadmin', 'viewer'] as const) {
+      test(`Tabel jadwal: Status terjangkau melalui gulir ${role} ${theme} ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.clock.install({ time: new Date('2026-10-01T05:00:00Z') });
+        await installDashboardMocks(page, role);
+        await seedTheme(page, theme);
+        await page.goto('/dashboard/events');
+        await expect(page.locator('.dashboard-section')).toHaveCSS('opacity', '1');
+        await page.getByRole('tab', { name: 'Tabel', exact: true }).click();
+        const region = page.getByRole('region', { name: 'Daftar jadwal event', exact: true });
+        const table = region.getByRole('table', { name: 'Daftar jadwal event', exact: true });
+        const recurring = table.getByRole('row').filter({ hasText: 'Workshop Komunitas' });
+        await expect(recurring).toBeVisible();
+        await recurring.scrollIntoViewIfNeeded();
+        await region.evaluate(node => { node.scrollLeft = 0; });
+        const overflowing = await region.evaluate(node => node.scrollWidth > node.clientWidth);
+        if (overflowing) {
+          await region.focus();
+          await expect(region).toBeFocused();
+          await region.press('ArrowRight');
+          await expect.poll(() => region.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+          await region.evaluate(node => { node.scrollLeft = 0; });
+          const box = await region.boundingBox();
+          if (!box) throw new Error('Panel tabel tidak terlihat');
+          await page.mouse.move(box.x + 16, box.y + 64);
+          await page.mouse.wheel(250, 0);
+          await expect.poll(() => region.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+        }
+        // Place both badges inside the space left of the pinned action column.
+        await recurring.evaluate(row => {
+          const scroller = row.closest('[data-slot="table-container"]')!;
+          const status = row.children[5]!;
+          const first = status.firstElementChild!.firstElementChild!;
+          const last = status.firstElementChild!.lastElementChild!;
+          const left = first.getBoundingClientRect().left;
+          const right = last.getBoundingClientRect().right;
+          const availableLeft = scroller.getBoundingClientRect().left;
+          const availableRight = row.lastElementChild!.getBoundingClientRect().left;
+          const desiredLeft = availableLeft + (availableRight - availableLeft - (right - left)) / 2;
+          scroller.scrollLeft += left - desiredLeft;
+        });
+        for (const label of ['Mendatang', 'Reguler']) {
+          const badge = recurring.getByText(label, { exact: true });
+          await expect(badge).toBeInViewport({ ratio: 1 });
+          expect(await badge.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            return [0.1, 0.5, 0.9].every(ratio => {
+              const hit = document.elementFromPoint(box.left + box.width * ratio, box.top + box.height / 2);
+              return hit === node || (!!hit && node.contains(hit));
+            });
+          }), `${label} tertutup kolom lain`).toBe(true);
+        }
+        const actions = table.getByRole('columnheader', { name: 'Aksi', exact: true });
+        await expect(actions).toBeInViewport({ ratio: 1 });
+        const actionRight = await actions.evaluate(node => node.getBoundingClientRect().right);
+        const panelRight = await region.evaluate(node => node.getBoundingClientRect().right);
+        expect(Math.abs(actionRight - panelRight)).toBeLessThanOrEqual(1);
+        if (role === 'viewer') {
+          await expect(table.getByRole('button', { name: /Ubah acara|Hapus acara|Sembunyikan dari halaman publik|Tampilkan di halaman publik/ })).toHaveCount(0);
+        } else {
+          await expect(recurring.getByRole('button', { name: 'Ubah acara', exact: true })).toBeInViewport({ ratio: 1 });
+        }
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        await page.screenshot({ path: test.info().outputPath('tabel-status-terjangkau.png'), fullPage: true });
+      });
+    }
+  }
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Tabel jadwal: header tetap terlihat saat daftar panjang digulir ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.clock.install({ time: new Date('2026-10-01T05:00:00Z') });
+    await installDashboardMocks(page, 'superadmin');
+    await seedTheme(page, theme);
+    const events = Array.from({ length: 30 }, (_, index) => ({
+      id: `scroll_${index}`, acara: `Agenda panjang ${index + 1}`,
+      date_str: '2026-10-05', jam: '10:00 - 22:00', lokasi: 'Atrium Utama',
+      eo: 'Komunitas Bekasi', categories: ['Community'], category: 'Community',
+      priority: 'medium', status: 'published', event_model: 'Free',
+    }));
+    await page.route('**/api/v1/admin/listEvents', route => route.fulfill({ json: { success: true, data: events } }));
+    await page.goto('/dashboard/events');
+    await expect(page.locator('.dashboard-section')).toHaveCSS('opacity', '1');
+    await page.getByRole('tab', { name: 'Tabel', exact: true }).click();
+    const region = page.getByRole('region', { name: 'Daftar jadwal event', exact: true });
+    const table = region.getByRole('table', { name: 'Daftar jadwal event', exact: true });
+    await expect(table.getByRole('button', { name: 'Agenda panjang 30', exact: true })).toBeVisible();
+    const position = await region.evaluate(node => {
+      let scroller: Element | null = node;
+      while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
+        scroller = scroller.parentElement;
+      }
+      if (!scroller) throw new Error('Daftar panjang tidak memiliki panel gulir vertikal');
+      const header = node.querySelector('thead')!;
+      const firstEvent = node.querySelector('tbody button')!;
+      const headerBefore = header.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      const firstBefore = firstEvent.getBoundingClientRect().top;
+      scroller.scrollTop = 500;
+      return {
+        scrollTop: scroller.scrollTop,
+        headerBefore,
+        headerAfter: header.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
+        contentMovement: firstBefore - firstEvent.getBoundingClientRect().top,
+      };
+    });
+    await page.screenshot({ path: test.info().outputPath('tabel-header-digulir.png'), fullPage: true });
+    expect(position.scrollTop).toBeGreaterThanOrEqual(400);
+    expect(position.contentMovement).toBeGreaterThanOrEqual(400);
+    expect(Math.abs(position.headerAfter - position.headerBefore)).toBeLessThanOrEqual(1);
+    await expect(table.getByRole('columnheader', { name: 'Status', exact: true })).toBeInViewport();
+    const actions = table.getByRole('columnheader', { name: 'Aksi', exact: true });
+    await expect(actions).toBeInViewport({ ratio: 1 });
+    expect(await actions.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return [0.1, 0.5, 0.9].every(x => [0.2, 0.5, 0.8].every(y => {
+        const hit = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+        return hit === node || (!!hit && node.contains(hit));
+      }));
+    }), 'Header Aksi tertutup isi tabel saat digulir vertikal').toBe(true);
+  });
 }
 
 test('Pusat Komando membedakan jadwal gagal dari kosong', async ({ page }) => {
