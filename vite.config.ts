@@ -3,6 +3,7 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { createLazyChunkPolicy } from "./build/lazyChunks";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,63 +21,10 @@ function publicPageMetadata() {
   };
 }
 
-/**
- * Penjaga build-time: entry TIDAK boleh meng-import statis apa pun selain
- * `vendor`.
- *
- * Insiden 2026-09-23: chunk `pdf` (jspdf, ~398 kB) di-import statis oleh entry,
- * sehingga (a) engine PDF ikut di jalur boot meski semua pemakaiannya dinamis,
- * dan (b) satu aset menjadi titik gagal tunggal — edge CDN menyajikan
- * `index.html` basi (MIME `text/html`) untuk path chunk itu, entry gagal
- * dimuat, dan SELURUH situs berhenti di skeleton. Kegagalan seperti ini tidak
- * terlihat dari tes unit maupun `tsc`; hanya terdeteksi saat halaman dibuka.
- * Karena itu dijaga di sini, saat build.
- */
-function assertLazyEntryChunks() {
-  let outDir = "dist";
-  return {
-    name: "assert-lazy-entry-chunks",
-    apply: "build",
-    configResolved(cfg) {
-      outDir = cfg.build.outDir;
-    },
-    closeBundle() {
-      const assetsDir = path.join(outDir, "assets");
-      if (!fs.existsSync(assetsDir)) return;
-      const htmlPath = path.join(outDir, "index.html");
-      if (!fs.existsSync(htmlPath)) {
-        throw new Error(
-          "[assert-lazy-entry-chunks] dist/index.html tidak ada. Penjaga entry tidak boleh dilewati.",
-        );
-      }
-      const html = fs.readFileSync(htmlPath, "utf8");
-      const entryMatch = html.match(/<script type="module"[^>]*src="\/assets\/(index-[^"]+\.js)"/);
-      const entry = entryMatch?.[1];
-      if (!entry) {
-        throw new Error(
-          "[assert-lazy-entry-chunks] script entry tidak ditemukan di dist/index.html. " +
-          "Penjaga ini harus gagal, bukan diam — kalau tidak, impor statis di luar vendor lolos tanpa terdeteksi.",
-        );
-      }
-      const src = fs.readFileSync(path.join(assetsDir, entry), "utf8");
-      const staticImports = [...src.matchAll(/from"\.\/([A-Za-z0-9_.-]+\.js)"/g)]
-        .map(m => m[1])
-        .filter(name => !name.startsWith("vendor-"));
-      if (staticImports.length > 0) {
-        throw new Error(
-          `[assert-lazy-entry-chunks] entry ${entry} meng-import statis: ${staticImports.join(", ")}.\n` +
-          "Entry hanya boleh memuat chunk `vendor`. Chunk lain harus lewat import() dinamis — " +
-          "kalau tidak, aset itu menjadi titik gagal tunggal dan bisa mematikan seluruh aplikasi " +
-          "saat CDN menyajikan respons basi. Periksa build.rollupOptions.output.manualChunks.",
-        );
-      }
-      console.log(`[assert-lazy-entry-chunks] ok — ${entry} hanya memuat vendor`);
-    },
-  };
-}
+const lazyChunks = createLazyChunkPolicy();
 
 export default defineConfig({
-  plugins: [react(), publicPageMetadata(), assertLazyEntryChunks()],
+  plugins: [react(), publicPageMetadata(), lazyChunks.plugin],
   server: {
     watch: {
       ignored: ['**/.vite-log.txt', '**/.vite-out.txt', '**/.vite-err.txt'],
@@ -107,29 +55,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         experimentalMinChunkSize: 0,
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return;
-          // Engine PDF (jspdf + jspdf-autotable + fflate/fast-png/@babel/runtime)
-          // SENGAJA tidak dipaksa ke chunk sendiri. Dulu ada aturan
-          // `if (id.includes("jspdf")) return "pdf"`, dan itu justru membuat
-          // chunk `pdf` berisi helper preload Vite; akibatnya entry
-          // meng-import chunk `pdf` SECARA STATIS, sehingga seluruh engine
-          // (~398 kB) ikut di jalur boot meski semua pemakaiannya sudah
-          // `import()` dinamis. Lebih buruk lagi: satu aset itu menjadi titik
-          // gagal tunggal — bila edge menyajikan HTML basi untuk path-nya,
-          // entry ikut gagal dimuat dan SELURUH situs berhenti di skeleton.
-          // Dengan dibiarkan, Rollup menempelkan engine ke chunk pengimpor
-          // dinamisnya (buildLetterPdf/buildSchedulePdf/…), dan entry hanya
-          // memuat `vendor`.
-          if (id.includes("jspdf") || id.includes("fflate") || id.includes("fast-png") || id.includes("@babel/runtime") || id.includes("gsap")) return;
-          // Pustaka berat yang HANYA dipakai rute lazy: biarkan Rollup menempelkannya
-          // ke chunk pengimpor dinamis, bukan ke `vendor` yang dimuat saat boot.
-          // Bila salah satu ternyata dibutuhkan entry, penjaga build di atas gagal
-          // dan pustaka itu harus dikembalikan ke vendor.
-          const LAZY_ONLY = ["react-markdown", "remark-gfm", "unist-util-visit", "qr-creator"];
-          if (LAZY_ONLY.some(p => id.includes(`node_modules/${p}`))) return;
-          return "vendor";
-        },
+        onlyExplicitManualChunks: true,
+        manualChunks: lazyChunks.manualChunks,
       },
     },
     minify: 'terser',
@@ -143,7 +70,9 @@ export default defineConfig({
       // mengeluarkan `maxWorkers` dari opsi sebelum meneruskannya ke terser,
       // jadi nilai ini murni pengaturan jumlah worker.
       maxWorkers: 4,
-      ecma: 2022,
+      // Vite 6 embeds an older ECMA union; validate against installed Terser.
+      // @ts-expect-error Terser supports ES2022, unlike Vite 6's bundled type.
+      ecma: 2022 satisfies import('terser').ECMA,
       compress: { pure_new: true, passes: 2, booleans_as_integers: false, keep_fargs: false, drop_debugger: true },
       format: { comments: false, semicolons: false },
     },
