@@ -1,5 +1,6 @@
 import type { EventItem, HolidayItem, EventArea } from '../types';
 import { Link } from 'react-router-dom';
+import { PUBLIC_CTA } from '../components/nav/publicNav';
 import { ArrowRight } from 'lucide-react';
 import { CalendarView } from '../components/views/CalendarView';
 import { EventsErrorState } from './EventsRailSection';
@@ -55,14 +56,14 @@ export function EventsCtaSection() {
               </p>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-[var(--wf-ink)] sm:text-3xl">Mau mengadakan event di Metmal?</h2>
               <p className="mt-2 text-sm leading-7 ui-text-secondary">
-                EO, sekolah, komunitas, kampus, perusahaan, hingga instansi. Daftarkan organisasimu dan tim Marcomm akan menghubungimu.
+                EO, sekolah, komunitas, kampus, perusahaan, hingga instansi. Ajukan konsep acaramu dan tim Marcomm akan menghubungimu.
               </p>
             </div>
             <Link
-              to="/daftar"
+              to={PUBLIC_CTA.to}
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-[var(--wf-accent)] px-7 py-3.5 text-sm font-bold text-[var(--wf-accent-ink)] shadow-lg transition hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
             >
-              Daftarkan organisasi
+              {PUBLIC_CTA.label}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>

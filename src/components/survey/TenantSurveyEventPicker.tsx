@@ -9,6 +9,7 @@ import { Button } from '../shadcn/button';
 import { Input } from '../shadcn/input';
 import { Label } from '../shadcn/label';
 import { Empty, EmptyMedia, EmptyHeader, EmptyTitle } from '../shadcn/empty';
+import { usePageMeta } from '../../utils/pageMeta';
 
 function formatDate(d: string) {
   const date = new Date(d);
@@ -17,6 +18,10 @@ function formatDate(d: string) {
 }
 
 export default function TenantSurveyEventPicker() {
+  usePageMeta({
+    title: 'Pilih event survei tenant - Metropolitan Mall Bekasi',
+    description: 'Pilih event dengan survei tenant aktif di Metropolitan Mall Bekasi untuk mulai mengisi penilaian.',
+  });
   const navigate = useNavigate();
   const [events, setEvents] = useState<PublicTenantSurveyEventInfo[]>([]);
   const [loading, setLoading] = useState(true);

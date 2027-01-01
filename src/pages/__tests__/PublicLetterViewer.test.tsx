@@ -86,6 +86,36 @@ describe('PublicLetterViewer — dokumen SKE vs SIK', () => {
     expect(await screen.findByText('Surat konfirmasi pelaksanaan event')).toBeInTheDocument();
   });
 
+  it('memasang metadata aman dan noindex sejak memuat, lalu mengembalikan robots saat unmount', () => {
+    document.title = 'Halaman sebelumnya';
+    const previousRobots = document.createElement('meta');
+    previousRobots.name = 'robots';
+    previousRobots.content = 'index,follow';
+    document.head.appendChild(previousRobots);
+    get.mockReturnValueOnce(new Promise(() => {}));
+    const { unmount } = renderViewer();
+
+    expect(document.title).toBe('Surat event - Metropolitan Mall Bekasi');
+    expect(document.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Lihat dan unduh surat event Metropolitan Mall Bekasi melalui tautan yang dibagikan.');
+    expect(document.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+    expect(previousRobots).toHaveAttribute('content', 'noindex,nofollow');
+    unmount();
+    expect(document.title).toBe('Halaman sebelumnya');
+    expect(previousRobots).toHaveAttribute('content', 'index,follow');
+    previousRobots.remove();
+  });
+
+  it('metadata surat tidak memuat identitas atau nama acara dokumen', async () => {
+    respondWith(SKE);
+    renderViewer();
+    await screen.findByText('Surat konfirmasi pelaksanaan event');
+    expect(document.title).toBe('Surat event - Metropolitan Mall Bekasi');
+    const metadata = `${document.title} ${document.querySelector('meta[name="description"]')?.getAttribute('content')}`;
+    expect(metadata).not.toContain(SKE.namaEvent);
+    expect(metadata).not.toContain(SKE.penanggungJawab);
+    expect(metadata).not.toContain(SKE.nomorTelepon);
+  });
+
   it('docType sik mengganti judul jadi Surat Izin Kerja', async () => {
     respondWith({ ...SIK });
     renderViewer();

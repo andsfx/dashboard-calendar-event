@@ -20,6 +20,7 @@ import {
 import { getDeviceFingerprint } from '../../utils/fingerprint';
 import { validateTenantSurvey } from '../../utils/validation';
 import { SURVEY_OPTIONS } from '../../constants/survey-options';
+import { usePageMeta } from '../../utils/pageMeta';
 import {
   TenantSearchSelect,
   RadioGroup,
@@ -57,6 +58,10 @@ function PageShell({ children }: { children: ReactNode }) {
 }
 
 export default function TenantSurveyPublicPage() {
+  usePageMeta({
+    title: 'Survei tenant - Metropolitan Mall Bekasi',
+    description: 'Isi penilaian perubahan kunjungan dan penjualan tenant setelah event di Metropolitan Mall Bekasi.',
+  });
   const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
 

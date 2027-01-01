@@ -140,7 +140,8 @@ export function ExhibitionsLandingPage({ isDark, onToggleDark }: Props) {
 
         {!isLoading && loadError && (
           <Card className="public-card gap-0 p-6 ring-0 sm:p-8">
-            <h1 className="text-sm text-[var(--wf-danger)]"><span role="alert">{loadError}</span></h1>
+            <h1 className="public-title mb-4 max-w-4xl">Ruang Pameran &amp; Kolaborasi di Metmal</h1>
+            <p role="alert" className="text-sm text-[var(--wf-danger)]">{loadError}</p>
             <Button type="button" variant="ghost" onClick={() => setRetryCount(c => c + 1)} className={`mt-4 self-start ${ctaClass}`}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> Coba lagi
             </Button>

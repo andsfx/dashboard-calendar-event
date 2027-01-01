@@ -17,6 +17,7 @@ import { Input } from '../shadcn/input';
 import { Label } from '../shadcn/label';
 import { Textarea } from '../shadcn/textarea';
 import { Card } from '../shadcn/card';
+import { usePageMeta } from '../../utils/pageMeta';
 
 /* ─── Mall rating aspects ──────────────────────────────────────── */
 const MALL_ASPECTS = [
@@ -47,6 +48,10 @@ interface EventInfo {
 }
 
 export default function SurveyPage() {
+  usePageMeta({
+    title: 'Survei kepuasan event - Metropolitan Mall Bekasi',
+    description: 'Bagikan penilaian kamu tentang acara, fasilitas, dan pelayanan di Metropolitan Mall Bekasi.',
+  });
   const { eventId } = useParams<{ eventId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();

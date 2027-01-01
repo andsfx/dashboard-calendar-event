@@ -38,5 +38,8 @@ describe('kegagalan fetch jadwal di landing', () => {
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByText('Jadwal baru sedang disiapkan')).toBeInTheDocument();
+    const invitations = screen.getAllByRole('link', { name: 'Ajukan event' });
+    expect(invitations).toHaveLength(1);
+    for (const invitation of invitations) expect(invitation).toHaveAttribute('href', '#register');
   });
 });

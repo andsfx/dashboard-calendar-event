@@ -6,6 +6,19 @@ import { defineConfig } from "vite";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const publicMetadata = JSON.parse(fs.readFileSync(path.join(__dirname, 'src/constants/publicMetadata.json'), 'utf8'));
+
+function publicPageMetadata() {
+  const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return {
+    name: 'public-page-metadata',
+    transformIndexHtml(html: string) {
+      return html
+        .replaceAll('__PUBLIC_TITLE__', escapeHtml(publicMetadata.title))
+        .replaceAll('__PUBLIC_DESCRIPTION__', escapeHtml(publicMetadata.description));
+    },
+  };
+}
 
 /**
  * Penjaga build-time: entry TIDAK boleh meng-import statis apa pun selain
@@ -63,7 +76,7 @@ function assertLazyEntryChunks() {
 }
 
 export default defineConfig({
-  plugins: [react(), assertLazyEntryChunks()],
+  plugins: [react(), publicPageMetadata(), assertLazyEntryChunks()],
   server: {
     watch: {
       ignored: ['**/.vite-log.txt', '**/.vite-out.txt', '**/.vite-err.txt'],

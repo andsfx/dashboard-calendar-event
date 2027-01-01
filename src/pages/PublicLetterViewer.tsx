@@ -10,6 +10,7 @@ import { downloadSikPdf } from '../utils/sikPdfExport';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
 import { Button } from '../components/shadcn/button';
 import { toSafeHttpUrl } from '../utils/safeUrl';
+import { usePageMeta } from '../utils/pageMeta';
 
 interface Props {
   isDark: boolean;
@@ -22,6 +23,11 @@ interface Props {
  * Shows the PDF inline with a download button.
  */
 export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
+  usePageMeta({
+    title: 'Surat event - Metropolitan Mall Bekasi',
+    description: 'Lihat dan unduh surat event Metropolitan Mall Bekasi melalui tautan yang dibagikan.',
+    robots: 'noindex,nofollow',
+  });
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [letter, setLetter] = useState<GeneratedLetter | null>(null);
@@ -151,7 +157,7 @@ export function PublicLetterViewer({ isDark, onToggleDark }: Props) {
             type="button"
             variant="ghost"
             onClick={handleDownload}
-            className="ui-focus-ring inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-black/8! px-3 py-2 text-[13px] md:text-[13px] font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]! h-auto rounded-full! leading-normal active:translate-y-0! hover:text-[var(--wf-ink-muted)]!"
+            className="ui-focus-ring inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full! border border-[var(--wf-rule)]! px-3 py-2 text-[13px] font-semibold text-[var(--wf-ink-muted)] transition hover:bg-[var(--wf-board-2)]! h-auto leading-normal active:translate-y-0! hover:text-[var(--wf-ink-muted)]!"
           >
             <Download size={16} aria-hidden />
             Unduh PDF

@@ -1,5 +1,6 @@
 import type { EventItem } from '../types';
 import { Link } from 'react-router-dom';
+import { PUBLIC_CTA } from '../components/nav/publicNav';
 import { CalendarDays, CalendarPlus, Download } from 'lucide-react';
 import { Button } from '../components/shadcn/button';
 import { RevealSection } from '../components/community/CommunityRevealPrimitives';
@@ -79,10 +80,10 @@ export function EventsHeroSupport({
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {afterList ? (
           <Link
-            to="/daftar"
+            to={PUBLIC_CTA.to}
             className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--wf-cta)] px-5 py-2.5 text-[13px] font-semibold text-[var(--wf-accent-ink)] shadow-[var(--shadow-card-soft)] transition hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
           >
-            Daftar ikut acara
+            {PUBLIC_CTA.label}
           </Link>
         ) : (
           <a
@@ -101,10 +102,10 @@ export function EventsHeroSupport({
         </a>
         {!afterList && (
           <Link
-            to="/daftar"
+            to={PUBLIC_CTA.to}
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--wf-rule)] bg-[var(--wf-board)] px-5 py-2.5 text-[13px] font-semibold text-[var(--wf-ink)] transition hover:bg-[var(--wf-board-2)] ui-focus-ring"
           >
-            Daftar ikut acara
+            {PUBLIC_CTA.label}
           </Link>
         )}
       </div>

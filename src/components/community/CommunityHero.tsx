@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { PUBLIC_CTA } from '../nav/publicNav';
 import { ArrowRight, CalendarDays, CheckCircle2, Music, Users } from 'lucide-react';
 import heroFallbackImage from '../../assets/landing/hero-fallback.webp';
 import heroFallbackImageSm from '../../assets/landing/hero-fallback-800.webp';
@@ -17,7 +18,7 @@ import { Button } from '../shadcn/button';
 const focusRing = 'ui-focus-ring';
 
 const HIGHLIGHTS: Array<{ icon: typeof CheckCircle2; label: string }> = [
-  { icon: CheckCircle2, label: 'Pilihan area & venue tanpa biaya sewa' },
+  { icon: CheckCircle2, label: 'Pilihan area & venue tanpa biaya sewa (sesuai review)' },
   { icon: Music, label: 'Sound system hingga 10.000 watt' },
   { icon: Users, label: 'Terbuka untuk semua komunitas & instansi' },
 ];
@@ -86,10 +87,10 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
               )}
             </p>
             <h1 className="community-hero-in mt-5 text-balance text-[clamp(2.5rem,4.8vw,3.75rem)] font-extrabold leading-[1.05] tracking-tight text-[var(--wf-ink)]">
-              Bikin acaramu di <strong className="text-[var(--wf-accent)]">venue &amp; area gratis</strong> Metmal Bekasi
+              Bikin acaramu di <strong className="text-[var(--wf-accent)]">venue &amp; area</strong> Metmal Bekasi
             </h1>
             <p className="community-hero-in mt-5 max-w-xl text-lg leading-8 text-[var(--wf-ink-muted)]">
-              Pilih area indoor atau outdoor di Metropolitan Mall Bekasi, lengkap dengan dukungan promosi tanpa biaya sewa. Kirim konsepmu dulu untuk kami review dan sesuaikan jadwalnya.
+              Pilih area indoor atau outdoor di Metropolitan Mall Bekasi. Dukungan venue dan promosi tanpa biaya sewa tersedia sesuai review tim dan ketersediaan jadwal.
             </p>
             <ul aria-label="Ringkasan fasilitas event" className="community-hero-in mt-6 grid gap-2.5 text-sm leading-6 text-[var(--wf-ink-muted)]">
               {HIGHLIGHTS.map(({ icon: Icon, label }) => (
@@ -101,8 +102,8 @@ export function CommunityHero({ heroImageUrl, stats, events = [], isLoading = fa
             </ul>
             <div className="community-hero-in mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
               <Button asChild className={`group h-auto! min-h-11 rounded-full bg-[var(--wf-accent)]! px-7 py-3.5 text-base font-bold text-[var(--wf-accent-ink)]! transition hover:bg-[var(--wf-accent-hover)]! active:scale-[0.98] active:translate-y-0! motion-reduce:active:scale-100 ${focusRing}`}>
-                <Link to="/daftar">
-                Ajukan acaramu
+                <Link to={PUBLIC_CTA.to}>
+                {PUBLIC_CTA.label}
                 <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
                 </Link>
               </Button>

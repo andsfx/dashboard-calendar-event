@@ -14,7 +14,7 @@
     // `node` dibutuhkan helper tes yang menyentuh zlib/Buffer (src/test/pdfText.ts).
     "types": ["node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src"],
+  "include": ["src", "src/**/*.json"],
   // WAJIB: `exclude` diwarisi dari tsconfig.json (yang justru membuang file
   // tes), dan anak hanya menimpa kunci yang ia tulis sendiri. Tanpa baris ini
   // perintah ini hanya memeriksa helper non-test, bukan satu pun file tes.

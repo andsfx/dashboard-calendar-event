@@ -20,8 +20,9 @@ import { CommunityGallery } from '../components/community/CommunityGallery';
 import { CommunityNews } from '../components/community/CommunityNews';
 import { CommunityContact } from '../components/community/CommunityContact';
 import { usePageMeta } from '../utils/pageMeta';
+import publicMetadata from '../constants/publicMetadata.json';
 import { PublicSiteHeader } from '../components/nav/PublicSiteHeader';
-import { COMMUNITY_SECTION_LINKS } from '../components/nav/publicNav';
+import { COMMUNITY_SECTION_LINKS, PUBLIC_CTA } from '../components/nav/publicNav';
 import { MARCOMM_WHATSAPP, OFFICE_PHONE } from '../constants/sop';
 import { Button } from '../components/shadcn/button';
 import type { CommunityStats } from '../components/community/communityStats';
@@ -47,10 +48,7 @@ interface CommunityLandingProps {
 }
 
 export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, events = [], onEventDetail, heroImageUrl, albums = [], areas = [], isLoading = false, error = null, onRetry, stats }: CommunityLandingProps) {
-  usePageMeta({
-    title: 'Venue Event Gratis & Jadwal Acara - Metropolitan Mall Bekasi',
-    description: 'Bikin acaramu di venue dan area gratis Metropolitan Mall Bekasi. Cek jadwal event terbaru dan ajukan konsep acaramu di sini.',
-  });
+  usePageMeta(publicMetadata);
   const [cachedIgPosts, setCachedIgPosts] = useState<PromotionPost[]>([]);
   const [isLoadingIgPosts, setIsLoadingIgPosts] = useState(true);
   const [hasIgError, setHasIgError] = useState(false);
@@ -149,7 +147,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
               <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
                 <Button asChild className="h-auto! min-h-11 whitespace-normal rounded-[var(--radius-control)] bg-white! px-5 py-3 text-sm font-bold text-[var(--surface-deep)]! hover:bg-white/90! ui-focus-ring">
                   <Link to="#register">
-                    Ajukan acaramu
+                    {PUBLIC_CTA.label}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </Button>
@@ -164,10 +162,10 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
         {showMobileCta && (
           <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--wf-rule)] bg-[var(--wf-board)]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-lg sm:hidden">
             <Link
-              to="/daftar"
+              to={PUBLIC_CTA.to}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--wf-accent)] px-6 py-3 text-sm font-bold whitespace-nowrap text-[var(--wf-accent-ink)] shadow-lg hover:bg-[var(--wf-accent-hover)]"
             >
-              Ajukan event
+              {PUBLIC_CTA.label}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -190,7 +188,7 @@ export function CommunityLandingPage({ isDark, onToggleDark, instagramPosts, eve
             {COMMUNITY_SECTION_LINKS.map(link => (
               <a key={link.href} href={link.href} className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold hover:underline ui-focus-ring">{link.label}</a>
             ))}
-            <Link to="/daftar" className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-white hover:underline ui-focus-ring">Ajukan event</Link>
+            <Link to={PUBLIC_CTA.to} className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-white hover:underline ui-focus-ring">{PUBLIC_CTA.label}</Link>
           </nav>
         </div>
       </footer>

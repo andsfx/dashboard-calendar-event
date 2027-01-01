@@ -6,15 +6,16 @@ import { CommunityHero } from '../CommunityHero'
 import type { EventItem } from '../../../types'
 
 describe('CommunityHero', () => {
-  it('renders main heading with the highlighted "tanpa biaya sewa"', () => {
+  it('menyorot venue dan area tanpa menjanjikan gratis di judul', () => {
     render(
       <MemoryRouter>
         <CommunityHero />
       </MemoryRouter>,
     )
     const heading = screen.getByRole('heading', { level: 1 })
-    expect(heading).toHaveTextContent('Bikin acaramu di venue & area gratis Metmal Bekasi')
-    const highlight = screen.getByText('venue & area gratis')
+    expect(heading).toHaveTextContent('Bikin acaramu di venue & area Metmal Bekasi')
+    expect(heading).not.toHaveTextContent(/gratis/i)
+    const highlight = screen.getByText('venue & area')
     // Hero prototipe duduk di atas warm paper, bukan gradien gelap; aksen
     // memakai token `--wf-accent` (5,54:1 di atas page), bukan tosca-300.
     expect(highlight.className).toContain('--wf-accent')
@@ -26,7 +27,7 @@ describe('CommunityHero', () => {
         <CommunityHero />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Ajukan acaramu')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ajukan event' })).toHaveAttribute('href', '/daftar')
     expect(screen.getByText('Intip Jadwal Event')).toBeInTheDocument()
   })
 
@@ -36,7 +37,8 @@ describe('CommunityHero', () => {
         <CommunityHero />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Pilihan area & venue tanpa biaya sewa')).toBeInTheDocument()
+    expect(screen.getByText('Pilihan area & venue tanpa biaya sewa (sesuai review)')).toBeInTheDocument()
+    expect(screen.getByText(/Dukungan venue dan promosi tanpa biaya sewa tersedia sesuai review tim dan ketersediaan jadwal/)).toBeInTheDocument()
     expect(screen.getByText('Sound system hingga 10.000 watt')).toBeInTheDocument()
   })
 

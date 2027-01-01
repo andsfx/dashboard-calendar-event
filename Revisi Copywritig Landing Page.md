@@ -1,4 +1,6 @@
-Naskah final versi 2 ini sudah diselaraskan dengan struktur DOM HTML produksi, dikelompokkan per file komponen, dibatasi maksimal 14 kata per kalimat di area publik, serta menyeragamkan register percakapan baku di seluruh halaman.
+> **Arsip naskah v2.** Dokumen ini dipertahankan sebagai riwayat. Naskah landing v4 diterapkan melalui commit `c353fc6` pada 2 Desember 2026 dan menjadi acuan yang lebih baru. Keputusan aktif ada di `DESIGN.md` bagian Conversion Flow dan Public copy source: CTA pengajuan memakai `PUBLIC_CTA` (`Ajukan event` → `/daftar`), heading mengikuti v4, dan klaim tanpa biaya sewa harus menyebut syarat review tim serta ketersediaan jadwal. Jangan menerapkan ulang string v2 di bawah sebagai naskah produksi.
+
+Naskah final versi 2 ini sudah diselaraskan dengan struktur DOM HTML produksi saat penyusunannya, dikelompokkan per file komponen, dibatasi maksimal 14 kata per kalimat di area publik, serta menyeragamkan register percakapan baku di seluruh halaman.
 
 ## **1. Meta tag dan pratinjau tautan (index.html \& pageMeta)**
 

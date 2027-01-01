@@ -1,6 +1,7 @@
 import { useState, useEffect, CSSProperties } from 'react';
 import { Clock, MapPin, CalendarDays, ArrowRight, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PUBLIC_CTA } from '../nav/publicNav';
 import { EventItem, PhotoAlbum } from '../../types';
 import { CATEGORY_COLORS, FALLBACK_CATEGORY_COLOR, STATUS_LABEL } from '../../utils/eventUtils';
 import { parseStartTime, parseTimeRange } from '../../utils/eventDateTime';
@@ -24,7 +25,7 @@ function EmptyEvents() {
         className="h-auto min-h-11 gap-2 rounded-full bg-[var(--wf-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--wf-accent-ink)] transition-colors hover:bg-[var(--wf-accent-hover)] ui-focus-ring"
       >
         <a href="#register">
-          Ajukan acaramu <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {PUBLIC_CTA.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </a>
       </Button>
     </Empty>
@@ -425,7 +426,7 @@ export function CommunityUpcomingEvents({ events, albums, onDetail, isLoading = 
           <p className="text-center text-sm leading-6 text-[var(--wf-ink-muted)]">
             Punya konsep serupa atau beda sama sekali?{' '}
             <a href="#register" className="font-semibold text-[var(--wf-accent)] hover:underline ui-focus-ring">
-              Ajukan acaramu untuk jadwal berikutnya
+              {PUBLIC_CTA.label}
             </a>
           </p>
         </div>

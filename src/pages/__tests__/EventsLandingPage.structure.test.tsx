@@ -86,6 +86,14 @@ function otherAreaGroups(): HTMLElement[] {
 }
 
 describe('EventsLandingPage — struktur kartu agenda', () => {
+  it('membedakan pengajuan event dari pendaftaran peserta', () => {
+    const { container } = renderPage();
+    const proposalLinks = Array.from(container.querySelectorAll('a[href="/daftar"]'));
+    expect(proposalLinks.length).toBeGreaterThanOrEqual(3);
+    for (const link of proposalLinks) expect(link).toHaveTextContent(/^Ajukan event$/);
+    expect(within(container).queryByRole('link', { name: 'Daftar ikut acara' })).not.toBeInTheDocument();
+  });
+
   it('setiap kartu punya tepat satu tombol dan tidak ada heading di dalam tombol', () => {
     const { container } = renderPage();
     const cards = Array.from(container.querySelectorAll('#featured [data-reveal-item]'));

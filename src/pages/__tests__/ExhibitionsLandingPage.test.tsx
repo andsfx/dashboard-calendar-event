@@ -72,6 +72,21 @@ const SLOT = {
 };
 
 describe('ExhibitionsLandingPage (Kolaborasi)', () => {
+  it('mempertahankan judul halaman saat program gagal dimuat dan mengumumkan galat sebagai paragraf', async () => {
+    mockFetchRoutes({ '/api/v1/exhibitions': { status: 503, body: { success: false, error: 'Server sibuk' } } });
+    render(
+      <MemoryRouter initialEntries={['/kolaborasi']}>
+        <Routes><Route path="/kolaborasi" element={<ExhibitionsLandingPage isDark={false} onToggleDark={() => undefined} />} /></Routes>
+      </MemoryRouter>,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert.tagName).toBe('P');
+    expect(alert).toHaveTextContent('Gagal memuat program kolaborasi');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ruang Pameran & Kolaborasi di Metmal');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Coba lagi/ })).toBeInTheDocument();
+  });
+
   it('menampilkan daftar program dengan tautan detail baru', async () => {
     mockFetchRoutes({ '/api/v1/exhibitions': { body: { success: true, data: [PROGRAM] } } });
     render(

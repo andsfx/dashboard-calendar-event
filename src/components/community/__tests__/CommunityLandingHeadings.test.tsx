@@ -97,6 +97,18 @@ function firstJump(levels: number[]): { index: number; from: number; to: number 
 }
 
 describe('navigasi beranda komunitas', () => {
+  it('memakai satu label pengajuan di tautan rute dan ajakan formulir lokal', () => {
+    const { container } = renderLanding(EVENTS, ALBUMS);
+    const routeCtas = Array.from(container.querySelectorAll('a[href="/daftar"]'));
+    expect(routeCtas.length).toBeGreaterThanOrEqual(3);
+    for (const cta of routeCtas) expect(cta).toHaveTextContent(/^Ajukan event$/);
+
+    const localCtas = Array.from(container.querySelectorAll('a[href$="#register"]'))
+      .filter(link => link.textContent?.trim() === 'Ajukan event');
+    expect(localCtas.length).toBeGreaterThanOrEqual(2);
+    expect(within(container).queryByRole('link', { name: 'Ajukan acaramu' })).not.toBeInTheDocument();
+  });
+
   it('menelusuri halaman utama lalu membuka dan menutup pintasan dengan keyboard', async () => {
     const user = userEvent.setup();
     const { container } = renderLanding(EVENTS, ALBUMS);
@@ -143,7 +155,7 @@ describe('urutan heading beranda komunitas (M3)', () => {
     const { container } = renderLanding(EVENTS, ALBUMS);
     const h1s = container.querySelectorAll('h1');
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent('Bikin acaramu di venue & area gratis Metmal Bekasi');
+    expect(h1s[0]).toHaveTextContent('Bikin acaramu di venue & area Metmal Bekasi');
   });
 
   it('heading pertama setelah h1 adalah h2 (dulu h3 dari kartu event)', () => {

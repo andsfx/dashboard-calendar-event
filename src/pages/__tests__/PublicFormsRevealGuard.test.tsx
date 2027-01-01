@@ -35,10 +35,13 @@ function mockFetchRoutes(routes: Record<string, { status?: number; body: unknown
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('form publik tidak berada di dalam subtree reveal', () => {
   it('SponsorLandingPage: form minat dukungan di luar .reveal-stage', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-30T05:00:00Z'));
     mockFetchRoutes({
       '/api/v1/sponsor/events': {
         body: {
