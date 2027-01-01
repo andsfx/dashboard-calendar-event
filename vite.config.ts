@@ -126,7 +126,7 @@ export default defineConfig({
           // ke chunk pengimpor dinamis, bukan ke `vendor` yang dimuat saat boot.
           // Bila salah satu ternyata dibutuhkan entry, penjaga build di atas gagal
           // dan pustaka itu harus dikembalikan ke vendor.
-          const LAZY_ONLY = ["recharts", "shiki", "react-markdown", "remark-gfm", "unist-util-visit", "react-day-picker", "react-resizable-panels", "embla-carousel", "input-otp", "cmdk", "qr-creator"];
+          const LAZY_ONLY = ["react-markdown", "remark-gfm", "unist-util-visit", "qr-creator"];
           if (LAZY_ONLY.some(p => id.includes(`node_modules/${p}`))) return;
           return "vendor";
         },

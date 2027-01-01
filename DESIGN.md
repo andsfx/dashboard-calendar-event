@@ -405,7 +405,7 @@ Before shipping admin / product changes:
 
 ## shadcn/ui on the Dashboard
 
-Dashboard UI dibangun di atas primitif **shadcn/ui** dengan ikon **lucide-react**. Komponen hidup di `src/components/shadcn/` (alias `@/components/shadcn`), dan **FULL registry** sudah di-install via `npx shadcn@latest add --all` dengan `components.json` (style `radix-nova`, Tailwind v4 CSS vars, `iconLibrary: lucide`). **Jangan mencampur** dengan barrel primitif milik proyek `src/components/ui` (`StatCard`, `StatusBadge`, `FilterBar`, dll.) — itu aset domain lama, bukan primitif.
+Dashboard UI dibangun di atas primitif **shadcn/ui** dengan ikon **lucide-react**. Komponen yang dipakai aplikasi hidup di `src/components/shadcn/` (alias `@/components/shadcn`); tambahkan sesuai kebutuhan via `npx shadcn@latest add <name>` dengan `components.json` (style `radix-luma`, Tailwind v4 CSS vars, `iconLibrary: lucide`). Paket `shadcn` tetap memasok `shadcn/tailwind.css`. **Jangan mencampur** dengan barrel primitif milik proyek `src/components/ui` (`StatCard`, `StatusBadge`, `FilterBar`, dll.) — itu aset domain lama, bukan primitif.
 
 ### Skema warna asli tetap dipakai
 
