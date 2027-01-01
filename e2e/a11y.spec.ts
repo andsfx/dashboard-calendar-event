@@ -114,12 +114,12 @@ test.describe('axe-core a11y gate — community public routes', () => {
       // Also persist to a stable path: Playwright prunes attachments for passing
       // tests, so the attached copy is not reproducible evidence. This file is
       // written whether the run passes or fails (reports/ is gitignored).
-      writeAxeReport(route.path, report);
+      const reportPath = writeAxeReport(route.path, report, testInfo.project.name);
 
       // Diagnostics only on the failure path — no console noise when green.
       // When red, also surface the incomplete count so a human sees the gap.
       const diagnostics = failures.length > 0
-        ? `${failures.join('\n')}\n\n  Note: ${incompleteTotal} axe node(s) were reported as \`incomplete\` (not evaluated) across ${VIEWPORTS.length} viewport(s); see axe-report.json. "0 violations" ≠ "0 unresolved".`
+        ? `${failures.join('\n')}\n\n  Note: ${incompleteTotal} axe node(s) were reported as \`incomplete\` (not evaluated) across ${VIEWPORTS.length} viewport(s); see ${reportPath}. "0 violations" ≠ "0 unresolved".`
         : '';
       expect(diagnostics, `\n${diagnostics}\n`).toBe('');
     });
@@ -256,7 +256,7 @@ test.describe('audit claims — direct measurement', () => {
     }
 
     await attachReport(testInfo, report, 'incomplete-census.json');
-    writeReportFile('incomplete-census.json', report);
+    const reportPath = writeReportFile('incomplete-census.json', report, testInfo.project.name);
 
     const sorted = [...distinct.values()].sort((a, b) => a.ratio - b.ratio);
     const censusLines = sorted.map(
@@ -268,15 +268,15 @@ test.describe('audit claims — direct measurement', () => {
     // The census must have actually measured something, or "0 failures" is a lie.
     expect(
       sorted.length,
-      'no axe incomplete node was measured — the census never ran (0 nodes)',
+      `no axe incomplete node was measured — the census never ran (0 nodes)\n${reportPath}`,
     ).toBeGreaterThan(0);
     expect(
       unmeasured,
-      `axe incomplete node(s) could not be measured (off-screen or selector drift):\n  ${unmeasured.join('\n  ')}`,
+      `axe incomplete node(s) could not be measured (off-screen or selector drift):\n  ${unmeasured.join('\n  ')}\n${reportPath}`,
     ).toEqual([]);
 
     const summary = `\nIncomplete-node census (distinct nodes, worst first; ${totalRows} route×viewport×node rows):\n`
-      + `  ${censusLines.join('\n  ')}\n`;
+      + `  ${censusLines.join('\n  ')}\n${reportPath}\n`;
 
     expect(failures.length > 0 ? `${failures.join('\n')}\n` : '', summary).toBe('');
   });
@@ -459,9 +459,9 @@ test.describe('interactive state — photo lightbox', () => {
         violations: summaries,
       };
       await attachReport(testInfo, report, 'lightbox-report.json');
-      writeReportFile(`lightbox-${width}.json`, report);
+      const reportPath = writeReportFile(`lightbox-${width}.json`, report, testInfo.project.name);
 
-      expect(summaries.length > 0 ? formatViolations(summaries) : '', '').toBe('');
+      expect(summaries.length > 0 ? formatViolations(summaries) : '', reportPath).toBe('');
     });
   }
 });
@@ -666,10 +666,10 @@ test.describe('event detail page — /events/:id + EventPhotoGallery lightbox', 
     }
 
     await attachReport(testInfo, report, 'event-detail-report.json');
-    writeAxeReport(`/events/${EVENT_ID}`, report);
+    const reportPath = writeAxeReport(`/events/${EVENT_ID}`, report, testInfo.project.name);
 
     const diagnostics = failures.length > 0
-      ? `${failures.join('\n')}\n\n  Note: ${incompleteTotal} axe node(s) were reported as \`incomplete\` (not evaluated) across ${VIEWPORTS.length} viewport(s); see axe-report-events-evt-a11y-past.json. "0 violations" ≠ "0 unresolved".`
+      ? `${failures.join('\n')}\n\n  Note: ${incompleteTotal} axe node(s) were reported as \`incomplete\` (not evaluated) across ${VIEWPORTS.length} viewport(s); see ${reportPath}. "0 violations" ≠ "0 unresolved".`
       : '';
     expect(diagnostics, `\n${diagnostics}\n`).toBe('');
   });

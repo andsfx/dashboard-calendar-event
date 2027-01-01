@@ -822,8 +822,8 @@ export function routeSlug(routePath: string): string {
 }
 
 /** Write a named JSON report into reports/a11y/ (creates the dir if needed). */
-export function writeReportFile(fileName: string, report: unknown): string {
-  const dir = resolve(A11Y_REPORT_DIR);
+export function writeReportFile(fileName: string, report: unknown, projectName: string): string {
+  const dir = resolve(A11Y_REPORT_DIR, projectName);
   mkdirSync(dir, { recursive: true });
   const path = resolve(dir, fileName);
   writeFileSync(path, JSON.stringify(report, null, 2));
@@ -831,8 +831,8 @@ export function writeReportFile(fileName: string, report: unknown): string {
 }
 
 /** Write a route's axe report to `reports/a11y/axe-report-<slug>.json`. */
-export function writeAxeReport(routePath: string, report: unknown): string {
-  return writeReportFile(`axe-report-${routeSlug(routePath)}.json`, report);
+export function writeAxeReport(routePath: string, report: unknown, projectName: string): string {
+  return writeReportFile(`axe-report-${routeSlug(routePath)}.json`, report, projectName);
 }
 
 export interface NodeSummary {
