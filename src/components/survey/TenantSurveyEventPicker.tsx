@@ -27,17 +27,17 @@ export default function TenantSurveyEventPicker() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError('');
     (async () => {
       try {
         const data = await fetchPublicTenantSurveyEvents();
         if (!cancelled) {
           setEvents(data);
-          if (data.length === 0) {
-            setError('Survei tenant belum dibuka admin, atau semua survei sudah ditutup. Coba lagi nanti.');
-          }
         }
       } catch {
         if (!cancelled) setError('Gagal memuat data event');
@@ -46,7 +46,7 @@ export default function TenantSurveyEventPicker() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return events;
@@ -62,6 +62,7 @@ export default function TenantSurveyEventPicker() {
   if (loading) {
     return (
       <div className="space-y-4">
+        <p role="status" className="sr-only">Memuat event survei tenant…</p>
         {[1, 2, 3].map(i => (
           <div key={i} className="public-card flex items-center gap-4 p-5 sm:p-6">
             <div className="hidden h-12 w-1 shrink-0 animate-pulse rounded-full bg-[var(--wf-rule)] sm:block" />
@@ -79,9 +80,9 @@ export default function TenantSurveyEventPicker() {
     );
   }
 
-  // Error + no data
-  if (error && events.length === 0) {
-    const isEmptyList = /belum dibuka|sudah ditutup|belum ada event/i.test(error);
+  // Empty data and request failures have different recovery paths.
+  if (events.length === 0) {
+    const isEmptyList = !error;
     // Informasi (belum tersedia) memakai amber; kegagalan muat memakai rose —
     // DESIGN.md: error = rose/red, amber hanya untuk warning.
     const tone = isEmptyList
@@ -90,12 +91,19 @@ export default function TenantSurveyEventPicker() {
     return (
       <div className={`flex flex-col items-center justify-center rounded-3xl border px-6 py-16 text-center ${tone.box}`}>
         <div className={`mb-4 flex h-16 w-16 items-center justify-center rounded-full ${tone.tile}`}>
-          <AlertTriangle className={`h-8 w-8 ${tone.icon}`} />
+          <AlertTriangle className={`h-8 w-8 ${tone.icon}`} aria-hidden="true" />
         </div>
         <h2 className="text-lg font-bold text-[var(--wf-ink)]">
           {isEmptyList ? 'Survei belum tersedia' : 'Gagal memuat'}
         </h2>
-        <p className="mt-2 max-w-sm text-sm text-[var(--wf-ink-muted)]">{error}</p>
+        <p role={isEmptyList ? 'status' : 'alert'} className="mt-2 max-w-sm text-sm text-[var(--wf-ink-muted)]">
+          {isEmptyList ? 'Survei tenant belum dibuka admin, atau semua survei sudah ditutup. Coba lagi nanti.' : error}
+        </p>
+        {!isEmptyList && (
+          <Button type="button" variant="outline" onClick={() => setReloadKey(key => key + 1)} className="mt-5">
+            Coba lagi
+          </Button>
+        )}
         {isEmptyList && (
           <p className="mt-3 max-w-sm text-xs text-[var(--wf-ink-muted)]">
             Hanya event dengan survei aktif yang tampil di sini. Hubungi admin mall jika kamu menerima tautan atau kode QR tapi event tidak muncul.

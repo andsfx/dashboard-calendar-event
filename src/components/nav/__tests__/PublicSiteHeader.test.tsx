@@ -205,6 +205,73 @@ describe('PublicSiteHeader', () => {
     );
   });
 
+  it.each([
+    {
+      name: 'dua pintasan langsung',
+      sectionLinks: [
+        { label: 'Kalender', href: '#calendar' },
+        { label: 'Sorotan', href: '#featured' },
+      ],
+      sectionControls: ['Kalender', 'Sorotan'],
+    },
+    {
+      name: 'menu tiga pintasan',
+      sectionLinks: [
+        { label: 'Agenda terdekat', href: '#agenda' },
+        { label: 'Area & Fasilitas', href: '#areas' },
+        { label: 'FAQ', href: '#faq' },
+      ],
+      sectionControls: ['Di halaman ini'],
+    },
+  ])('menelusuri $name setelah navigasi utama dan sebelum aksi halaman', async ({ sectionLinks, sectionControls }) => {
+    const user = userEvent.setup();
+    renderHeader({
+      path: '/events',
+      actions: <button type="button">Unduh PDF</button>,
+      sectionLinks,
+    });
+    const nav = within(screen.getByRole('navigation', { name: 'Navigasi utama' }));
+    const expectedControls = [
+      screen.getByRole('link', { name: 'Beranda Metropolitan Mall Bekasi' }),
+      ...PUBLIC_PRIMARY_LINKS.map(({ label }) => nav.getByRole('link', { name: label })),
+      nav.getByRole('button', { name: 'Jelajahi' }),
+      ...sectionControls.map((name) => nav.getByRole(name === 'Di halaman ini' ? 'button' : 'link', { name })),
+      screen.getByRole('button', { name: 'Unduh PDF' }),
+      screen.getByRole('button', { name: 'Mode gelap' }),
+      screen.getByRole('link', { name: 'Ajukan event' }),
+    ];
+
+    for (const control of expectedControls) {
+      await user.tab();
+      expect(control).toHaveFocus();
+    }
+  });
+
+  it('menelusuri panel mobile sesuai kelompok tujuan lalu mengembalikan fokus melalui Escape', async () => {
+    const user = userEvent.setup();
+    const sectionLinks = [
+      { label: 'Kalender', href: '#calendar' },
+      { label: 'Sorotan', href: '#featured' },
+    ];
+    renderHeader({ path: '/events', sectionLinks });
+    const panel = await openPanel(user);
+    const links = within(panel).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      ...PUBLIC_PRIMARY_LINKS.map(({ label }) => label),
+      ...PUBLIC_SECONDARY_LINKS.map(({ label }) => label),
+      ...sectionLinks.map(({ label }) => label),
+      'Ajukan event',
+    ]);
+
+    for (const [index, link] of links.entries()) {
+      if (index > 0) await user.tab();
+      expect(link).toHaveFocus();
+    }
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('navigation', { name: 'Navigasi menu' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buka menu' })).toHaveFocus();
+  });
+
   it('menandai rute sekunder aktif di bar dan di dalam dropdown', async () => {
     const user = userEvent.setup();
     renderHeader({ path: '/sponsor' });

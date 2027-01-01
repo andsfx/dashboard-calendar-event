@@ -282,6 +282,9 @@ Kanal kedua: tenant ikut serta pada **event yang sudah terjadwal** — bukan men
 - Self-assessment tenant; skala 1–5.
 - Status: `draft` | `submitted` | `reviewed` (ini progress form tenant, **bukan** Draft antrian Event).
 - Review: `reviewed_by`, `reviewed_at`, `review_notes` (admin/TR sesuai permission).
+- Form `/tenant-survey` dan `/tenant-survey/:eventId` anonim, tanpa login.
+- Hasil `/tenant-survey-results` publik read-only, tanpa login. Nama tenant, jawaban traffic/penjualan, dan umpan balik yang sudah submitted/reviewed dapat dibaca publik; draft, PIC, telepon, fingerprint, dan catatan review internal tidak disertakan. Endpoint `results-list`, `results-analytics`, dan `results-roster` memakai rate limit.
+- Ekspor PDF hasil mengikuti capability `canExportTenantSurveyAnalytics` akun yang login; pengunjung anonim tidak mendapat tombol ekspor, CRUD, atau konfigurasi survei.
 - **Jangan** campur storage/UX naming dengan Survey Kepuasan.
 
 ### 5.3 Acceptance — Feedback
@@ -340,11 +343,11 @@ Kanal kedua: tenant ikut serta pada **event yang sudah terjadwal** — bukan men
 | `/news`, `/news/:slug` berita & artikel | Publik |
 | `/gallery`, `/gallery/:slug` | Publik |
 | `/survey/:eventId` Survey Kepuasan | Publik |
-| `/tenant-survey` (+ event) Evaluasi Tenant form | Publik / eo_tenant policy |
+| `/tenant-survey` (+ event) Evaluasi Tenant form | Publik anonim, tanpa login |
 | `/letter/:id` | link surat |
 | `/dashboard/*` | login roles per capability |
 | `/dashboard/content` (+ panel Area & Lokasi / Pemetaan) | admin + superadmin |
-| `/tenant-survey-results` | admin + tenant_relation |
+| `/tenant-survey-results` | Publik read-only tanpa kolom PIC/kontak; ekspor PDF mengikuti capability akun login |
 
 Exact path = implementasi; spek jaga **siapa** dan **apa**.
 

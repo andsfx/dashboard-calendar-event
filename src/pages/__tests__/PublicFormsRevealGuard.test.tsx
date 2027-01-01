@@ -108,3 +108,49 @@ describe('form publik tidak berada di dalam subtree reveal', () => {
   });
 });
 
+describe('galat formulir sponsor', () => {
+  it('mengaitkan kelima galat wajib ke kontrol dengan warna teks berkontras AA', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-01T05:00:00Z'));
+    mockFetchRoutes({
+      '/api/v1/sponsor/events': {
+        body: {
+          success: true,
+          data: [{
+            id: 'ev-1', date_str: '2027-01-02', acara: 'Festival Komunitas', lokasi: 'Atrium',
+            jam: '10:00', eo: 'EO A',
+            event_proposals: { id: 'prp-1', file_url: 'https://x/proposal.pdf', file_name: 'p.pdf', mime_type: 'application/pdf' },
+          }],
+        },
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={['/sponsor']}>
+        <SponsorLandingPage isDark={false} onToggleDark={() => undefined} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Kirim minat sponsorship/ }));
+
+    const controls = [
+      screen.getByRole('combobox', { name: /Pilih event yang diminati/ }),
+      screen.getByRole('textbox', { name: /Nama brand/ }),
+      screen.getByRole('textbox', { name: /Nama lengkap PIC/ }),
+      screen.getByRole('textbox', { name: /Nomor WhatsApp aktif/ }),
+      screen.getByRole('textbox', { name: /Alamat email bisnis/ }),
+    ];
+    expect(screen.getAllByRole('alert')).toHaveLength(5);
+    for (const control of controls) {
+      expect(control).toBeRequired();
+      expect(control).toHaveAttribute('aria-invalid', 'true');
+      const descriptionId = control.getAttribute('aria-describedby');
+      expect(descriptionId).toBeTruthy();
+      const error = document.getElementById(descriptionId ?? '');
+      expect(error).toHaveAttribute('role', 'alert');
+      expect(error).toHaveClass('text-rose-700', 'dark:text-rose-400');
+      expect(control).toHaveAccessibleDescription(error?.textContent ?? '');
+    }
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes('/sponsor-leads'))).toBe(false);
+  });
+});
+

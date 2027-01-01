@@ -350,7 +350,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       ))}
                     </NativeSelect>
                     {fieldErrors.eventId ? (
-                      <p id="sp-event-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.eventId}</p>
+                      <p id="sp-event-err" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">{fieldErrors.eventId}</p>
                     ) : (
                       <p id="sp-event-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">
                         Menampilkan daftar event terbuka yang sudah dilengkapi Proposal Event. Tombol unduh proposal ada di kartu event di atas.
@@ -371,7 +371,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       aria-describedby={fieldErrors.companyName ? 'sp-company-err' : 'sp-company-hint'}
                     />
                     {fieldErrors.companyName ? (
-                      <p id="sp-company-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.companyName}</p>
+                      <p id="sp-company-err" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">{fieldErrors.companyName}</p>
                     ) : (
                       <p id="sp-company-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Tulis nama brand, perusahaan, atau agensi yang Anda wakili.</p>
                     )}
@@ -391,7 +391,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                         aria-describedby={fieldErrors.contactName ? 'sp-pic-err' : 'sp-pic-hint'}
                       />
                       {fieldErrors.contactName ? (
-                        <p id="sp-pic-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.contactName}</p>
+                        <p id="sp-pic-err" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">{fieldErrors.contactName}</p>
                       ) : (
                         <p id="sp-pic-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Nama penanggung jawab yang akan berdiskusi dengan tim kami.</p>
                       )}
@@ -411,7 +411,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                         aria-describedby={fieldErrors.phone ? 'sp-phone-err' : 'sp-phone-hint'}
                       />
                       {fieldErrors.phone ? (
-                        <p id="sp-phone-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.phone}</p>
+                        <p id="sp-phone-err" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">{fieldErrors.phone}</p>
                       ) : (
                         <p id="sp-phone-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Tim kami akan menghubungi nomor ini untuk diskusi paket sponsorship.</p>
                       )}
@@ -433,7 +433,7 @@ export function SponsorLandingPage({ isDark, onToggleDark }: Props) {
                       aria-describedby={fieldErrors.email ? 'sp-email-err' : 'sp-email-hint'}
                     />
                     {fieldErrors.email ? (
-                      <p id="sp-email-err" className="mt-1 text-sm text-rose-600 dark:text-rose-400" role="alert">{fieldErrors.email}</p>
+                      <p id="sp-email-err" className="mt-1 text-sm text-rose-700 dark:text-rose-400" role="alert">{fieldErrors.email}</p>
                     ) : (
                       <p id="sp-email-hint" className="mt-1 text-xs leading-5 text-[var(--wf-ink-muted)]">Digunakan untuk pengiriman deck penawaran atau proposal lanjutan.</p>
                     )}
