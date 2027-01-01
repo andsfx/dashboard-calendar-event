@@ -7,13 +7,16 @@ export default defineConfig({
   // collide with a dev server holding 5173. Excluded here so it runs in exactly
   // one place — with the port and reuse semantics it needs — instead of also
   // being served from this config's shared 5173.
-  testIgnore: [/a11y\.spec\.ts$/, /audit-dashboard\.spec\.ts$/],
+  // Local one-off probes are gitignored (`e2e/__*`) and absent from CI.
+  // Exclude them explicitly because testDir makes discovery ignore .gitignore.
+  testIgnore: [/a11y\.spec\.ts$/, /audit-dashboard\.spec\.ts$/, /[\\/]e2e[\\/]__/],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: 'http://localhost:5173',
-    trace: 'on-first-retry',
+    trace: process.env.CI ? 'retain-on-failure' : 'on-first-retry',
   },
   projects: [
     {
@@ -22,7 +25,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: 'npm run dev -- --strictPort',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 30000,

@@ -1,15 +1,16 @@
 # ============================================================================
-# CI — gerbang otomatis (build + typecheck + unit test)
+# CI — gerbang otomatis (build + typecheck + unit test + browser)
 # ----------------------------------------------------------------------------
 # Sebelum ini repo TIDAK punya CI sama sekali (`.github/` tidak ada, tidak ada
 # husky). Klaim "726 test hijau" karenanya hanya berlaku di satu mesin
 # pengembang — regresi apa pun bisa masuk main tanpa terdeteksi.
 #
-# Job ini menjalankan tiga gerbang yang sama dengan verifikasi manual:
+# Workflow ini menjalankan gerbang yang sama dengan verifikasi manual:
 #   1. `npx tsc --noEmit`        — tipe SPA (server/ adalah JS, tidak dicek tsc)
 #   2. `npx vitest run --maxWorkers=2`
 #                                — unit test (jsdom + beberapa file env `node`)
 #   3. `npm run build`           — tsc + vite build produksi
+#   4. `npm run test:e2e` / `npm run test:a11y` — matriks Chromium setelah verify
 #
 # `--maxWorkers=2` dipertahankan sebagai mode verifikasi repo ini: worker
 # paralel penuh (default = jumlah CPU runner) membuat tes berbasis
@@ -85,3 +86,45 @@ jobs:
       # sendiri sudah menjalankan `tsc && vite build` + assert-lazy-entry-chunks.
       - name: Build produksi
         run: npm run build
+
+  browser:
+    name: browser (${{ matrix.suite }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # REST tetap lokal; deck-assets adalah utilitas live manual.
+      VITE_API_URL: ''
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [e2e, a11y]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install (clean)
+        run: npm ci
+
+      - name: Install Chromium dan dependensi sistem
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright ${{ matrix.suite }}
+        run: npm run test:${{ matrix.suite }} -- --workers=2
+
+      - name: Simpan diagnostik Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.suite }}
+          path: |
+            playwright-report/
+            test-results/
+            reports/a11y/
+          if-no-files-found: ignore
+          retention-days: 7

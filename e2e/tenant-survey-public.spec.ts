@@ -68,13 +68,13 @@ test.describe('Tenant Survey — Public Flow', () => {
   });
 
   test('duplicate detection — already submitted shows duplicate screen', async ({ page }) => {
-    await page.unroute('**/api/tenant-survey**');
     await setupSurveyApiMocks(page, { alreadySubmitted: true });
 
     await page.goto(`/tenant-survey/${MOCK_EVENT.id}`);
 
-    await expect(page.getByRole('heading', { name: 'Anda Sudah Mengisi Survey' })).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText(/sudah pernah mengirimkan/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kamu sudah mengisi survei', exact: true })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/Kamu sudah pernah mengirim penilaian mandiri untuk event/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Kirim survei/ })).toHaveCount(0);
   });
 
   test('progress bar — updates as fields are filled', async ({ page }) => {
