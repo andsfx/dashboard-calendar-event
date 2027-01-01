@@ -387,9 +387,14 @@ ia evaluasi**, yang bukan lulus dan bukan gagal, dan tidak dihitung ke dalam
 "0 pelanggaran". Secara struktural axe memang tidak dapat mengevaluasi kontras
 teks di atas gradien, jadi node seperti itu selalu muncul sebagai `incomplete`.
 Untuk hitungan `incomplete` terkini per rute/viewport, jalankan
-`npm run test:a11y` lalu baca `reports/a11y/axe-report-*.json` — artefak itu
+`npm run test:a11y` lalu baca `reports/a11y/<project>/axe-report-*.json` — artefak itu
 **di-regenerate oleh setiap run** (bukan file statis yang di-check-in;
 `reports/` ada di `.gitignore`).
+
+Pada konfigurasi saat ini, `<project>` adalah `chromium` untuk tema terang
+atau `chromium-dark` untuk tema gelap. Sweep mencakup 7 rute publik, ditambah
+tes khusus detail event dan lightbox. Angka serta batas cakupan pada catatan
+audit di bawah merekam konfigurasi saat pengukuran masing-masing.
 
 Snapshot terukur 2026-09-20, dihasilkan `npm run test:a11y` (angka historis,
 bukan hitungan terkini). Pengukuran langsung (menyusun ulang alpha
@@ -468,7 +473,7 @@ memparse `rgb()` akan **gagal senyap di setiap node putih fraksional**.
 
 **Yang tetap benar:** `incomplete` **bukan** lulus. Setelah perbaikan, axe
 **masih** mengembalikan node gradien sebagai `incomplete` (jumlah terkini:
-lihat `reports/a11y/axe-report-*.json`) karena secara struktural ia tidak
+lihat `reports/a11y/<project>/axe-report-*.json`) karena secara struktural ia tidak
 dapat mengevaluasi gradien — itu memang diharapkan. Node pil `/community`
 **keluar** dari himpunan incomplete sepenuhnya. Jadi pernyataan yang jujur:
 **12 node memang gagal, kini diperbaiki dan diverifikasi lewat pengukuran
@@ -533,9 +538,9 @@ Ini kini **reproduksibel**, bukan sekali jalan: gate punya test
 `every axe 'incomplete' node passes AA when measured directly` (helper
 `e2e/a11y.census.ts`) yang menjalankan sensus pada setiap `npm run test:a11y`
 dan **gagal** bila ada node di bawah AA atau tak dapat diukur; tabel per node
-ditulis ke `reports/a11y/incomplete-census.json`. Target node juga kini
-terdaftar di tiap `reports/a11y/axe-report-*.json` pada `incomplete[].nodes[]`.
-Gate terkini: `npm run test:a11y` → **14 passed** (dari 11; +2 test lightbox
+ditulis ke `reports/a11y/<project>/incomplete-census.json`. Target node juga kini
+terdaftar di tiap `reports/a11y/<project>/axe-report-*.json` pada `incomplete[].nodes[]`.
+Gate saat catatan ini ditulis: `npm run test:a11y` → **14 passed** (dari 11; +2 test lightbox
 album `/gallery/<slug>` 375 + 1280px, +1 test detail `/events/:id`).
 
 Rantai yang jujur: `incomplete` **tetap bukan** lulus — axe secara struktural

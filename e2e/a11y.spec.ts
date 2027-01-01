@@ -28,11 +28,13 @@ import { censusIncompleteNodes, type CensusNode } from './a11y.census';
  *   "axe-core 0 pelanggaran di 10 rute"
  *   (docs/PLAN_2026-09-18_20-18-audit-uiux.md:241)
  *
- * Only the 5 community routes live in this repo; the other 5 are the medprom repo.
+ * The public route sweep covers the 7 entries in PUBLIC_ROUTES. Dedicated tests
+ * also cover event detail and the album and event gallery lightboxes.
  * Every route is measured at 320/375/414/768/1280 — the audit's viewport set — with
  * all API traffic intercepted, so no backend is required.
  *
- * Run: `npm run test:a11y`
+ * Run: `npm run test:a11y`. JSON reports are grouped by Playwright project in
+ * `reports/a11y/chromium/` (light) and `reports/a11y/chromium-dark/` (dark).
  */
 
 test.describe.configure({ mode: 'parallel' });
@@ -381,7 +383,7 @@ test.describe('audit claims — direct measurement', () => {
  * Interactive state — the photo lightbox.
  *
  * The route sweep above never clicks anything, so it cannot see any state that
- * exists only after interaction (see the NO-INTERACTIVE-STATE caveat in
+ * exists only after interaction (see the interactive-state coverage note in
  * e2e/a11y.config.ts). This test covers the one such surface that had a real
  * defect: `src/components/media/PhotoLightbox.tsx`, shared by the album grid
  * (`/gallery/<slug>`) and the event-area cards (`/`). Its counter shipped as
@@ -481,8 +483,8 @@ test.describe('interactive state — photo lightbox', () => {
  *      the collection-only pattern matched only `/api/v1/events` and the detail
  *      fetch 404'd into "Event tidak ditemukan".
  *  (b) `/events/:id` was not one of the gate's measured routes. It is covered by
- *      THIS dedicated test rather than by adding it to `PUBLIC_ROUTES`, so the
- *      documented "5 rute" shape and every artifact count stay valid.
+ *      this dedicated test, with its own report in each project's directory,
+ *      rather than by adding it to `PUBLIC_ROUTES`.
  *
  * Deliberately NOT vacuous: it asserts the real event title rendered, that the
  * "not found" state is absent, that the `EventPhotoGallery` grid rendered, and
@@ -559,7 +561,7 @@ test.describe('event detail page — /events/:id + EventPhotoGallery lightbox', 
         continue;
       }
 
-      // ── Full-page axe sweep (same tags + options as the 5-route sweep) ──
+      // ── Full-page axe sweep (same tags + options as the public route sweep) ──
       const pageResults = await new AxeBuilder({ page })
         .withTags([...AXE_TAGS])
         .options(AXE_RUN_OPTIONS)

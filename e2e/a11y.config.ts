@@ -23,15 +23,17 @@ import { setupApiMocks } from './helpers';
  *   These are the gradient nodes: axe structurally CANNOT evaluate a gradient (it
  *   cannot resolve the colour a glyph actually sits on), so an `incomplete` node
  *   is NOT a pass. Those nodes are recorded per route/viewport in the stable
- *   on-disk report at `reports/a11y/axe-report-<slug>.json` (one file per route;
+ *   on-disk report at `reports/a11y/<project>/axe-report-<slug>.json` (one file
+ *   per route and Playwright project; `chromium` = light, `chromium-dark` = dark;
  *   slug = the route path with `/` → `-`, root → `root`), e.g.
- *   `reports/a11y/axe-report-events.json` for `/events`. That on-disk path is the
- *   ONLY durable evidence — there is no attached `axe-report.json` to rely on,
+ *   `reports/a11y/chromium-dark/axe-report-events.json` for `/events` in dark mode.
+ *   That on-disk path is the ONLY durable evidence — there is no attached
+ *   `axe-report.json` to rely on,
  *   because Playwright prunes attachments for PASSING tests. The file exists
  *   after a run whether the run passes or fails, so the evidence is reproducible
  *   rather than ephemeral. `reports/` is gitignored (`/reports/` in `.gitignore`), so it is
  *   never committed. For the CURRENT per-route/viewport counts, run
- *   `npm run test:a11y` and read `reports/a11y/axe-report-*.json` — do not copy
+ *   `npm run test:a11y` and read `reports/a11y/<project>/axe-report-*.json` — do not copy
  *   counts from this comment, they drift silently. (One observed snapshot,
  *   2026-09-20: 98 node instances over 24 distinct nodes, all of them white-alpha
  *   text over a gradient; the one former "short content" node — the `/community`
@@ -51,14 +53,14 @@ import { setupApiMocks } from './helpers';
  *   the 44 once reported). Result: 24/24 pass AA; worst 5.10:1 (`.text-white/65`
  *   hero paragraph at 1280px), best 11.33:1. No incomplete node is a hidden
  *   failure, and none was left unmeasured. The node TARGETS are listed in each
- *   `reports/a11y/axe-report-*.json` under `incomplete[].nodes[]`, so this set is
+ *   `reports/a11y/<project>/axe-report-*.json` under `incomplete[].nodes[]`, so this set is
  *   inspectable without re-running axe.
  *
  *   This census is REPRODUCIBLE, not a one-off: the gate's test "every axe
  *   `incomplete` node passes AA when measured directly" runs it on every
  *   `npm run test:a11y` (helper: e2e/a11y.census.ts) and fails if any node is
  *   below AA or could not be measured. It writes the per-node table to
- *   `reports/a11y/incomplete-census.json`. So "all incomplete nodes pass" is a
+ *   `reports/a11y/<project>/incomplete-census.json`. So "all incomplete nodes pass" is a
  *   claim the reader can re-derive, not a number to be trusted.
  *
  *   axe still returns the gradient nodes as `incomplete` — it structurally
@@ -81,24 +83,19 @@ import { setupApiMocks } from './helpers';
  *   `oklab(...)` and `color-mix()` surfaces to `color(srgb ...)`, never `rgb()`;
  *   a pipeline that only parses `rgb()` silently fails on every such node.
  *
- * LIGHT-MODE-ONLY caveat (do not mistake this gate for full coverage)
- * ------------------------------------------------------------------
- * `playwright.a11y.config.ts` sets no `colorScheme`, so every route is measured
- * in the app's default LIGHT theme only. Every `dark:` variant is therefore
- * UNTESTED by this gate — e.g. `dark:text-slate-400` in
- * `src/pages/EventsLandingPage.tsx` (line 695) is never evaluated. A
- * `dark:`-only contrast regression would leave this gate green. Treat a green
- * run as "light mode passes", not "both themes pass".
+ * Theme coverage
+ * --------------
+ * `playwright.a11y.config.ts` runs the suite in `chromium` (default light theme)
+ * and `chromium-dark` (dark theme seeded through localStorage). The app applies
+ * dark mode through the `.dark` class, so `colorScheme` alone would not select
+ * it. Read each project's report folder to inspect that theme's results.
  *
- * NO-INTERACTIVE-STATE caveat (the gate renders static pages only)
- * ---------------------------------------------------------------
- * Every assertion in this harness measures a page in its INITIAL, un-interacted
- * state. The specs navigate and settle; NONE of them clicks, hovers, focuses or
- * presses a key — there is no `page.click`/`hover`/`focus` in
- * `e2e/a11y.spec.ts`. So a green run says nothing about any state that exists
- * only after interaction: no modal, no lightbox, no dropdown/expanded panel, no
- * hover overlay, no focus ring and no `details`/`summary` disclosure is ever
- * opened or evaluated by the route sweep.
+ * Interactive-state coverage
+ * --------------------------
+ * The public route sweep measures each page's initial state. Dedicated tests
+ * in `e2e/a11y.spec.ts` also open and scan the album photo lightbox and the
+ * event detail gallery lightbox. Other interactive states are covered only
+ * where a spec explicitly opens or activates them.
  *
  * Concrete example: `src/components/media/PhotoLightbox.tsx` — the shared photo
  * lightbox behind the album grid (`/gallery/<slug>`) and the event-area cards
@@ -111,9 +108,9 @@ import { setupApiMocks } from './helpers';
  * `e2e/a11y.spec.ts`, which is the pattern for covering any other interactive
  * surface: open it, assert it is really open, then run axe scoped to it.
  *
- * Treat "0 violations" as "the initial, un-interacted state of these 7 routes,
- * in light mode, at 5 viewports, has 0 axe violations". Interactive surfaces are
- * covered only where a spec explicitly opens them.
+ * A passing route sweep reports 0 axe violations for the 7 public routes at
+ * 5 viewports in each theme. The event detail and lightbox tests add the
+ * states they explicitly scan; this does not imply every interaction is covered.
  */
 
 /** Tags the audit cites. Order preserved for readable reporting. */
@@ -805,13 +802,14 @@ export async function measureStructure(page: Page): Promise<StructuralAudit> {
 // ─── Reporting ───────────────────────────────────────────────────
 
 /**
- * Stable on-disk location for the per-route axe report.
+ * Root directory for JSON reports, grouped by Playwright project.
  *
  * Playwright PRUNES attachments for passing tests, so `testInfo.attach` alone
  * leaves no reproducible evidence. These files always land on disk — pass or
  * fail — and `reports/` is gitignored (`/reports/` in `.gitignore`), so they are never
- * committed. One file per route (each route is one test) avoids write races
- * under `test.describe.configure({ mode: 'parallel' })`.
+ * committed. The `chromium` and `chromium-dark` subdirectories keep the two
+ * themes' reports separate. One file per route within each project avoids
+ * write races under `test.describe.configure({ mode: 'parallel' })`.
  */
 export const A11Y_REPORT_DIR = 'reports/a11y';
 
@@ -821,7 +819,7 @@ export function routeSlug(routePath: string): string {
   return trimmed.length === 0 ? 'root' : trimmed.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 }
 
-/** Write a named JSON report into reports/a11y/ (creates the dir if needed). */
+/** Write a named JSON report into `reports/a11y/<project>/`, creating the directory. */
 export function writeReportFile(fileName: string, report: unknown, projectName: string): string {
   const dir = resolve(A11Y_REPORT_DIR, projectName);
   mkdirSync(dir, { recursive: true });
@@ -830,7 +828,7 @@ export function writeReportFile(fileName: string, report: unknown, projectName: 
   return path;
 }
 
-/** Write a route's axe report to `reports/a11y/axe-report-<slug>.json`. */
+/** Write a route's axe report to `reports/a11y/<project>/axe-report-<slug>.json`. */
 export function writeAxeReport(routePath: string, report: unknown, projectName: string): string {
   return writeReportFile(`axe-report-${routeSlug(routePath)}.json`, report, projectName);
 }
