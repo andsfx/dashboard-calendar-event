@@ -281,7 +281,7 @@ Documented local actions: the landing banner "Punya ide acara seru?" and agenda 
 
 ### Public copy source
 
-The v4 landing copy shipped in `c353fc6` on 2026-12-02 is the current baseline for headings and section copy. `Revisi Copywritig Landing Page.md` preserves the historical v2 brief; do not restore its headings over v4. Metadata and prominent venue claims must make review conditions clear: venue and promotion support without a rental fee depends on the team's review and schedule availability. Avoid an unconditional "gratis" claim in headings or share previews.
+The v4 landing copy shipped in `c353fc6` on 2026-12-02 is the current baseline for headings and section copy. [Revisi Copywritig Landing Page.md](docs/archive/revisi-copywriting-landing-v2.md) preserves the historical v2 brief; do not restore its headings over v4. Metadata and prominent venue claims must make review conditions clear: venue and promotion support without a rental fee depends on the team's review and schedule availability. Avoid an unconditional "gratis" claim in headings or share previews.
 
 `/ajukan-event` is a legacy alias that redirects to `/daftar`. All event submissions go through the single `/daftar` registration pipeline.
 

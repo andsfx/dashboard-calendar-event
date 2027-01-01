@@ -4,7 +4,7 @@
 **Sumber:** Open Design project `0993f9b6-98e9-4055-98bd-7cb374adde4e` — `index.html`, `styles.css`, `app.js`, `motion.js`, `public-nav.js`
 **Metode:** statis (grep token + pembacaan CSS/JS) + runtime terukur (kontras terhitung, audit DOM/ARIA, uji form & dialog)
 **Viewport uji:** 1440×900 dan 390×844, tema terang dan gelap
-**Kontrak acuan:** `DESIGN.md` + `brief-redesign-publik-gemini.md` + `data-desain-publik-untuk-gemini.md`
+**Kontrak acuan:** [DESIGN.md](../DESIGN.md) + [brief-redesign-publik-gemini.md](archive/brief-redesign-publik-gemini.md) + [data-desain-publik-untuk-gemini.md](archive/data-desain-publik-untuk-gemini.md)
 **Commit:** - (prototipe sudah dimigrasikan ke `src/components/community/*` + `CommunityLandingPage.tsx` pada 2026-11-29; lihat §8)
 **Tujuan:** menentukan kelayakan migrasi prototipe ke `src/pages/CommunityLandingPage.tsx` dan mencatat deviasi yang disengaja
 

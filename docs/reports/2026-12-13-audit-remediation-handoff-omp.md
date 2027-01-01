@@ -146,11 +146,11 @@ Jika Andy ingin menuntaskan sisa P2 yang sengaja ditunda dari Gelombang 4:
 4. **Hygiene UI & repo minor:**
    - Ganti 2 raw `<button>` di `CommunityRegistrationForm` & 2 raw `<label>` di halaman direktori dengan komponen `src/components/ui/`.
    - Sinkronkan `AGENTS.md` (catatan bahwa `src/lib/schemas.ts` & `zod` klien sudah tidak ada, serta `public/screenshots/` pindah ke `docs/screenshots/`).
-   - Konfirmasi dulu ke Andy sebelum menghapus clutter root (`.audit-inventory.txt`, `.audit-state.txt`, `%TEMP%metmal-smoke.log`, `.tmp-vite.log`, `Revisi Copywritig Landing Page.md`).
+   - Konfirmasi dulu ke Andy sebelum menghapus clutter root (`.audit-inventory.txt`, `.audit-state.txt`, `%TEMP%metmal-smoke.log`, `.tmp-vite.log`, [Revisi Copywritig Landing Page.md](../archive/revisi-copywriting-landing-v2.md)).
 
 ### Langkah 3 — Pemisahan Commit Git (HATI-HATI dengan WIP Pra-Audit!)
 Working tree memiliki **file WIP pra-audit milik Andy** yang **JANGAN** direvert atau tercampur tanpa izin:
-- `Revisi Copywritig Landing Page.md`
+- [Revisi Copywritig Landing Page.md](../archive/revisi-copywriting-landing-v2.md) (kini diarsipkan; lokasi saat handoff dibuat berada di root)
 - `anti-slop/audit-006-2026-12-03-registration-workflow.md`
 - `design-plans/redesign-v3/`
 - `docs/audit_ui_ux_bedah_wireframe_metmal_community_space.md`

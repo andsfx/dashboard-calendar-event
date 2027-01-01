@@ -1,5 +1,7 @@
 # Audit 004 — Copy landing page vs `Revisi Copywritig Landing Page.md`
 
+Lokasi dokumen acuan setelah pengarsipan 1 Januari 2027: [naskah landing v2](../docs/archive/revisi-copywriting-landing-v2.md).
+
 - Tanggal: 2026-11-21
 - Mode: **after** (session override). Read-only: nol edit `src/**` sampai nomor disetujui.
 - Surface: rute publik `/` (`CommunityLandingPage.tsx` + 15 komponen `src/components/community/*` + `src/components/nav/*`) dan metadata statis `index.html`. Di luar cakupan: dashboard, `/daftar`, mikro-kopi validasi/error/sukses (diminta terpisah oleh brief), OG server-side.
