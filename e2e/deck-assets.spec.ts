@@ -7,8 +7,6 @@ const VIEWPORT = { width: 1440, height: 900 };
 // Opsi B (ADR 005): data produksi = REST VPS. Jalankan dengan env:
 //   VITE_API_URL=https://metmal.metmalcommunityspace.web.id npx playwright test deck-assets
 // (utilitas regenerasi screenshot, bukan CI gate — tetap manual-run.)
-const API_BASE = process.env.VITE_API_URL || 'https://metmal.metmalcommunityspace.web.id';
-
 // Skip bila dijalankan tanpa VITE_API_URL (default suite run) — utilitas ini
 // butuh data produksi REST VPS; tanpa env, fetch localhost gagal CORS/route.
 const maybe = process.env.VITE_API_URL ? test : test.skip;
@@ -17,7 +15,7 @@ maybe('regenerate deck screenshots', async ({}) => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: VIEWPORT });
 
-  // Data produksi read-only dari REST VPS (API_BASE). Mock auth only; no event rows invented.
+  // Data produksi read-only dari REST VPS (VITE_API_URL). Mock auth only; no event rows invented.
   await mockAuth(page, 'superadmin');
   await page.route('**/api/v1/admin/readRegistrations', async route => {
     await route.fulfill({ json: { success: true, data: [] } });

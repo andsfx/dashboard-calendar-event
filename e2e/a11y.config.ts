@@ -128,6 +128,17 @@ export const VIEWPORTS = [320, 375, 414, 768, 1280] as const;
 
 export const VIEWPORT_HEIGHT = 900;
 
+interface ContrastRunOptions extends RunOptions {
+  rules: {
+    'color-contrast': {
+      enabled: boolean;
+      checks: {
+        'color-contrast': { options: { ignoreLength: boolean } };
+      };
+    };
+  };
+}
+
 /**
  * Axe run options for the gate.
  *
@@ -144,9 +155,10 @@ export const VIEWPORT_HEIGHT = 900;
  * but a future 1-character failure surfaces as a loud violation rather than
  * disappearing into `incomplete`.
  */
-export const AXE_RUN_OPTIONS: RunOptions = {
+export const AXE_RUN_OPTIONS: ContrastRunOptions = {
   rules: {
     'color-contrast': {
+      enabled: true,
       checks: {
         'color-contrast': { options: { ignoreLength: true } },
       },

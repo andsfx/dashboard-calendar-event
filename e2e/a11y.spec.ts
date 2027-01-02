@@ -685,6 +685,40 @@ test.describe('event detail page — /events/:id + EventPhotoGallery lightbox', 
  * violation, the gate is not a gate — this test would fail and say so.
  */
 test.describe('harness self-check', () => {
+  test('one-character contrast failures are reported', async ({ page }) => {
+    await page.setContent(`
+      <!doctype html>
+      <html lang="id">
+        <head><title>Pemeriksaan kontras</title></head>
+        <body style="background: #fff">
+          <main><span id="short-label" style="font: 12px Arial; color: #aaa; background: #fff">1</span></main>
+        </body>
+      </html>
+    `);
+
+    const defaults = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(defaults.violations).toHaveLength(0);
+    expect(defaults.incomplete.flatMap((result) => result.nodes.map((node) => node.target)))
+      .toContainEqual(['#short-label']);
+
+    const failing = await new AxeBuilder({ page })
+      .options({ ...AXE_RUN_OPTIONS })
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(failing.violations.flatMap((result) => result.nodes.map((node) => node.target)))
+      .toContainEqual(['#short-label']);
+
+    await page.locator('#short-label').evaluate((node: HTMLElement) => { node.style.color = '#000'; });
+    const fixed = await new AxeBuilder({ page })
+      .options({ ...AXE_RUN_OPTIONS })
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(fixed.violations).toHaveLength(0);
+    expect(fixed.incomplete).toHaveLength(0);
+    expect(fixed.passes.flatMap((result) => result.nodes.map((node) => node.target)))
+      .toContainEqual(['#short-label']);
+  });
+
   test('axe reports an injected violation (harness can fail)', async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: VIEWPORT_HEIGHT });

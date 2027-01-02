@@ -8,6 +8,7 @@
     "dev:api": "node server/src/index.js",
     "build": "tsc -p tsconfig.node.json --noEmit && tsc && vite build",
     "typecheck:tests": "tsc -p tsconfig.test.json",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json",
     "preview": "vite preview",
     "test": "vitest",
     "test:ui": "vitest --ui",

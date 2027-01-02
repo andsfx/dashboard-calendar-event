@@ -72,6 +72,9 @@ jobs:
       - name: Typecheck (tests)
         run: npm run typecheck:tests
 
+      - name: Typecheck (Playwright)
+        run: npm run typecheck:e2e
+
       # `--maxWorkers=2`: mode verifikasi repo ini (mengurangi kontensi worker
       # antar-tes berbasis timer/debounce). Bukan penyebab flake tenant picker di
       # CI — akar sebenarnya subtree reveal memindahkan node interaktif, diperbaiki

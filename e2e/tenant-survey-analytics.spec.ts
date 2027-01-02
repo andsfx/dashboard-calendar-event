@@ -8,6 +8,9 @@ import { setupSurveyApiMocks, setupApiMocks, mockAdminAuth, MOCK_MONTHLY_TREND }
 // menang). Tanpa setupSurveyApiMocks, /tenant/analytics tidak di-mock dan
 // request bocor ke backend lokal.
 test('analytics tab — trend chart menampilkan angka per bulan', async ({ page }) => {
+  const firstMonth = MOCK_MONTHLY_TREND[0];
+  if (!firstMonth) throw new Error('Fixture tren bulanan tidak boleh kosong.');
+
   await mockAdminAuth(page);
   await setupApiMocks(page);
   await setupSurveyApiMocks(page);
@@ -23,5 +26,5 @@ test('analytics tab — trend chart menampilkan angka per bulan', async ({ page 
   }
   // Kartu stat "Isian bulan ini" menampilkan trend[0].total_submissions.
   const statCard = page.locator('div.rounded-\\[var\\(--wf-radius-board\\)\\]', { hasText: 'Isian bulan ini' });
-  await expect(statCard).toContainText(String(MOCK_MONTHLY_TREND[0].total_submissions));
+  await expect(statCard).toContainText(String(firstMonth.total_submissions));
 });

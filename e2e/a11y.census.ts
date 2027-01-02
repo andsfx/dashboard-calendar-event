@@ -296,7 +296,9 @@ export async function censusIncompleteNodes(page: Page): Promise<CensusResult> {
     }
 
     const bg = sampled.bg;
-    const compositedFg = info.fg.map((v, k) => info.alpha * v + (1 - info.alpha) * bg[k]) as RGB;
+    const compositeChannel = (channel: 0 | 1 | 2) =>
+      info.alpha * info.fg[channel] + (1 - info.alpha) * bg[channel];
+    const compositedFg: RGB = [compositeChannel(0), compositeChannel(1), compositeChannel(2)];
     const ratio = contrastRatio(compositedFg, bg);
     const required = requiredRatio(info.fontSize, info.fontWeight);
     nodes.push({
